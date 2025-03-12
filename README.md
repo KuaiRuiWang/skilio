@@ -26,7 +26,7 @@
 ## 开发指南
 1. **环境搭建**：确保已安装JDK、Maven、MySQL等开发环境。
 2. **项目启动**：克隆项目后，使用Maven进行依赖安装，并启动Spring Boot应用。
-3. **数据库配置**：在`application.properties`中配置MySQL数据库连接信息。
+3. **数据库配置**：在`application.yml`中配置MySQL数据库连接信息。
 4. **API文档**：访问`http://localhost:8080/swagger-ui.html`查看API文档。
 
 ## 贡献指南
@@ -36,4 +36,4 @@
 3. 提交Pull Request，并描述你的修改内容。
 
 ## 联系信息
-如有任何问题，请联系项目维护者：xxx@example.com
+如有任何问题，请联系项目维护者：1531490315@qq.com 2738639426@qq.com 2825288248@qq.com
