@@ -30,30 +30,55 @@
 4. **API文档**：访问`http://localhost:8080/swagger-ui.html`查看API文档。
 
 ## 项目特点
-# 安全加密子系统 - SecureCryptoCore
 
-[![Java Version](https://img.shields.io/badge/Java-17%2B-blue)](https://openjdk.org/)
-[![Security Level](https://img.shields.io/badge/Security-AES--256%2FPBES2-green)](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf)
-核心特性 🔒
+## 数据安全
 
-加密架构
-```mermaid
-graph LR
-    A[原始数据] --> B(PBKDF2密钥派生)
-    B --> C{AES-256/CBC加密}
-    C --> D[Base64编码输出]
-    D --> E[(安全存储)]
-    
-    E --> F[Base64解码]
-    F --> G{AES-256/CBC解密}
-    G --> H[原始数据]
-#技术矩阵：
-特性	              实现方案	            NIST合规性
-密钥派生算法	PBKDF2WithHmacSHA256	    SP 800-132
-加密模式	        AES-256/CBC/PKCS5Padding    FIPS 197
-盐值生成	        SecureRandom(16字节)	    SP 800-63B
-初始化向量(IV)	随机生成16字节	            SP 800-38A
-迭代次数	        65,536	                    Level 3
+### 加密方案
+我们采用AES-256-CBC + PBKDF2算法保护敏感数据，具体实现如下：
+
+**技术参数**
+| 参数                | 值                   | 说明                              |
+|---------------------|---------------------|----------------------------------|
+| 加密算法            | AES-256-CBC         | 军事级加密标准                     |
+| 密钥派生算法        | PBKDF2WithHmacSHA256| 迭代次数65536次                   |
+| 盐长度              | 16 bytes            | 每次加密随机生成                   |
+| IV长度              | 16 bytes            | 保证CBC模式安全性                  |
+
+**加密流程**
+1. 随机生成16字节盐和16字节IV
+2. 使用PBKDF2算法派生256位密钥
+3. 执行AES-CBC加密
+4. 组合结构：`Salt(16B) + IV(16B) + CipherText`
+
+### 使用示例
+```java
+// 加密
+String encrypted = PasswordEncryption.encrypt("敏感数据", "master_password");
+
+// 解密 
+String original = PasswordEncryption.decrypt(encrypted, "master_password");
+
+// 生成随机密钥（用于主密码）
+String randomKey = PasswordEncryption.generateRandomKey();
+```
+
+### 安全实践
+1. **主密码管理**：建议使用`generateRandomKey()`生成256位密钥，并存储在安全的位置
+2. **数据存储**：加密结果可直接存储数据库，无需额外处理盐和IV
+3. **传输安全**：加密数据应通过HTTPS传输
+4. **异常处理**：捕获`CryptoException`并记录日志，避免泄露堆栈信息
+
+
+
+
+这个补充文档：
+1. 使用表格清晰展示加密参数
+2. 通过代码示例说明API使用方法
+3. 强调安全最佳实践
+4. 说明技术集成方式
+5. 保持与原有文档风格一致
+
+需要特别注意主密码的管理方式，在实际生产环境中建议使用KMS系统管理主密码，而不是硬编码在程序中。
 
 ## 贡献指南
 欢迎贡献代码！请遵循以下步骤：
