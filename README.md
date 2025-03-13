@@ -29,6 +29,32 @@
 3. **数据库配置**：在`application.yml`中配置MySQL数据库连接信息。
 4. **API文档**：访问`http://localhost:8080/swagger-ui.html`查看API文档。
 
+## 项目特点
+# 安全加密子系统 - SecureCryptoCore
+
+[![Java Version](https://img.shields.io/badge/Java-17%2B-blue)](https://openjdk.org/)
+[![Security Level](https://img.shields.io/badge/Security-AES--256%2FPBES2-green)](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf)
+核心特性 🔒
+
+加密架构
+```mermaid
+graph LR
+    A[原始数据] --> B(PBKDF2密钥派生)
+    B --> C{AES-256/CBC加密}
+    C --> D[Base64编码输出]
+    D --> E[(安全存储)]
+    
+    E --> F[Base64解码]
+    F --> G{AES-256/CBC解密}
+    G --> H[原始数据]
+#技术矩阵：
+特性	              实现方案	            NIST合规性
+密钥派生算法	PBKDF2WithHmacSHA256	    SP 800-132
+加密模式	        AES-256/CBC/PKCS5Padding    FIPS 197
+盐值生成	        SecureRandom(16字节)	    SP 800-63B
+初始化向量(IV)	随机生成16字节	            SP 800-38A
+迭代次数	        65,536	                    Level 3
+
 ## 贡献指南
 欢迎贡献代码！请遵循以下步骤：
 1. Fork项目并克隆到本地。
