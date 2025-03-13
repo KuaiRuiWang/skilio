@@ -1,5 +1,6 @@
 package com.hnuit.skilio.server.config;
 
+import com.hnuit.skilio.common.constant.UserControllerConstant;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -17,7 +18,7 @@ public class OpenApiConfig {
     public GroupedOpenApi adminApi() {
         return GroupedOpenApi.builder()
                 .group("管理端接口")
-                .packagesToScan("com.hnuit.skilio.server.web.controller.admin") // 指定扫描包
+                .packagesToScan(UserControllerConstant.ADMIN_CONTROLLER_MAPPER_PACKAGE_NAME) // 指定扫描包
                 .build();
     }
 
@@ -26,7 +27,7 @@ public class OpenApiConfig {
     public GroupedOpenApi userApi() {
         return GroupedOpenApi.builder()
                 .group("用户端接口")
-                .packagesToScan("com.hnuit.skilio.server.web.controller.user") // 指定扫描包
+                .packagesToScan(UserControllerConstant.USER_CONTROLLER_MAPPER_PACKAGE_NAME) // 指定扫描包
                 .build();
     }
 

@@ -7,6 +7,8 @@
     <version>0.0.1-SNAPSHOT</version>
     <name>skilio</name>
     <description>skilio</description>
+
+    <!-- 版本信息 -->
     <properties>
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -16,6 +18,7 @@
         <druid.version>1.2.21</druid.version>
         <jjwt.version>0.9.1</jjwt.version>
         <knife4j.version>3.0.2</knife4j.version>
+        <mybatis-plus.version>3.5.3.1</mybatis-plus.version>
     </properties>
 
     <dependencies>
@@ -109,6 +112,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
+        <!-- MyBatis Plus -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-boot-starter</artifactId>
+            <version>${mybatis-plus.version}</version>
         </dependency>
 
     </dependencies>

@@ -3,16 +3,19 @@ server:
   port: 8080
 
 spring:
+  profiles:
+    # 当前环境
+    active: dev
   # 数据源配置
   datasource:
     # 数据库连接URL
-    url: jdbc:mysql://8.134.185.186:3306/Skilio?useSSL=false&serverTimezone=UTC
+    url: jdbc:mysql://${skilio.datasource.host}:${skilio.datasource.port}/${skilio.datasource.database}?useSSL=false&serverTimezone=UTC
     # 数据库用户名
-    username: Skilio
+    username: ${skilio.datasource.username}
     # 数据库密码
-    password: riTXMN5H4jacDEcc
+    password: ${skilio.datasource.password}
     # 数据库驱动类名
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    driver-class-name: ${skilio.datasource.driver-class-name}
     # 数据源类型
     type: com.alibaba.druid.pool.DruidDataSource
     # Druid连接池配置
@@ -44,17 +47,39 @@ spring:
       # 连接属性配置
       connection-properties: druid.stat.mergeSql=true;druid.stat.slowSqlMillis=5000
 
+
+
+mybatis:
+  #mapper配置文件
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.hnuit.skilio.pojo.entity
+  configuration:
+    #开启驼峰命名
+    map-underscore-to-camel-case: true
+    # 是否开启二级缓存
+    cache-enabled: false
+  global-config:
+    db-config:
+      id-type: assign_id # id为雪花算法生成
+      update-strategy: not_null # 更新策略：只更新非空字段
+
+
 skilio:
   jwt:
     # 设置jwt签名加密时使用的秘钥
-    admin-secret-key: skilio
+    admin-secret-key: ${skilio.jwt.admin-secret-key}
     # 设置jwt过期时间
-    admin-ttl: 7200000000
+    admin-ttl: ${skilio.jwt.admin-ttl}
     # 设置前端传递过来的令牌名称
-    admin-token-name: token
+    admin-token-name: ${skilio.jwt.admin-token-name}
     # 设置jwt签名加密时使用的秘钥
-    user-secret-key: skilio
+    user-secret-key: ${skilio.jwt.user-secret-key}
     # 设置jwt过期时间
-    user-ttl: 7200000000
+    user-ttl: ${skilio.jwt.user-ttl}
     # 设置前端传递过来的令牌名称
-    user-token-name: authentication
+    user-token-name: ${skilio.jwt.user-token-name}
+  wechat:
+    # 微信小程序appid
+    appid: ${skilio.wechat.appid}
+    # 微信小程序密匙
+    secret: ${skilio.wechat.secret}
