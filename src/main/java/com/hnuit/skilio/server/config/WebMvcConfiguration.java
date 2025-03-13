@@ -28,10 +28,12 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
         //管理员端拦截器
         registry.addInterceptor(jwtTokenAdminInterceptor)
                 .addPathPatterns("/admin/**")
-                .excludePathPatterns("/admin/employee/login",
+                .excludePathPatterns("/admin/employee/signUp", //员工注册
+                        "/admin/employee/signIn", //员工登录
                         "/v3/api-docs/**",      // 排除SpringDoc接口文档JSON
                         "/doc.html",            // 排除Knife4j UI
                         "/webjars/**"           // 排除静态资源
+
                 );
 
         //用户端拦截器

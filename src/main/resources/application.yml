@@ -83,3 +83,5 @@ skilio:
     appid: ${skilio.wechat.appid}
     # 微信小程序密匙
     secret: ${skilio.wechat.secret}
+  passwordEncryption:
+    encryptionKey: tuhvvL/gKWW06ALGKH10/i2xwHaa13W9d/4ti8B610M=
