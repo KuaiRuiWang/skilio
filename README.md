@@ -29,11 +29,11 @@
 3. **数据库配置**：在`application.yml`中配置MySQL数据库连接信息。
 4. **API文档**：访问`http://localhost:8080/swagger-ui.html`查看API文档。
 
-## 项目特点
+# 项目特点
 
-# 数据安全
+## 数据安全
 
-# 加密方案
+### 加密方案
 我们采用AES-256-CBC + PBKDF2算法保护敏感数据，具体实现如下：
 
 **技术参数**
@@ -50,7 +50,7 @@
 3. 执行AES-CBC加密
 4. 组合结构：`Salt(16B) + IV(16B) + CipherText`
 
-# 使用示例
+#### 使用示例
 ```java
 // 加密
 String encrypted = PasswordEncryption.encrypt("敏感数据", "master_password");
@@ -62,7 +62,7 @@ String original = PasswordEncryption.decrypt(encrypted, "master_password");
 String randomKey = PasswordEncryption.generateRandomKey();
 ```
 
-# 安全实践
+#### 安全实践
 1. **主密码管理**：建议使用`generateRandomKey()`生成256位密钥，并存储在安全的位置
 2. **数据存储**：加密结果可直接存储数据库，无需额外处理盐和IV
 3. **传输安全**：加密数据应通过HTTPS传输
