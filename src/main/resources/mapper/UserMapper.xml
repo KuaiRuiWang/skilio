@@ -2,8 +2,8 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.hnuit.skilio.server.web.mapper.UserMapper">
-    <resultMap id="BaseResultMap" type="com.hnuit.skilio.pojo.entity.User">
+<mapper namespace="com.hnuit.skilio.server.infra.basic.mapper.UserMapper">
+    <resultMap id="BaseResultMap" type="com.hnuit.skilio.server.infra.basic.entity.User">
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="openid" property="openid" jdbcType="VARCHAR"/>
         <result column="username" property="username" jdbcType="VARCHAR"/>
