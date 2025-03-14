@@ -1,6 +1,8 @@
 # 服务器端口配置
 server:
   port: 8080
+  tomcat:
+    max-swallow-size: 150MB
 
 spring:
   profiles:
@@ -46,6 +48,11 @@ spring:
       max-pool-prepared-statement-per-connection-size: 20
       # 连接属性配置
       connection-properties: druid.stat.mergeSql=true;druid.stat.slowSqlMillis=5000
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
 
 
 
@@ -72,11 +79,19 @@ skilio:
     admin-ttl: ${skilio.jwt.admin-ttl}
     # 设置前端传递过来的令牌名称
     admin-token-name: ${skilio.jwt.admin-token-name}
-    # 设置jwt签名加密时使用的秘钥
+
+    # 设置微信端jwt签名加密时使用的秘钥
+    wx-secret-key: ${skilio.jwt.wx-secret-key}
+    # 设置微信端jwt过期时间
+    wx-ttl: ${skilio.jwt.wx-ttl}
+    # 设置微信端传递过来的令牌名称
+    wx-token-name: ${skilio.jwt.wx-token-name}
+
+    # 设置用户端jwt签名加密时使用的秘钥
     user-secret-key: ${skilio.jwt.user-secret-key}
-    # 设置jwt过期时间
+    # 设置用户端jwt过期时间
     user-ttl: ${skilio.jwt.user-ttl}
-    # 设置前端传递过来的令牌名称
+    # 设置用户端传递过来的令牌名称
     user-token-name: ${skilio.jwt.user-token-name}
   wechat:
     # 微信小程序appid
@@ -84,4 +99,20 @@ skilio:
     # 微信小程序密匙
     secret: ${skilio.wechat.secret}
   passwordEncryption:
-    encryptionKey: tuhvvL/gKWW06ALGKH10/i2xwHaa13W9d/4ti8B610M=
+    encryptionKey: ${skilio.passwordEncryption.encryptionKey}
+  # MinIO 配置
+  minio:
+    # MinIO服务地址
+    endpoint: ${skilio.minio.endpoint}
+    # 文件地址host
+    fileHost: ${skilio.minio.fileHost}
+    # 存储桶bucket名称
+    bucketName: ${skilio.minio.bucketName}
+    # 用户名
+    accessKey: ${skilio.minio.accessKey}
+    # 密码
+    secretKey: ${skilio.minio.secretKey}
+    # 图片大小限制，单位：m
+    imgSize: ${skilio.minio.imgSize}
+    # 文件大小限制，单位：m
+    fileSize: ${skilio.minio.fileSize}

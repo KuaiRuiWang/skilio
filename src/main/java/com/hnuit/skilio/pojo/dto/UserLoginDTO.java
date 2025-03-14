@@ -10,8 +10,8 @@ import java.io.Serializable;
  */
 @Data
 public class UserLoginDTO implements Serializable {
-
-    @Schema(description = "微信登录code")
-    private String code;
-
+    private String username;
+    private String phone;
+    private String email;
+    private String password;
 }

@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.annotation.Resource;
 import java.util.HashMap;
 
+/**
+ * 员工管理
+ */
 @RestController("adminEmployeeController")
 @RequestMapping("/admin/employee")
 @Tag(name = "员工管理", description = "员工管理相关接口")

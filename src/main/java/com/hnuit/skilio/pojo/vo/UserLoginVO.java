@@ -1,6 +1,5 @@
 package com.hnuit.skilio.pojo.vo;
 
-import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,14 +12,7 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserLoginVO implements Serializable {
-
-    @Schema(description = "用户id")
     private Long id;
-
-    @Schema(description = "用户openid")
-    private String openid;
-
-    @Schema(description = "用户token")
+    private String name;
     private String token;
-
 }

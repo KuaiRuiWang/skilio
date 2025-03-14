@@ -7,13 +7,18 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
 import com.hnuit.skilio.common.constant.MessageConstant;
 import com.hnuit.skilio.common.constant.WxConstant;
+import com.hnuit.skilio.common.exception.EmployeeException;
 import com.hnuit.skilio.common.exception.LoginFailedException;
 import com.hnuit.skilio.common.properties.WeChatProperties;
 import com.hnuit.skilio.common.utils.HttpClientUtil;
+import com.hnuit.skilio.common.utils.PasswordEncryption;
 import com.hnuit.skilio.pojo.dto.UserLoginDTO;
+import com.hnuit.skilio.pojo.dto.UserSignInDTO;
+import com.hnuit.skilio.pojo.dto.WxUserLoginDTO;
 import com.hnuit.skilio.pojo.entity.User;
 import com.hnuit.skilio.server.web.mapper.UserMapper;
 import com.hnuit.skilio.server.web.service.UserService;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -31,6 +36,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     //微信服务接口地址
     public static final String WX_LOGIN="https://api.weixin.qq.com/sns/jscode2session";
 
+    //密码加密密钥
+    @Value("${skilio.passwordEncryption.encryptionKey}")
+    private String encryptionKey;
+
     @Resource
     private UserMapper userMapper;
 
@@ -39,13 +48,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     /**
      * 微信登录
-     * @param userLoginDTO
+     * @param wxUserLoginDTO
      * @return
      */
     @Override
-    public User login(UserLoginDTO userLoginDTO) {
+    public User wxLogin(WxUserLoginDTO wxUserLoginDTO) {
         //调用微信接口获取当前用户的openid
-        String openId = getOpenId(userLoginDTO.getCode());
+        String openId = getOpenId(wxUserLoginDTO.getCode());
         //判断openid是否为空，为空抛出业务异常
         if(openId==null){
             throw new LoginFailedException(MessageConstant.LOGIN_FAILED);
@@ -62,6 +71,40 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             this.save(user);
         }
         return user;
+    }
+
+    @Override
+    public User login(UserLoginDTO userLoginDTO) {
+        if(!userLoginDTO.getUsername().isEmpty()){
+            User user = this.lambdaQuery().eq(User::getUsername, userLoginDTO.getUsername()).one();
+            checkPassword(userLoginDTO.getPassword(),user.getPassword());
+            return user;
+        }else if(!userLoginDTO.getPhone().isEmpty()){
+            User user = this.lambdaQuery().eq(User::getPhone, userLoginDTO.getPhone()).one();
+            checkPassword(userLoginDTO.getPassword(),user.getPassword());
+            return user;
+        }else if(!userLoginDTO.getEmail().isEmpty()){
+            User user = this.lambdaQuery().eq(User::getEmail, userLoginDTO.getEmail()).one();
+            checkPassword(userLoginDTO.getPassword(),user.getPassword());
+            return user;
+        }
+        return null;
+    }
+
+    @Override
+    public void signUp(UserSignInDTO userSignInDTO) {
+        User user = new User();
+        BeanUtils.copyProperties(userSignInDTO,user);
+        String encrypt = PasswordEncryption.encrypt(user.getPassword(), encryptionKey);
+        user.setPassword(encrypt);
+        this.save(user);
+    }
+
+    private void checkPassword(String loginPassword, String dataBasePassword) {
+        String decrypt = PasswordEncryption.decrypt(dataBasePassword, encryptionKey);
+        if (!loginPassword.equals(decrypt)){
+            throw new EmployeeException("密码错误");
+        }
     }
 
     /**

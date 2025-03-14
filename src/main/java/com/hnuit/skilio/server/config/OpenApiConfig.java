@@ -1,6 +1,6 @@
 package com.hnuit.skilio.server.config;
 
-import com.hnuit.skilio.common.constant.UserControllerConstant;
+import com.hnuit.skilio.common.constant.ControllerPackageNameConstant;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -18,7 +18,7 @@ public class OpenApiConfig {
     public GroupedOpenApi adminApi() {
         return GroupedOpenApi.builder()
                 .group("管理端接口")
-                .packagesToScan(UserControllerConstant.ADMIN_CONTROLLER_MAPPER_PACKAGE_NAME) // 指定扫描包
+                .packagesToScan(ControllerPackageNameConstant.ADMIN_CONTROLLER_MAPPER_PACKAGE_NAME) // 指定扫描包
                 .build();
     }
 
@@ -27,9 +27,28 @@ public class OpenApiConfig {
     public GroupedOpenApi userApi() {
         return GroupedOpenApi.builder()
                 .group("用户端接口")
-                .packagesToScan(UserControllerConstant.USER_CONTROLLER_MAPPER_PACKAGE_NAME) // 指定扫描包
+                .packagesToScan(ControllerPackageNameConstant.USER_CONTROLLER_MAPPER_PACKAGE_NAME) // 指定扫描包
                 .build();
     }
+
+    // 微信端接口分组
+    @Bean
+    public GroupedOpenApi wxUserApi() {
+        return GroupedOpenApi.builder()
+                .group("微信端接口")
+                .packagesToScan(ControllerPackageNameConstant.WX_USER_CONTROLLER_MAPPER_PACKAGE_NAME) // 指定扫描包
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi commomApi() {
+        return GroupedOpenApi.builder()
+                .group("公共接口")
+                .packagesToScan(ControllerPackageNameConstant.COMMON_CONTROLLER_MAPPER_PACKAGE_NAME) // 指定扫描包
+                .build();
+    }
+
+
 
     // 全局OpenAPI配置（标题、版本等）
     @Bean

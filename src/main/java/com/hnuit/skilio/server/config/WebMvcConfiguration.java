@@ -2,6 +2,7 @@ package com.hnuit.skilio.server.config;
 
 import com.hnuit.skilio.server.interceptor.JwtTokenAdminInterceptor;
 import com.hnuit.skilio.server.interceptor.JwtTokenUseInterceptor;
+import com.hnuit.skilio.server.interceptor.JwtTokenWxUseInterceptor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -15,6 +16,9 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
 
     @Resource
     private JwtTokenAdminInterceptor jwtTokenAdminInterceptor;
+    @Resource
+    private JwtTokenWxUseInterceptor jwtTokenWxUseInterceptor;
+
     @Resource
     private JwtTokenUseInterceptor jwtTokenUseInterceptor;
 
@@ -36,14 +40,25 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
 
                 );
 
-        //用户端拦截器
-        registry.addInterceptor(jwtTokenUseInterceptor)
+        //微信端拦截器
+        registry.addInterceptor(jwtTokenWxUseInterceptor)
                 .addPathPatterns("/wxUser/**")
                 .excludePathPatterns("/wxUser/user/login",
                         "/v3/api-docs/**",
                         "/doc.html",
                         "/webjars/**"
                 );
+
+        // 网页端拦截器
+        registry.addInterceptor(jwtTokenWxUseInterceptor)
+                .addPathPatterns("/user/**")
+                .excludePathPatterns("/user/user/login",
+                        "/user/user/signUp",
+                        "/v3/api-docs/**",
+                        "/doc.html",
+                        "/webjars/**"
+                );
+
     }
 
     /**

@@ -32,6 +32,14 @@ public class User implements Serializable {
      */
     private String openid;
     /**
+     * 用户名
+     */
+    private String username;
+    /**
+     * 用户密码
+     */
+    private String password;
+    /**
      * 用户姓名
      */
     private String name;
@@ -39,6 +47,10 @@ public class User implements Serializable {
      * 用户手机号
      */
     private String phone;
+    /**
+     * 用户邮箱
+     */
+    private String email;
     /**
      * 用户性别
      */

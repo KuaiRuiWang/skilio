@@ -12,6 +12,7 @@
         <result column="email" property="email" jdbcType="VARCHAR"/>
         <result column="sex" property="sex" jdbcType="CHAR"/>
         <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="permission_level" property="permissionLevel" jdbcType="INTEGER"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
         <result column="create_user" property="createUser" jdbcType="BIGINT"/>
