@@ -1,4 +1,4 @@
-package com.hnuit.skilio.server.interceptor;
+package com.hnuit.skilio.server.web.wxUser.interceptor;
 
 import com.hnuit.skilio.common.constant.JwtClaimsConstant;
 import com.hnuit.skilio.common.context.BaseContext;
@@ -19,7 +19,7 @@ import javax.servlet.http.HttpServletResponse;
  */
 @Component
 @Slf4j
-public class JwtTokenUseInterceptor implements HandlerInterceptor {
+public class JwtTokenWxUseInterceptor implements HandlerInterceptor {
 
     @Autowired
     private JwtProperties jwtProperties;
@@ -44,12 +44,12 @@ public class JwtTokenUseInterceptor implements HandlerInterceptor {
         }
 
         //1、从请求头中获取令牌
-        String token = request.getHeader(jwtProperties.getUserTokenName());
+        String token = request.getHeader(jwtProperties.getWxTokenName());
 
         //2、校验令牌
         try {
             log.info("jwt校验:{}", token);
-            Claims claims = JwtUtil.parseJWT(jwtProperties.getUserSecretKey(), token);
+            Claims claims = JwtUtil.parseJWT(jwtProperties.getWxSecretKey(), token);
             Long userId = Long.valueOf(claims.get(JwtClaimsConstant.USER_ID).toString());
             log.info("当前用户id：{}", userId);
             //设置线程变量
