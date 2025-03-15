@@ -10,4 +10,6 @@ import com.hnuit.skilio.server.infra.basic.entity.User;
  */
 public interface UserDomainService{
     User wxLogin(WxUserLoginDTO wxUserLoginDTO);
+
+    User getUserInfo(Long useId);
 }

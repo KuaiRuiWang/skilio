@@ -16,6 +16,7 @@ import com.hnuit.skilio.pojo.dto.WxUserLoginDTO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.infra.basic.service.UserService;
 import com.hnuit.skilio.server.web.wxUser.service.UserDomainService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ import java.util.Map;
  * 用户服务实现类，实现用户相关的业务逻辑
  */
 @Service("wxUserDomainService")
+@Slf4j
 public class UserDomainServiceImpl  implements UserDomainService {
 
     //微信服务接口地址
@@ -49,6 +51,7 @@ public class UserDomainServiceImpl  implements UserDomainService {
     public User wxLogin(WxUserLoginDTO wxUserLoginDTO) {
         //调用微信接口获取当前用户的openid
         String openId = getOpenId(wxUserLoginDTO.getCode());
+        log.info("openid:{}",openId);
         //判断openid是否为空，为空抛出业务异常
         if(openId==null){
             throw new LoginFailedException(MessageConstant.LOGIN_FAILED);
@@ -65,6 +68,11 @@ public class UserDomainServiceImpl  implements UserDomainService {
             userService.save(user);
         }
         return user;
+    }
+
+    @Override
+    public User getUserInfo(Long useId) {
+        return userService.getById(useId);
     }
 
     /**

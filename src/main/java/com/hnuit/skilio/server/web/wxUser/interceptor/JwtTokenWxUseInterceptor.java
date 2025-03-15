@@ -24,6 +24,8 @@ public class JwtTokenWxUseInterceptor implements HandlerInterceptor {
     @Autowired
     private JwtProperties jwtProperties;
 
+
+
     /**
      * 校验jwt
      *

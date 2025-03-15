@@ -6,16 +6,17 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurationSupport;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import javax.annotation.Resource;
 
 @Slf4j
 @Configuration("useInterceptorConfiguration")
-public class InterceptorConfiguration extends WebMvcConfigurationSupport {
+public class InterceptorConfiguration implements WebMvcConfigurer {
     @Resource
     private JwtTokenUseInterceptor jwtTokenUseInterceptor;
 
-    protected void addInterceptors(InterceptorRegistry registry) {
+    public void addInterceptors(InterceptorRegistry registry) {
         log.info("开始注册用户端拦截器......");
         // 网页端拦截器
         registry.addInterceptor(jwtTokenUseInterceptor)

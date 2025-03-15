@@ -1,6 +1,7 @@
 package com.hnuit.skilio.server.web.wxUser.controller;
 
 import com.hnuit.skilio.common.constant.JwtClaimsConstant;
+import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.common.properties.JwtProperties;
 import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.common.utils.JwtUtil;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import java.util.HashMap;
+import java.util.prefs.BackingStoreException;
 
 @Slf4j
 @Tag(name = "微信用户管理", description = "微信用户相关接口")
@@ -50,6 +52,14 @@ public class UserController {
                 .build();
         log.info("微信用户登录成功返回{}", wxUserLoginVO);
         return Result.success(wxUserLoginVO);
+    }
+
+    @Operation(summary = "获取微信用户信息", description = "获取微信用户信息")
+    @GetMapping("/getUserInfo")
+    public Result getUserInfo(){
+        Long useId = BaseContext.getCurrentId();
+        log.info("微信用户登入ID：{}", useId);
+        return Result.success(userDomainService.getUserInfo(useId));
     }
 
     @GetMapping("/testToken")
