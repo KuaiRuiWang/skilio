@@ -1,0 +1,52 @@
+
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100vh;
+  background: linear-gradient(180deg, #e0f7fa 0%, #ffffff 100%);
+}
+.header {
+  margin-top: 100rpx;
+  text-align: center;
+}
+.logo {
+  width: 180rpx;
+  height: 180rpx;
+  margin-bottom: 30rpx;
+}
+.slogan {
+  display: block;
+  font-size: 34rpx;
+  color: #1e88e5;
+  margin-bottom: 50rpx;
+}
+.skill-icons {
+  display: flex;
+  justify-content: center;
+  gap: 40rpx;
+}
+.icon {
+  width: 70rpx;
+  height: 70rpx;
+}
+.login-btn {
+  position: fixed;
+  bottom: 80rpx;
+  width: 75%;
+  height: 85rpx;
+  line-height: 85rpx;
+  border-radius: 42.5rpx;
+  background: #009688;
+  color: white;
+  font-size: 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4rpx 8rpx rgba(0, 0, 0, 0.2);
+}
+.wx-icon {
+  width: 40rpx;
+  height: 40rpx;
+  margin-right: 20rpx;
+}

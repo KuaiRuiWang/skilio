@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "我的信息",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "uni-icons": "../../node-modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons",
+    "uni-dateformat": "../../node-modules/@dcloudio/uni-ui/lib/uni-dateformat/uni-dateformat",
+    "uni-popup": "../../node-modules/@dcloudio/uni-ui/lib/uni-popup/uni-popup"
+  }
+}
