@@ -5,20 +5,21 @@ import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.hnuit.skilio.common.constant.MessageConstant;
 import com.hnuit.skilio.common.constant.WxConstant;
-import com.hnuit.skilio.common.exception.EmployeeException;
+
+import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.common.exception.LoginFailedException;
 import com.hnuit.skilio.common.properties.WeChatProperties;
 import com.hnuit.skilio.common.utils.HttpClientUtil;
-import com.hnuit.skilio.common.utils.PasswordEncryption;
-import com.hnuit.skilio.pojo.dto.UserLoginDTO;
-import com.hnuit.skilio.pojo.dto.UserSignInDTO;
+
 import com.hnuit.skilio.pojo.dto.WxUserLoginDTO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.infra.basic.service.UserService;
+import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserInfoDTO;
 import com.hnuit.skilio.server.web.wxUser.service.UserDomainService;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Value;
+
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -73,6 +74,15 @@ public class UserDomainServiceImpl  implements UserDomainService {
     @Override
     public User getUserInfo(Long useId) {
         return userService.getById(useId);
+    }
+
+    @Override
+    public void updateUserInfo(UserInfoDTO userInfoDTO) {
+        User user = new User();
+        BeanUtils.copyProperties(userInfoDTO,user);
+        log.info("拷贝后{}",user);
+        QueryWrapper<User> queryWrapper = new QueryWrapper<User>().eq("id", BaseContext.getCurrentId());
+        userService.update(user,queryWrapper);
     }
 
     /**

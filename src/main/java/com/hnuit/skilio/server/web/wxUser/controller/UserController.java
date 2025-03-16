@@ -8,11 +8,14 @@ import com.hnuit.skilio.common.utils.JwtUtil;
 import com.hnuit.skilio.pojo.dto.WxUserLoginDTO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.pojo.vo.WxUserLoginVO;
+import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserInfoDTO;
+import com.hnuit.skilio.server.web.wxUser.pojo.vo.UserInfoVO;
 import com.hnuit.skilio.server.web.wxUser.service.UserDomainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -36,10 +39,10 @@ public class UserController {
     @PostMapping("/login")
     public Result<WxUserLoginVO> login(
             @Parameter(name = "userLoginDTO", description = "微信用户登录参数") @RequestBody WxUserLoginDTO wxUserLoginDTO) {
-        log.info("微信用户登录{}", wxUserLoginDTO);
+        //log.info("微信用户登录{}", wxUserLoginDTO);
         // 微信登入
         User user=userDomainService.wxLogin(wxUserLoginDTO);
-        log.info("微信用户登录成功{}", user);
+        //log.info("微信用户登录成功{}", user);
         //生成jwt令牌
         HashMap<String, Object> claims = new HashMap<>();
         claims.put(JwtClaimsConstant.USER_ID,user.getId());
@@ -56,10 +59,23 @@ public class UserController {
 
     @Operation(summary = "获取微信用户信息", description = "获取微信用户信息")
     @GetMapping("/getUserInfo")
-    public Result getUserInfo(){
+    public Result<UserInfoVO> getUserInfo(){
         Long useId = BaseContext.getCurrentId();
-        log.info("微信用户登入ID：{}", useId);
-        return Result.success(userDomainService.getUserInfo(useId));
+        //log.info("微信用户登入ID：{}", useId);
+        User user = userDomainService.getUserInfo(useId);
+        UserInfoVO userInfoVO = new UserInfoVO();
+        BeanUtils.copyProperties(user,userInfoVO);
+        userInfoVO.setId(user.getId().toString()); // 手动转换为字符串
+        log.info("微信用户信息：{}", userInfoVO);
+        return Result.success(userInfoVO);
+    }
+
+    @Operation(summary = "更新微信用户信息", description = "更新微信用户信息")
+    @PutMapping("/updateUserInfo")
+    public Result<String> updateUserInfo(@RequestBody UserInfoDTO userInfoDTO){
+        log.info("微信用户信息：{}", userInfoDTO);
+        userDomainService.updateUserInfo(userInfoDTO);
+        return Result.success("更新成功");
     }
 
     @GetMapping("/testToken")

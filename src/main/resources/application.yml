@@ -54,7 +54,7 @@ spring:
 
 
 
-mybatis:
+mybatis--plus:
   #mapper配置文件
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.hnuit.skilio.pojo.entity
@@ -63,6 +63,8 @@ mybatis:
     map-underscore-to-camel-case: true
     # 是否开启二级缓存
     cache-enabled: false
+    # 是否开启日志
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
       id-type: assign_id # id为雪花算法生成
@@ -114,3 +116,8 @@ skilio:
     imgSize: ${skilio.minio.imgSize}
     # 文件大小限制，单位：m
     fileSize: ${skilio.minio.fileSize}
+  baidu:
+    map:
+      ak: ${skilio.baidu.map.ak}
+      url: ${skilio.baidu.map.url}
+      rurl: ${skilio.baidu.map.rurl}
