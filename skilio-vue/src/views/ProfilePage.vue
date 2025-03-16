@@ -1,0 +1,868 @@
+<template>
+  <div class="profile-page">
+    <!-- 个人信息卡片 -->
+    <div class="profile-header">
+      <div class="profile-avatar">
+        <el-avatar :size="120" src="https://randomuser.me/api/portraits/men/32.jpg"></el-avatar>
+      </div>
+      <div class="profile-info">
+        <h2 class="profile-name">张三</h2>
+        <p class="profile-bio">北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。</p>
+        <div class="profile-stats">
+          <div class="stat-item">
+            <div class="stat-value">12</div>
+            <div class="stat-label">教授时长</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">8</div>
+            <div class="stat-label">学习时长</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">5</div>
+            <div class="stat-label">技能数</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">4.8</div>
+            <div class="stat-label">评分</div>
+          </div>
+        </div>
+        <div class="profile-actions">
+          <router-link to="/settings?tab=profile-settings">
+            <el-button type="primary" class="btn-primary">编辑资料</el-button>
+          </router-link>
+          <el-button class="btn-outline">分享主页</el-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 技能币卡片 -->
+    <div class="skill-coin-card">
+      <div class="coin-header">
+        <div class="coin-title">我的技能币</div>
+        <div class="coin-balance">{{ skillCoinBalance }}</div>
+      </div>
+      <div class="coin-actions">
+        <router-link to="/wallet" class="coin-btn">
+          <el-icon>
+            <Wallet />
+          </el-icon> 钱包总览
+        </router-link>
+        <a class="coin-btn" @click="showRechargeModal">
+          <el-icon>
+            <Plus />
+          </el-icon> 充值
+        </a>
+        <a class="coin-btn" @click="showWithdrawModal">
+          <el-icon>
+            <SwitchButton />
+          </el-icon> 提现
+        </a>
+      </div>
+    </div>
+
+    <!-- 成就卡片 -->
+    <div class="achievements-card">
+      <div class="card-header">
+        <h3 class="card-title">我的成就</h3>
+        <router-link to="/achievements" class="card-link">查看全部</router-link>
+      </div>
+
+      <!-- 成就概览 -->
+      <div class="achievement-overview">
+        <div class="stats-item">
+          <div class="stats-value">5/20</div>
+          <div class="stats-label">已解锁成就</div>
+        </div>
+        <div class="stats-item">
+          <div class="stats-value">3</div>
+          <div class="stats-label">成就等级</div>
+        </div>
+        <div class="stats-item">
+          <div class="stats-value achievement-coins">130</div>
+          <div class="stats-label">累计奖励技能币</div>
+        </div>
+      </div>
+
+      <div class="achievements-list">
+        <div class="achievement-item">
+          <div class="achievement-icon">
+            <el-icon>
+              <Star />
+            </el-icon>
+          </div>
+          <div class="achievement-name">初入江湖</div>
+          <div class="achievement-progress">已完成</div>
+        </div>
+        <div class="achievement-item">
+          <div class="achievement-icon">
+            <el-icon>
+              <User />
+            </el-icon>
+          </div>
+          <div class="achievement-name">社交达人</div>
+          <div class="achievement-progress">已完成</div>
+        </div>
+        <div class="achievement-item">
+          <div class="achievement-icon">
+            <el-icon>
+              <Collection />
+            </el-icon>
+          </div>
+          <div class="achievement-name">知识启蒙</div>
+          <div class="achievement-progress">已完成</div>
+        </div>
+        <div class="achievement-item">
+          <div class="achievement-icon">
+            <el-icon>
+              <Medal />
+            </el-icon>
+          </div>
+          <div class="achievement-name">备受好评</div>
+          <div class="achievement-progress">7/10</div>
+        </div>
+        <div class="achievement-item">
+          <div class="achievement-icon">
+            <el-icon>
+              <OfficeBuilding />
+            </el-icon>
+          </div>
+          <div class="achievement-name">技能传授者</div>
+          <div class="achievement-progress">3/5</div>
+        </div>
+      </div>
+
+      <!-- 查看排行榜按钮 -->
+      <div class="leaderboard-btn-container">
+        <router-link to="/leaderboard">
+          <el-button class="btn-outline leaderboard-btn">
+            <el-icon>
+              <Trophy />
+            </el-icon> 查看技能排行榜
+          </el-button>
+        </router-link>
+      </div>
+    </div>
+
+    <!-- 技能标签页 -->
+    <el-tabs v-model="activeTab" class="skills-tabs">
+      <el-tab-pane label="我能教" name="teach">
+        <div class="skill-list">
+          <div v-for="(skill, index) in teachSkills" :key="index" class="skill-item"
+            @click="goToSkillDetail(skill, 'teach', index)">
+            <div class="skill-header">
+              <span class="skill-type type-teach">我能教</span>
+              <span class="skill-status">{{ skill.status }}</span>
+            </div>
+            <h4 class="skill-title">{{ skill.title }}</h4>
+            <p class="skill-description">{{ skill.description }}</p>
+            <div class="skill-footer">
+              <div class="skill-price">{{ skill.price }}</div>
+              <div class="skill-matches">{{ skill.matches }}</div>
+            </div>
+          </div>
+        </div>
+      </el-tab-pane>
+      <el-tab-pane label="想学习" name="learn">
+        <div class="skill-list">
+          <div v-for="(skill, index) in learnSkills" :key="index" class="skill-item"
+            @click="goToSkillDetail(skill, 'learn', index)">
+            <div class="skill-header">
+              <span class="skill-type type-learn">想学习</span>
+              <span class="skill-status">{{ skill.status }}</span>
+            </div>
+            <h4 class="skill-title">{{ skill.title }}</h4>
+            <p class="skill-description">{{ skill.description }}</p>
+            <div class="skill-footer">
+              <div class="skill-price">{{ skill.price }}</div>
+              <div class="skill-matches">{{ skill.matches }}</div>
+            </div>
+          </div>
+        </div>
+      </el-tab-pane>
+      <el-tab-pane label="历史记录" name="history">
+        <div class="skill-list">
+          <div v-for="(skill, index) in historySkills" :key="index" class="skill-item"
+            @click="goToSkillDetail(skill, skill.type, index)">
+            <div class="skill-header">
+              <span :class="['skill-type', skill.type === 'teach' ? 'type-teach' : 'type-learn']">
+                {{ skill.type === 'teach' ? '我能教' : '想学习' }}
+              </span>
+              <span class="skill-status">{{ skill.status }}</span>
+            </div>
+            <h4 class="skill-title">{{ skill.title }}</h4>
+            <p class="skill-description">{{ skill.description }}</p>
+            <div class="skill-footer">
+              <div class="skill-price">{{ skill.price }}</div>
+              <div class="skill-matches">{{ skill.matches }}</div>
+            </div>
+          </div>
+        </div>
+      </el-tab-pane>
+    </el-tabs>
+
+    <!-- 充值模态框 -->
+    <el-dialog v-model="rechargeModalVisible" title="充值技能币" width="400px">
+      <div class="recharge-form">
+        <div class="form-group">
+          <label class="form-label">选择充值金额</label>
+          <div class="amount-options">
+            <div v-for="amount in [50, 100, 200, 500]" :key="amount"
+              :class="['amount-option', rechargeAmount === amount ? 'selected' : '']" @click="rechargeAmount = amount">
+              {{ amount }}
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">充值金额</label>
+          <el-input-number v-model="rechargeAmount" :min="1" :max="10000" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">支付方式</label>
+          <div class="payment-methods">
+            <div v-for="(method, index) in paymentMethods" :key="index"
+              :class="['payment-method', selectedPaymentMethod === index ? 'selected' : '']"
+              @click="selectedPaymentMethod = index">
+              <div class="payment-method-icon">
+                <el-icon>
+                  <component :is="method.icon" />
+                </el-icon>
+              </div>
+              <div class="payment-method-name">{{ method.name }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="rechargeModalVisible = false">取消</el-button>
+          <el-button type="primary" @click="handleRecharge">确认充值</el-button>
+        </span>
+      </template>
+    </el-dialog>
+
+    <!-- 提现模态框 -->
+    <el-dialog v-model="withdrawModalVisible" title="提现技能币" width="400px">
+      <div class="withdraw-form">
+        <div class="form-group">
+          <label class="form-label">提现金额</label>
+          <el-input-number v-model="withdrawAmount" :min="1" :max="skillCoinBalance" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">提现方式</label>
+          <div class="payment-methods">
+            <div v-for="(method, index) in paymentMethods" :key="index"
+              :class="['payment-method', selectedWithdrawMethod === index ? 'selected' : '']"
+              @click="selectedWithdrawMethod = index">
+              <div class="payment-method-icon">
+                <el-icon>
+                  <component :is="method.icon" />
+                </el-icon>
+              </div>
+              <div class="payment-method-name">{{ method.name }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">收款账号</label>
+          <el-input v-model="withdrawAccount" placeholder="输入收款账号" />
+        </div>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="withdrawModalVisible = false">取消</el-button>
+          <el-button type="warning" @click="handleWithdraw">确认提现</el-button>
+        </span>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import {
+  Wallet, Plus, SwitchButton, Star, User,
+  Collection, Medal, OfficeBuilding, Trophy
+} from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+
+defineOptions({
+  name: 'ProfilePage'
+})
+
+// 技能币余额
+const skillCoinBalance = ref(120)
+
+// 技能标签页
+const activeTab = ref('teach')
+
+// 我能教的技能
+const teachSkills = [
+  {
+    title: 'Vue.js前端开发入门到精通',
+    description: '3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。',
+    price: '20币/小时',
+    matches: '5人想学',
+    status: '已发布'
+  },
+  {
+    title: 'UI设计基础与实战',
+    description: '熟悉Figma、Sketch等设计工具，可教授界面设计原则、交互设计和原型制作，有实际项目经验。',
+    price: '25币/小时',
+    matches: '3人想学',
+    status: '已发布'
+  },
+  {
+    title: 'Python数据分析入门',
+    description: '可教授Python基础、Pandas数据处理、Matplotlib数据可视化等内容，适合数据分析初学者。',
+    price: '15币/小时',
+    matches: '-',
+    status: '草稿'
+  }
+]
+
+// 想学习的技能
+const learnSkills = [
+  {
+    title: '吉他弹唱入门',
+    description: '想学习基础的吉他弹唱技巧，希望能够自弹自唱简单的民谣歌曲，完全零基础。',
+    price: '15币/小时',
+    matches: '2人能教',
+    status: '已发布'
+  },
+  {
+    title: '摄影构图与后期',
+    description: '想学习摄影的基本构图技巧和Lightroom后期处理，提升照片质量，有一定基础。',
+    price: '20币/小时',
+    matches: '4人能教',
+    status: '已发布'
+  }
+]
+
+// 历史记录
+const historySkills = [
+  {
+    type: 'teach',
+    title: 'HTML/CSS基础教学',
+    description: '教授了网页开发的基础知识，包括HTML标签、CSS样式和简单的页面布局。',
+    price: '15币/小时',
+    matches: '4.9分评价',
+    status: '已完成'
+  },
+  {
+    type: 'learn',
+    title: 'Java基础编程',
+    description: '学习了Java语言基础、面向对象编程概念和简单的算法实现。',
+    price: '20币/小时',
+    matches: '4.7分评价',
+    status: '已完成'
+  }
+]
+
+// 跳转到技能详情页
+const goToSkillDetail = (skill: any, type: string, index: number) => {
+  window.location.href = `/skill-detail.html?id=${activeTab.value}-${index + 1}&type=${type}&title=${encodeURIComponent(skill.title)}`
+}
+
+// 充值相关
+const rechargeModalVisible = ref(false)
+const rechargeAmount = ref(100)
+const selectedPaymentMethod = ref(0)
+
+// 提现相关
+const withdrawModalVisible = ref(false)
+const withdrawAmount = ref(50)
+const selectedWithdrawMethod = ref(0)
+const withdrawAccount = ref('')
+
+// 支付方式
+const paymentMethods = [
+  { name: '支付宝', icon: 'Wallet' },
+  { name: '微信支付', icon: 'Wallet' },
+  { name: '银行卡', icon: 'CreditCard' }
+]
+
+// 显示充值模态框
+const showRechargeModal = () => {
+  rechargeModalVisible.value = true
+}
+
+// 显示提现模态框
+const showWithdrawModal = () => {
+  withdrawModalVisible.value = true
+}
+
+// 处理充值
+const handleRecharge = () => {
+  if (!rechargeAmount.value || rechargeAmount.value <= 0) {
+    ElMessage.error('请输入有效的充值金额')
+    return
+  }
+
+  // 模拟充值操作
+  console.log(`充值${rechargeAmount.value}技能币，支付方式：${paymentMethods[selectedPaymentMethod.value].name}`)
+
+  // 更新余额
+  skillCoinBalance.value += rechargeAmount.value
+
+  // 关闭弹窗
+  rechargeModalVisible.value = false
+
+  // 显示成功消息
+  ElMessage.success(`充值成功！您已成功充值${rechargeAmount.value}技能币，当前余额：${skillCoinBalance.value}技能币`)
+}
+
+// 处理提现
+const handleWithdraw = () => {
+  if (!withdrawAmount.value || withdrawAmount.value <= 0) {
+    ElMessage.error('请输入有效的提现金额')
+    return
+  }
+
+  if (!withdrawAccount.value) {
+    ElMessage.error('请输入收款账号')
+    return
+  }
+
+  if (withdrawAmount.value > skillCoinBalance.value) {
+    ElMessage.error('提现金额不能大于当前余额')
+    return
+  }
+
+  // 模拟提现操作
+  console.log(`提现${withdrawAmount.value}技能币，提现方式：${paymentMethods[selectedWithdrawMethod.value].name}，收款账号：${withdrawAccount.value}`)
+
+  // 更新余额
+  skillCoinBalance.value -= withdrawAmount.value
+
+  // 关闭弹窗
+  withdrawModalVisible.value = false
+
+  // 显示成功消息
+  ElMessage.success(`提现申请已提交！您已申请提现${withdrawAmount.value}技能币到${paymentMethods[selectedWithdrawMethod.value].name}账户，当前余额：${skillCoinBalance.value}技能币`)
+}
+</script>
+
+<style scoped>
+.profile-page {
+  padding: 20px;
+  margin-top: 80px;
+}
+
+/* 个人信息卡片 */
+.profile-header {
+  background-color: white;
+  border-radius: 10px;
+  padding: 30px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+}
+
+.profile-avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid #4a6bff;
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 250px;
+}
+
+.profile-name {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.profile-bio {
+  color: #666;
+  margin-bottom: 15px;
+  line-height: 1.5;
+}
+
+.profile-stats {
+  display: flex;
+  gap: 20px;
+  margin-top: 15px;
+}
+
+.stat-item {
+  text-align: center;
+  min-width: 80px;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: bold;
+  color: #4a6bff;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #666;
+}
+
+.profile-actions {
+  display: flex;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.btn-primary {
+  background-color: #4a6bff;
+  border-color: #4a6bff;
+}
+
+.btn-outline {
+  color: #4a6bff;
+  border-color: #4a6bff;
+  background-color: transparent;
+}
+
+.btn-outline:hover {
+  background-color: #f0f3ff;
+  color: #4a6bff;
+}
+
+/* 技能币卡片 */
+.skill-coin-card {
+  background: linear-gradient(135deg, #ff6b4a, #ff8f6c);
+  border-radius: 10px;
+  padding: 20px;
+  color: white;
+  box-shadow: 0 3px 15px rgba(255, 107, 74, 0.3);
+  margin-bottom: 20px;
+}
+
+.coin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.coin-title {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.coin-balance {
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.coin-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.coin-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: 5px;
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.coin-btn:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+/* 成就卡片 */
+.achievements-card {
+  background-color: white;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.card-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.card-link {
+  color: #4a6bff;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.achievement-overview {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+  margin: 15px 0 20px;
+}
+
+.stats-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: #4a6bff;
+}
+
+.achievement-coins {
+  color: #ff6b4a;
+}
+
+.stats-label {
+  font-size: 14px;
+  color: #666;
+}
+
+.achievements-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.achievement-item {
+  width: 100px;
+  text-align: center;
+}
+
+.achievement-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 10px;
+  background-color: #f0f3ff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a6bff;
+  font-size: 24px;
+}
+
+.achievement-name {
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 5px;
+}
+
+.achievement-progress {
+  font-size: 12px;
+  color: #666;
+}
+
+.leaderboard-btn-container {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.leaderboard-btn {
+  width: 100%;
+}
+
+/* 技能标签页 */
+.skills-tabs {
+  background-color: white;
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+  margin-bottom: 20px;
+}
+
+:deep(.el-tabs__header) {
+  margin-bottom: 0;
+}
+
+:deep(.el-tabs__nav) {
+  width: 100%;
+}
+
+:deep(.el-tabs__item) {
+  flex: 1;
+  text-align: center;
+  font-size: 16px;
+}
+
+:deep(.el-tabs__content) {
+  padding: 20px;
+}
+
+/* 技能列表 */
+.skill-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.skill-item {
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 15px;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.skill-item:hover {
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+  transform: translateY(-3px);
+}
+
+.skill-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.skill-type {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 15px;
+  font-size: 12px;
+}
+
+.type-teach {
+  background-color: #e6f7ff;
+  color: #1890ff;
+}
+
+.type-learn {
+  background-color: #f6ffed;
+  color: #52c41a;
+}
+
+.skill-status {
+  font-size: 12px;
+  color: #999;
+}
+
+.skill-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.skill-description {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.skill-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.skill-price {
+  color: #ff6b4a;
+  font-weight: bold;
+}
+
+.skill-matches {
+  color: #4a6bff;
+}
+
+/* 充值和提现模态框样式 */
+.amount-options {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.amount-option {
+  flex: 1;
+  text-align: center;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.amount-option.selected {
+  background-color: #f0f3ff;
+  border-color: #4a6bff;
+  color: #4a6bff;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.payment-methods {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.payment-method {
+  flex: 1;
+  min-width: 100px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  padding: 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.payment-method.selected {
+  background-color: #f0f3ff;
+  border-color: #4a6bff;
+  color: #4a6bff;
+}
+
+.payment-method-icon {
+  font-size: 24px;
+  margin-bottom: 5px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .profile-page {
+    margin-top: 70px;
+  }
+
+  .profile-header {
+    padding: 20px;
+  }
+
+  .profile-avatar {
+    width: 80px;
+    height: 80px;
+  }
+
+  .profile-name {
+    font-size: 20px;
+  }
+
+  .skill-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
