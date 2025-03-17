@@ -1,204 +1,207 @@
 <template>
   <div class="profile-page">
-    <!-- 个人信息卡片 -->
-    <div class="profile-header">
-      <div class="profile-avatar">
-        <el-avatar :size="120" src="https://randomuser.me/api/portraits/men/32.jpg"></el-avatar>
-      </div>
-      <div class="profile-info">
-        <h2 class="profile-name">张三</h2>
-        <p class="profile-bio">北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。</p>
-        <div class="profile-stats">
-          <div class="stat-item">
-            <div class="stat-value">12</div>
-            <div class="stat-label">教授时长</div>
+    <div class="container">
+      <!-- 个人信息卡片 -->
+      <div class="profile-header">
+        <div class="profile-avatar">
+          <el-avatar :size="120" src="https://randomuser.me/api/portraits/men/32.jpg"></el-avatar>
+        </div>
+        <div class="profile-info">
+          <h2 class="profile-name">张三</h2>
+          <p class="profile-bio">北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。</p>
+          <div class="profile-stats">
+            <div class="stat-item">
+              <div class="stat-value">12</div>
+              <div class="stat-label">教授时长</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">8</div>
+              <div class="stat-label">学习时长</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">5</div>
+              <div class="stat-label">技能数</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">4.8</div>
+              <div class="stat-label">评分</div>
+            </div>
           </div>
-          <div class="stat-item">
-            <div class="stat-value">8</div>
-            <div class="stat-label">学习时长</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value">5</div>
-            <div class="stat-label">技能数</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value">4.8</div>
-            <div class="stat-label">评分</div>
+          <div class="profile-actions">
+            <router-link to="/settings?tab=profile-settings">
+              <el-button type="primary" class="btn-primary">编辑资料</el-button>
+            </router-link>
+            <el-button class="btn-outline">分享主页</el-button>
+            <el-button type="danger" plain @click="showLogoutConfirm">退出登录</el-button>
           </div>
         </div>
-        <div class="profile-actions">
-          <router-link to="/settings?tab=profile-settings">
-            <el-button type="primary" class="btn-primary">编辑资料</el-button>
+      </div>
+
+      <!-- 技能币卡片 -->
+      <div class="skill-coin-card">
+        <div class="coin-header">
+          <div class="coin-title">我的技能币</div>
+          <div class="coin-balance">{{ skillCoinBalance }}</div>
+        </div>
+        <div class="coin-actions">
+          <router-link to="/wallet" class="coin-btn">
+            <el-icon>
+              <Wallet />
+            </el-icon> 钱包总览
           </router-link>
-          <el-button class="btn-outline">分享主页</el-button>
+          <a class="coin-btn" @click="showRechargeModal">
+            <el-icon>
+              <Plus />
+            </el-icon> 充值
+          </a>
+          <a class="coin-btn" @click="showWithdrawModal">
+            <el-icon>
+              <SwitchButton />
+            </el-icon> 提现
+          </a>
         </div>
       </div>
+
+      <!-- 成就卡片 -->
+      <div class="achievements-card">
+        <div class="card-header">
+          <h3 class="card-title">我的成就</h3>
+          <router-link to="/achievements" class="card-link">查看全部</router-link>
+        </div>
+
+        <!-- 成就概览 -->
+        <div class="achievement-overview">
+          <div class="stats-item">
+            <div class="stats-value">5/20</div>
+            <div class="stats-label">已解锁成就</div>
+          </div>
+          <div class="stats-item">
+            <div class="stats-value">3</div>
+            <div class="stats-label">成就等级</div>
+          </div>
+          <div class="stats-item">
+            <div class="stats-value achievement-coins">130</div>
+            <div class="stats-label">累计奖励技能币</div>
+          </div>
+        </div>
+
+        <div class="achievements-list">
+          <div class="achievement-item">
+            <div class="achievement-icon">
+              <el-icon>
+                <Star />
+              </el-icon>
+            </div>
+            <div class="achievement-name">初入江湖</div>
+            <div class="achievement-progress">已完成</div>
+          </div>
+          <div class="achievement-item">
+            <div class="achievement-icon">
+              <el-icon>
+                <User />
+              </el-icon>
+            </div>
+            <div class="achievement-name">社交达人</div>
+            <div class="achievement-progress">已完成</div>
+          </div>
+          <div class="achievement-item">
+            <div class="achievement-icon">
+              <el-icon>
+                <Collection />
+              </el-icon>
+            </div>
+            <div class="achievement-name">知识启蒙</div>
+            <div class="achievement-progress">已完成</div>
+          </div>
+          <div class="achievement-item">
+            <div class="achievement-icon">
+              <el-icon>
+                <Medal />
+              </el-icon>
+            </div>
+            <div class="achievement-name">备受好评</div>
+            <div class="achievement-progress">7/10</div>
+          </div>
+          <div class="achievement-item">
+            <div class="achievement-icon">
+              <el-icon>
+                <OfficeBuilding />
+              </el-icon>
+            </div>
+            <div class="achievement-name">技能传授者</div>
+            <div class="achievement-progress">3/5</div>
+          </div>
+        </div>
+
+        <!-- 查看排行榜按钮 -->
+        <div class="leaderboard-btn-container">
+          <router-link to="/leaderboard">
+            <el-button class="btn-outline leaderboard-btn">
+              <el-icon>
+                <Trophy />
+              </el-icon> 查看技能排行榜
+            </el-button>
+          </router-link>
+        </div>
+      </div>
+
+      <!-- 技能标签页 -->
+      <el-tabs v-model="activeTab" class="skills-tabs">
+        <el-tab-pane label="我能教" name="teach">
+          <div class="skill-list">
+            <div v-for="(skill, index) in teachSkills" :key="index" class="skill-item"
+              @click="goToSkillDetail(skill, 'teach', index)">
+              <div class="skill-header">
+                <span class="skill-type type-teach">我能教</span>
+                <span class="skill-status">{{ skill.status }}</span>
+              </div>
+              <h4 class="skill-title">{{ skill.title }}</h4>
+              <p class="skill-description">{{ skill.description }}</p>
+              <div class="skill-footer">
+                <div class="skill-price">{{ skill.price }}</div>
+                <div class="skill-matches">{{ skill.matches }}</div>
+              </div>
+            </div>
+          </div>
+        </el-tab-pane>
+        <el-tab-pane label="想学习" name="learn">
+          <div class="skill-list">
+            <div v-for="(skill, index) in learnSkills" :key="index" class="skill-item"
+              @click="goToSkillDetail(skill, 'learn', index)">
+              <div class="skill-header">
+                <span class="skill-type type-learn">想学习</span>
+                <span class="skill-status">{{ skill.status }}</span>
+              </div>
+              <h4 class="skill-title">{{ skill.title }}</h4>
+              <p class="skill-description">{{ skill.description }}</p>
+              <div class="skill-footer">
+                <div class="skill-price">{{ skill.price }}</div>
+                <div class="skill-matches">{{ skill.matches }}</div>
+              </div>
+            </div>
+          </div>
+        </el-tab-pane>
+        <el-tab-pane label="历史记录" name="history">
+          <div class="skill-list">
+            <div v-for="(skill, index) in historySkills" :key="index" class="skill-item"
+              @click="goToSkillDetail(skill, skill.type, index)">
+              <div class="skill-header">
+                <span :class="['skill-type', skill.type === 'teach' ? 'type-teach' : 'type-learn']">
+                  {{ skill.type === 'teach' ? '我能教' : '想学习' }}
+                </span>
+                <span class="skill-status">{{ skill.status }}</span>
+              </div>
+              <h4 class="skill-title">{{ skill.title }}</h4>
+              <p class="skill-description">{{ skill.description }}</p>
+              <div class="skill-footer">
+                <div class="skill-price">{{ skill.price }}</div>
+                <div class="skill-matches">{{ skill.matches }}</div>
+              </div>
+            </div>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
     </div>
-
-    <!-- 技能币卡片 -->
-    <div class="skill-coin-card">
-      <div class="coin-header">
-        <div class="coin-title">我的技能币</div>
-        <div class="coin-balance">{{ skillCoinBalance }}</div>
-      </div>
-      <div class="coin-actions">
-        <router-link to="/wallet" class="coin-btn">
-          <el-icon>
-            <Wallet />
-          </el-icon> 钱包总览
-        </router-link>
-        <a class="coin-btn" @click="showRechargeModal">
-          <el-icon>
-            <Plus />
-          </el-icon> 充值
-        </a>
-        <a class="coin-btn" @click="showWithdrawModal">
-          <el-icon>
-            <SwitchButton />
-          </el-icon> 提现
-        </a>
-      </div>
-    </div>
-
-    <!-- 成就卡片 -->
-    <div class="achievements-card">
-      <div class="card-header">
-        <h3 class="card-title">我的成就</h3>
-        <router-link to="/achievements" class="card-link">查看全部</router-link>
-      </div>
-
-      <!-- 成就概览 -->
-      <div class="achievement-overview">
-        <div class="stats-item">
-          <div class="stats-value">5/20</div>
-          <div class="stats-label">已解锁成就</div>
-        </div>
-        <div class="stats-item">
-          <div class="stats-value">3</div>
-          <div class="stats-label">成就等级</div>
-        </div>
-        <div class="stats-item">
-          <div class="stats-value achievement-coins">130</div>
-          <div class="stats-label">累计奖励技能币</div>
-        </div>
-      </div>
-
-      <div class="achievements-list">
-        <div class="achievement-item">
-          <div class="achievement-icon">
-            <el-icon>
-              <Star />
-            </el-icon>
-          </div>
-          <div class="achievement-name">初入江湖</div>
-          <div class="achievement-progress">已完成</div>
-        </div>
-        <div class="achievement-item">
-          <div class="achievement-icon">
-            <el-icon>
-              <User />
-            </el-icon>
-          </div>
-          <div class="achievement-name">社交达人</div>
-          <div class="achievement-progress">已完成</div>
-        </div>
-        <div class="achievement-item">
-          <div class="achievement-icon">
-            <el-icon>
-              <Collection />
-            </el-icon>
-          </div>
-          <div class="achievement-name">知识启蒙</div>
-          <div class="achievement-progress">已完成</div>
-        </div>
-        <div class="achievement-item">
-          <div class="achievement-icon">
-            <el-icon>
-              <Medal />
-            </el-icon>
-          </div>
-          <div class="achievement-name">备受好评</div>
-          <div class="achievement-progress">7/10</div>
-        </div>
-        <div class="achievement-item">
-          <div class="achievement-icon">
-            <el-icon>
-              <OfficeBuilding />
-            </el-icon>
-          </div>
-          <div class="achievement-name">技能传授者</div>
-          <div class="achievement-progress">3/5</div>
-        </div>
-      </div>
-
-      <!-- 查看排行榜按钮 -->
-      <div class="leaderboard-btn-container">
-        <router-link to="/leaderboard">
-          <el-button class="btn-outline leaderboard-btn">
-            <el-icon>
-              <Trophy />
-            </el-icon> 查看技能排行榜
-          </el-button>
-        </router-link>
-      </div>
-    </div>
-
-    <!-- 技能标签页 -->
-    <el-tabs v-model="activeTab" class="skills-tabs">
-      <el-tab-pane label="我能教" name="teach">
-        <div class="skill-list">
-          <div v-for="(skill, index) in teachSkills" :key="index" class="skill-item"
-            @click="goToSkillDetail(skill, 'teach', index)">
-            <div class="skill-header">
-              <span class="skill-type type-teach">我能教</span>
-              <span class="skill-status">{{ skill.status }}</span>
-            </div>
-            <h4 class="skill-title">{{ skill.title }}</h4>
-            <p class="skill-description">{{ skill.description }}</p>
-            <div class="skill-footer">
-              <div class="skill-price">{{ skill.price }}</div>
-              <div class="skill-matches">{{ skill.matches }}</div>
-            </div>
-          </div>
-        </div>
-      </el-tab-pane>
-      <el-tab-pane label="想学习" name="learn">
-        <div class="skill-list">
-          <div v-for="(skill, index) in learnSkills" :key="index" class="skill-item"
-            @click="goToSkillDetail(skill, 'learn', index)">
-            <div class="skill-header">
-              <span class="skill-type type-learn">想学习</span>
-              <span class="skill-status">{{ skill.status }}</span>
-            </div>
-            <h4 class="skill-title">{{ skill.title }}</h4>
-            <p class="skill-description">{{ skill.description }}</p>
-            <div class="skill-footer">
-              <div class="skill-price">{{ skill.price }}</div>
-              <div class="skill-matches">{{ skill.matches }}</div>
-            </div>
-          </div>
-        </div>
-      </el-tab-pane>
-      <el-tab-pane label="历史记录" name="history">
-        <div class="skill-list">
-          <div v-for="(skill, index) in historySkills" :key="index" class="skill-item"
-            @click="goToSkillDetail(skill, skill.type, index)">
-            <div class="skill-header">
-              <span :class="['skill-type', skill.type === 'teach' ? 'type-teach' : 'type-learn']">
-                {{ skill.type === 'teach' ? '我能教' : '想学习' }}
-              </span>
-              <span class="skill-status">{{ skill.status }}</span>
-            </div>
-            <h4 class="skill-title">{{ skill.title }}</h4>
-            <p class="skill-description">{{ skill.description }}</p>
-            <div class="skill-footer">
-              <div class="skill-price">{{ skill.price }}</div>
-              <div class="skill-matches">{{ skill.matches }}</div>
-            </div>
-          </div>
-        </div>
-      </el-tab-pane>
-    </el-tabs>
 
     <!-- 充值模态框 -->
     <el-dialog v-model="rechargeModalVisible" title="充值技能币" width="400px">
@@ -283,11 +286,14 @@ import {
   Wallet, Plus, SwitchButton, Star, User,
   Collection, Medal, OfficeBuilding, Trophy
 } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { useRouter } from 'vue-router'
 
 defineOptions({
   name: 'ProfilePage'
 })
+
+const router = useRouter()
 
 // 技能币余额
 const skillCoinBalance = ref(120)
@@ -440,20 +446,54 @@ const handleWithdraw = () => {
   // 显示成功消息
   ElMessage.success(`提现申请已提交！您已申请提现${withdrawAmount.value}技能币到${paymentMethods[selectedWithdrawMethod.value].name}账户，当前余额：${skillCoinBalance.value}技能币`)
 }
+
+// 显示退出确认弹窗
+const showLogoutConfirm = () => {
+  ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    logout();
+  }).catch(() => {
+    // 用户取消操作
+  });
+}
+
+// 退出登录
+const logout = () => {
+  // 清除本地存储中的用户信息和token
+  localStorage.removeItem('token');
+  localStorage.removeItem('userInfo');
+
+  // 显示成功消息
+  ElMessage.success('已成功退出登录');
+
+  // 跳转到登录页
+  router.push('/login');
+}
 </script>
 
 <style scoped>
 .profile-page {
-  padding: 20px;
-  margin-top: 80px;
+  padding: 20px 0;
+  background-color: #f5f7fa;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
 }
 
 /* 个人信息卡片 */
 .profile-header {
   background-color: white;
   border-radius: 10px;
-  padding: 30px;
-  margin-bottom: 20px;
+  padding: 40px;
+  margin-top: 60px;
+  margin-bottom: 30px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-wrap: wrap;

@@ -372,7 +372,7 @@ onMounted(() => {
 }
 
 .message-search {
-  padding: 15px;
+  padding: 12px;
   border-bottom: 1px solid #eee;
 }
 
@@ -399,7 +399,7 @@ onMounted(() => {
 }
 
 :deep(.el-tabs__header) {
-  margin: 0;
+  margin: 5px;
 }
 
 :deep(.el-tabs__nav-wrap::after) {
@@ -484,6 +484,7 @@ onMounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
+  margin-top: 80px;
 }
 
 .chat-header {
@@ -715,6 +716,7 @@ onMounted(() => {
   .message-list {
     width: 100%;
     height: 100%;
+    margin-top: 100px;
   }
 
   .message-list.hidden {

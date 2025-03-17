@@ -51,12 +51,16 @@ defineOptions({
   justify-content: space-between;
   align-items: center;
   height: 60px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
 }
 
 .logo {
   font-size: 24px;
   font-weight: bold;
   color: #4a6bff;
+  flex: 1;
 }
 
 .logo span {
@@ -65,7 +69,9 @@ defineOptions({
 
 .nav-links {
   display: flex;
-  gap: 20px;
+  gap: 40px;
+  justify-content: center;
+  flex: 2;
 }
 
 .nav-link {
@@ -99,6 +105,8 @@ defineOptions({
   display: flex;
   align-items: center;
   gap: 15px;
+  flex: 1;
+  justify-content: flex-end;
 }
 
 .skill-coin {

@@ -48,12 +48,14 @@ const handleSearch = () => {
   border-radius: 30px;
   overflow: hidden;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  align-items: center;
 }
 
 .search-box :deep(.el-input__wrapper) {
   background-color: transparent;
   box-shadow: none;
   padding-left: 20px;
+  border: none;
 }
 
 .search-box :deep(.el-input__inner) {
@@ -62,10 +64,15 @@ const handleSearch = () => {
 }
 
 .search-box .el-button {
-  border-radius: 0;
+  border-radius: 0 30px 30px 0;
   font-weight: bold;
-  height: 50px;
+  height: 65px;
   padding: 0 25px;
+  margin: 0;
+}
+
+.search-box :deep(.el-input) {
+  flex: 1;
 }
 
 @media (max-width: 768px) {

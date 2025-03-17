@@ -14,6 +14,21 @@ const router = createRouter({
       redirect: '/discover'
     },
     {
+      path: '/login',
+      name: 'Login',
+      component: () => import('./views/LoginPage.vue')
+    },
+    {
+      path: '/register',
+      name: 'Register',
+      component: () => import('./views/RegisterPage.vue')
+    },
+    {
+      path: '/more',
+      name: 'More',
+      component: () => import('./views/MorePage.vue')
+    },
+    {
       path: '/discover',
       name: 'Discover',
       component: () => import('./views/HomePage.vue')

@@ -3,8 +3,8 @@
     <div class="container">
       <SearchSection />
       <SkillTags />
-      <SkillCardSection title="为你推荐" :skills="recommendedSkills" />
-      <SkillCardSection title="热门想学" :skills="popularLearningSkills" />
+      <SkillCardSection title="为你推荐" :skills="recommendedSkills" sectionType="recommended" defaultType="all" />
+      <SkillCardSection title="热门想学" :skills="popularLearningSkills" sectionType="popular" defaultType="learn" />
     </div>
   </div>
 </template>
