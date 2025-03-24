@@ -61,14 +61,17 @@
 
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { useUserStore } from '../stores/user'
 
 defineOptions({
   name: 'LoginPage'
 })
 
 const router = useRouter()
+const route = useRoute()
+const userStore = useUserStore()
 const loading = ref(false)
 
 // 登录表单数据
@@ -117,16 +120,19 @@ const handleLogin = async () => {
     const userData = {
       id: 1,
       username: loginForm.username,
-      avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-      token: 'mock-token-' + Math.random().toString(36).substr(2)
+      avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
     }
+    const token = 'mock-token-' + Math.random().toString(36).substr(2)
 
-    // 存储登录信息
-    localStorage.setItem('token', userData.token)
-    localStorage.setItem('userInfo', JSON.stringify(userData))
+    // 使用Pinia存储用户信息和token
+    userStore.setToken(token)
+    userStore.setUser(userData)
 
     ElMessage.success('登录成功')
-    router.push('/')
+
+    // 如果有重定向地址，则跳转到该地址
+    const redirectPath = route.query.redirect as string
+    router.push(redirectPath || '/')
   } catch (error) {
     ElMessage.error('登录失败，请检查账号和密码')
     console.error('登录错误:', error)

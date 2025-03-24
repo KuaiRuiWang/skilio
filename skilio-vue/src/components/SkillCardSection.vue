@@ -2,7 +2,7 @@
   <div class="skill-section">
     <div class="section-title">
       <h3>{{ title }}</h3>
-      <router-link :to="{ path: '/more', query: { section: sectionType, type: defaultType } }">查看更多</router-link>
+      <router-link :to="{ path: '/match', query: { section: sectionType, type: defaultType } }">查看更多</router-link>
     </div>
     <div class="skill-cards">
       <SkillCard v-for="skill in skills" :key="skill.id" :skill="skill" />

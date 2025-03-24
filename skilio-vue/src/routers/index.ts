@@ -18,11 +18,6 @@ const router = createRouter({
       component: () => import('../views/RegisterPage.vue')
     },
     {
-      path: '/more',
-      name: 'More',
-      component: () => import('../views/MorePage.vue')
-    },
-    {
       path: '/discover',
       name: 'Discover',
       component: () => import('../views/HomePage.vue')

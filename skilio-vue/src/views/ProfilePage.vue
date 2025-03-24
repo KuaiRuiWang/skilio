@@ -288,12 +288,14 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
+import { useUserStore } from '../stores/user'
 
 defineOptions({
   name: 'ProfilePage'
 })
 
 const router = useRouter()
+const userStore = useUserStore()
 
 // 技能币余额
 const skillCoinBalance = ref(120)
@@ -462,9 +464,8 @@ const showLogoutConfirm = () => {
 
 // 退出登录
 const logout = () => {
-  // 清除本地存储中的用户信息和token
-  localStorage.removeItem('token');
-  localStorage.removeItem('userInfo');
+  // 使用Pinia中的logout方法清除用户状态和Cookie中的token
+  userStore.logout();
 
   // 显示成功消息
   ElMessage.success('已成功退出登录');

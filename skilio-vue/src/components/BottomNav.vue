@@ -6,39 +6,60 @@
       </el-icon>
       <span>发现</span>
     </router-link>
-    <router-link to="/match" class="nav-item" active-class="active">
-      <el-icon>
-        <Switch />
-      </el-icon>
-      <span>匹配</span>
-    </router-link>
-    <router-link to="/publish" class="nav-item" active-class="active">
-      <el-icon>
-        <CirclePlus />
-      </el-icon>
-      <span>发布</span>
-    </router-link>
-    <router-link to="/messages" class="nav-item" active-class="active">
-      <el-icon>
-        <ChatDotRound />
-      </el-icon>
-      <span>消息</span>
-    </router-link>
-    <router-link to="/profile" class="nav-item" active-class="active">
-      <el-icon>
-        <User />
-      </el-icon>
-      <span>我的</span>
-    </router-link>
+
+    <template v-if="userStore.isLoggedIn">
+      <router-link to="/match" class="nav-item" active-class="active">
+        <el-icon>
+          <Switch />
+        </el-icon>
+        <span>匹配</span>
+      </router-link>
+      <router-link to="/publish" class="nav-item" active-class="active">
+        <el-icon>
+          <CirclePlus />
+        </el-icon>
+        <span>发布</span>
+      </router-link>
+      <router-link to="/messages" class="nav-item" active-class="active">
+        <el-icon>
+          <ChatDotRound />
+        </el-icon>
+        <span>消息</span>
+      </router-link>
+      <router-link to="/profile" class="nav-item" active-class="active">
+        <el-icon>
+          <User />
+        </el-icon>
+        <span>我的</span>
+      </router-link>
+    </template>
+
+    <template v-else>
+      <router-link to="/login" class="nav-item">
+        <el-icon>
+          <User />
+        </el-icon>
+        <span>登录</span>
+      </router-link>
+      <router-link to="/register" class="nav-item">
+        <el-icon>
+          <Edit />
+        </el-icon>
+        <span>注册</span>
+      </router-link>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Compass, Switch, CirclePlus, ChatDotRound, User } from '@element-plus/icons-vue'
+import { Compass, Switch, CirclePlus, ChatDotRound, User, Edit } from '@element-plus/icons-vue'
+import { useUserStore } from '../stores/user'
 
 defineOptions({
   name: 'BottomNav'
 })
+
+const userStore = useUserStore()
 </script>
 
 <style scoped>

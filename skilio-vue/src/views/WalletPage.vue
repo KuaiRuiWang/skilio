@@ -157,10 +157,14 @@ import {
   ArrowDown,
   ArrowUp
 } from '@element-plus/icons-vue'
+import { useUserStore } from '../stores/user'
 
 defineOptions({
   name: 'WalletPage'
 })
+
+// 使用userStore
+const userStore = useUserStore()
 
 // 余额
 const balance = ref(120)
@@ -305,10 +309,10 @@ const handleWithdraw = () => {
 
 // 页面加载时初始化
 onMounted(() => {
-  // 从本地存储获取余额
-  const storedBalance = localStorage.getItem('skillCoinBalance')
-  if (storedBalance) {
-    balance.value = parseInt(storedBalance)
+  // 用户如果登录则获取余额信息（实际项目中应该从用户信息或专门的API获取）
+  if (userStore.isLoggedIn) {
+    // 这里是示例，实际项目中可能从API获取余额
+    balance.value = 120
   }
 })
 </script>

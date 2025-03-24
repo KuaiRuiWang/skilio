@@ -8,14 +8,14 @@
         <router-link to="/messages" class="nav-link" active-class="active">消息</router-link>
         <router-link to="/leaderboard" class="nav-link" active-class="active">排行榜</router-link>
       </div>
-      <div class="user-actions">
+      <div class="user-actions" v-if="userStore.isLoggedIn">
         <router-link to="/wallet" class="skill-coin">
           <el-icon>
             <Money />
           </el-icon> 技能币 120
         </router-link>
         <router-link to="/profile" class="avatar">
-          <el-avatar :size="36" src="https://randomuser.me/api/portraits/men/32.jpg"></el-avatar>
+          <el-avatar :size="36" :src="userData?.avatar || 'https://randomuser.me/api/portraits/men/32.jpg'"></el-avatar>
         </router-link>
         <router-link to="/settings" class="settings-link" title="设置">
           <el-icon>
@@ -23,16 +23,33 @@
           </el-icon>
         </router-link>
       </div>
+      <div class="user-actions" v-else>
+        <router-link to="/login" class="login-btn">登录</router-link>
+        <router-link to="/register" class="register-btn">注册</router-link>
+      </div>
     </div>
   </nav>
 </template>
 
 <script setup lang="ts">
 import { Money, Setting } from '@element-plus/icons-vue'
+import { useUserStore } from '../stores/user'
+import { computed } from 'vue'
+
+// 用户类型定义
+interface UserData {
+  id: number;
+  username: string;
+  avatar?: string;
+  [key: string]: any;
+}
 
 defineOptions({
   name: 'NavBar'
 })
+
+const userStore = useUserStore()
+const userData = computed<UserData | null>(() => userStore.getUser)
 </script>
 
 <style scoped>
@@ -145,6 +162,34 @@ defineOptions({
 .settings-link:hover {
   background-color: #4a6bff;
   color: white;
+}
+
+.login-btn,
+.register-btn {
+  padding: 6px 16px;
+  border-radius: 6px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.3s;
+}
+
+.login-btn {
+  background-color: transparent;
+  color: #4a6bff;
+  border: 1px solid #4a6bff;
+}
+
+.login-btn:hover {
+  background-color: #f0f3ff;
+}
+
+.register-btn {
+  background-color: #4a6bff;
+  color: white;
+}
+
+.register-btn:hover {
+  background-color: #3950c4;
 }
 
 @media (max-width: 768px) {
