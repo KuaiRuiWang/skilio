@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统设置 - Skilio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* 侧边导航 */
+        .sidebar {
+            width: 200px;
+            background-color: #fff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #eee;
+        }
+        
+        .sidebar-header {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .logo {
+            font-size: 22px;
+            font-weight: bold;
+            color: #4a6bff;
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo span {
+            color: #ff6b4a;
+        }
+        
+        .logo-badge {
+            background-color: #4a6bff;
+            color: white;
+            font-size: 10px;
+            padding: 2px 5px;
+            border-radius: 3px;
+            margin-left: 5px;
+        }
+        
+        .sidebar-menu {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+        
+        .menu-section {
+            margin-bottom: 10px;
+        }
+        
+        .menu-section-title {
+            padding: 8px 15px;
+            font-size: 12px;
+            color: #999;
+            letter-spacing: 1px;
+        }
+        
+        .menu-item {
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            color: #555;
+            text-decoration: none;
+            transition: all 0.2s;
+            position: relative;
+            font-size: 14px;
+        }
+        
+        .menu-item:hover {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+        }
+        
+        .menu-item.active {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+            border-left: 3px solid #4a6bff;
+        }
+        
+        .menu-item i {
+            margin-right: 8px;
+            width: 16px;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        .menu-badge {
+            position: absolute;
+            right: 15px;
+            background-color: #ff6b4a;
+            color: white;
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 10px;
+        }
+        
+        .sidebar-footer {
+            padding: 10px 15px;
+            border-top: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        
+        .admin-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+        
+        .admin-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #ddd;
+            overflow: hidden;
+            margin-right: 8px;
+        }
+        
+        .admin-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .admin-name {
+            font-weight: 500;
+            font-size: 13px;
+        }
+        
+        .admin-role {
+            font-size: 11px;
+            color: #999;
+        }
+        
+        /* 主要内容区 */
+        .main-content {
+            flex: 1;
+            margin-left: 200px;
+            padding: 15px;
+        }
+        
+        /* 页面标题 */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .page-title {
+            font-size: 22px;
+            font-weight: bold;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: none;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+        
+        .btn-primary {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a5bef;
+        }
+        
+        .btn-secondary {
+            background-color: white;
+            color: #555;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #f5f5f5;
+        }
+        
+        /* 设置选项卡 */
+        .settings-tabs {
+            display: flex;
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        
+        .tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+        
+        .tab:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .tab.active {
+            border-bottom-color: #4a6bff;
+            color: #4a6bff;
+        }
+        
+        /* 设置内容区 */
+        .settings-content {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        
+        .settings-section {
+            margin-bottom: 25px;
+        }
+        
+        .settings-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .settings-section-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+        }
+        
+        .settings-section-title i {
+            margin-right: 8px;
+            color: #4a6bff;
+        }
+        
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            margin-bottom: 6px;
+            width: 100%;
+            display: block;
+            font-size: 13px;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            font-size: 13px;
+            transition: border-color 0.2s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #4a6bff;
+        }
+        
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .form-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        
+        .form-col {
+            flex: 1;
+        }
+        
+        /* 开关样式 */
+        .switch-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+        
+        .switch-label {
+            font-weight: 500;
+            font-size: 13px;
+        }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .3s;
+            border-radius: 20px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #4a6bff;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+        
+        /* 分隔线 */
+        .divider {
+            height: 1px;
+            background-color: #eee;
+            margin: 15px 0;
+        }
+        
+        /* 操作按钮区 */
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 20px;
+        }
+        
+        /* 下拉菜单样式 */
+        .admin-dropdown {
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .dropdown-menu {
+            position: absolute;
+            bottom: 40px;
+            right: 0;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 5px 0;
+            display: none;
+            z-index: 1000;
+            min-width: 120px;
+        }
+        
+        .dropdown-menu.show {
+            display: block;
+        }
+        
+        .dropdown-item {
+            padding: 8px 15px;
+            color: #333;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f5f7fa;
+        }
+        
+        .dropdown-divider {
+            height: 1px;
+            background-color: #eee;
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边导航 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                Skilio<span>.</span>
+                <div class="logo-badge">管理端</div>
+            </div>
+        </div>
+        
+        <div class="sidebar-menu">
+            <div class="menu-section">
+                <div class="menu-section-title">主要功能</div>
+                <a href="index.html" class="menu-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    仪表盘
+                </a>
+                <a href="users.html" class="menu-item">
+                    <i class="fas fa-users"></i>
+                    用户管理
+                </a>
+                <a href="skills.html" class="menu-item">
+                    <i class="fas fa-book"></i>
+                    技能管理
+                    <div class="menu-badge">12</div>
+                </a>
+                <a href="transactions.html" class="menu-item">
+                    <i class="fas fa-exchange-alt"></i>
+                    交易管理
+                </a>
+                <a href="finance.html" class="menu-item">
+                    <i class="fas fa-wallet"></i>
+                    财务管理
+                    <div class="menu-badge">8</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">内容管理</div>
+                <a href="categories.html" class="menu-item">
+                    <i class="fas fa-tags"></i>
+                    分类管理
+                </a>
+                <a href="achievements.html" class="menu-item">
+                    <i class="fas fa-trophy"></i>
+                    成就管理
+                </a>
+                <a href="reports.html" class="menu-item">
+                    <i class="fas fa-flag"></i>
+                    举报管理
+                    <div class="menu-badge">3</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">系统设置</div>
+                <a href="settings.html" class="menu-item active">
+                    <i class="fas fa-cog"></i>
+                    系统设置
+                </a>
+                <a href="admins.html" class="menu-item">
+                    <i class="fas fa-user-shield"></i>
+                    管理员账号
+                </a>
+                <a href="logs.html" class="menu-item">
+                    <i class="fas fa-history"></i>
+                    操作日志
+                </a>
+            </div>
+        </div>
+        
+        <div class="sidebar-footer">
+            <div class="admin-info admin-dropdown">
+                <div class="admin-avatar">
+                    <img src="https://randomuser.me/api/portraits/men/1.jpg" alt="管理员头像">
+                </div>
+                <div>
+                    <div class="admin-name">张管理</div>
+                    <div class="admin-role">超级管理员</div>
+                </div>
+                <i class="fas fa-chevron-down" style="margin-left: 10px; font-size: 12px;"></i>
+                <div class="dropdown-menu">
+                    <a href="admin-profile.html" class="dropdown-item">
+                        <i class="fas fa-user"></i>
+                        用户信息
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a href="login.html" class="dropdown-item" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        退出登录
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主要内容区 -->
+    <div class="main-content">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <div class="page-title">系统设置</div>
+            <div class="header-actions">
+                <button class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    保存设置
+                </button>
+            </div>
+        </div>
+        
+        <!-- 设置选项卡 -->
+        <div class="settings-tabs">
+            <div class="tab active">基本设置</div>
+            <div class="tab">安全设置</div>
+            <div class="tab">通知设置</div>
+            <div class="tab">支付设置</div>
+            <div class="tab">高级设置</div>
+        </div>
+        
+        <!-- 设置内容区 -->
+        <div class="settings-content">
+            <!-- 网站基本信息设置 -->
+            <div class="settings-section">
+                <div class="settings-section-title">
+                    <i class="fas fa-info-circle"></i>
+                    平台基本信息
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">平台名称</label>
+                    <input type="text" class="form-control" value="Skilio" placeholder="输入平台名称">
+                    <div class="form-text">平台名称将显示在网站标题、邮件等位置</div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-col">
+                        <label class="form-label">平台Logo</label>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 60px; height: 60px; background-color: #f5f7fa; border-radius: 4px; display: flex; align-items: center; justify-content: center; border: 1px dashed #ddd;">
+                                <i class="fas fa-image" style="color: #bbb; font-size: 20px;"></i>
+                            </div>
+                            <button class="btn btn-secondary">
+                                <i class="fas fa-upload"></i>
+                                上传Logo
+                            </button>
+                        </div>
+                        <div class="form-text">建议尺寸: 200x200px, 格式: PNG, JPG</div>
+                    </div>
+                    
+                    <div class="form-col">
+                        <label class="form-label">平台Favicon</label>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 60px; height: 60px; background-color: #f5f7fa; border-radius: 4px; display: flex; align-items: center; justify-content: center; border: 1px dashed #ddd;">
+                                <i class="fas fa-image" style="color: #bbb; font-size: 20px;"></i>
+                            </div>
+                            <button class="btn btn-secondary">
+                                <i class="fas fa-upload"></i>
+                                上传Favicon
+                            </button>
+                        </div>
+                        <div class="form-text">建议尺寸: 32x32px, 格式: PNG, ICO</div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">平台描述</label>
+                    <textarea class="form-control" placeholder="输入平台描述">Skilio 是一个技能交流与学习平台，致力于连接拥有各种技能的人们，促进知识共享和技能成长。</textarea>
+                    <div class="form-text">简短的描述将显示在搜索引擎结果中</div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-col">
+                        <label class="form-label">联系邮箱</label>
+                        <input type="email" class="form-control" value="contact@skilio.com" placeholder="输入联系邮箱">
+                    </div>
+                    
+                    <div class="form-col">
+                        <label class="form-label">客服电话</label>
+                        <input type="text" class="form-control" value="400-123-4567" placeholder="输入客服电话">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="divider"></div>
+            
+            <!-- 注册和登录设置 -->
+            <div class="settings-section">
+                <div class="settings-section-title">
+                    <i class="fas fa-user-plus"></i>
+                    注册与登录设置
+                </div>
+                
+                <div class="switch-wrapper">
+                    <div class="switch-label">开放注册</div>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                
+                <div class="switch-wrapper">
+                    <div class="switch-label">邮箱验证</div>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                
+                <div class="switch-wrapper">
+                    <div class="switch-label">手机验证</div>
+                    <label class="switch">
+                        <input type="checkbox">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                
+                <div class="switch-wrapper">
+                    <div class="switch-label">允许第三方登录</div>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-col">
+                        <label class="form-label">新用户注册奖励</label>
+                        <input type="number" class="form-control" value="50" placeholder="输入奖励技能币数量">
+                        <div class="form-text">新用户注册后将获得的技能币数量</div>
+                    </div>
+                    
+                    <div class="form-col">
+                        <label class="form-label">邀请奖励</label>
+                        <input type="number" class="form-control" value="20" placeholder="输入奖励技能币数量">
+                        <div class="form-text">成功邀请一位新用户将获得的技能币数量</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="divider"></div>
+            
+            <!-- 内容管理设置 -->
+            <div class="settings-section">
+                <div class="settings-section-title">
+                    <i class="fas fa-file-alt"></i>
+                    内容管理设置
+                </div>
+                
+                <div class="switch-wrapper">
+                    <div class="switch-label">内容审核</div>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                
+                <div class="switch-wrapper">
+                    <div class="switch-label">敏感词过滤</div>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                
+                <div class="switch-wrapper">
+                    <div class="switch-label">AI内容检测</div>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">默认内容排序</label>
+                    <select class="form-control">
+                        <option value="newest">最新发布</option>
+                        <option value="popular" selected>热门程度</option>
+                        <option value="recommended">推荐内容</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">敏感词列表</label>
+                    <textarea class="form-control" placeholder="每行输入一个敏感词">赌博
+博彩
+色情
+暴力
+诈骗
+非法
+违禁品</textarea>
+                    <div class="form-text">包含敏感词的内容将被自动过滤或标记待审核</div>
+                </div>
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div class="actions">
+                <button class="btn btn-secondary">
+                    <i class="fas fa-undo"></i>
+                    恢复默认
+                </button>
+                <button class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    保存设置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Font Awesome 图标库 -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 下拉菜单功能
+            const adminDropdown = document.querySelector('.admin-dropdown');
+            const dropdownMenu = adminDropdown.querySelector('.dropdown-menu');
+
+            adminDropdown.addEventListener('click', function(e) {
+                e.stopPropagation();
+                dropdownMenu.classList.toggle('show');
+            });
+
+            document.addEventListener('click', function() {
+                dropdownMenu.classList.remove('show');
+            });
+            
+            // 退出登录功能
+            const logoutBtn = document.getElementById('logoutBtn');
+            logoutBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'login.html';
+            });
+            
+            // 选项卡切换功能
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    // 这里可以添加显示对应内容的逻辑
+                });
+            });
+        });
+    </script>
+</body>
+</html> 

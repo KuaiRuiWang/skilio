@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户信息 - Skilio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* 侧边导航 */
+        .sidebar {
+            width: 240px;
+            background-color: #fff;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #eee;
+        }
+        
+        .sidebar-header {
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4a6bff;
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo span {
+            color: #ff6b4a;
+        }
+        
+        .logo-badge {
+            background-color: #4a6bff;
+            color: white;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 8px;
+        }
+        
+        .sidebar-menu {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+        
+        .menu-section {
+            margin-bottom: 10px;
+        }
+        
+        .menu-section-title {
+            padding: 8px 20px;
+            font-size: 14px;
+            color: #999;
+            font-weight: normal;
+        }
+        
+        .menu-item {
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            color: #555;
+            text-decoration: none;
+            transition: all 0.3s;
+            position: relative;
+            border-left: none;
+            margin-bottom: 1px;
+            font-size: 14px;
+        }
+        
+        .menu-item:hover {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+        }
+        
+        .menu-item.active {
+            background-color: #eef5ff;
+            color: #4a6bff;
+            border-right: none;
+        }
+        
+        .menu-item i {
+            display: none;
+        }
+        
+        .menu-badge {
+            position: absolute;
+            right: 15px;
+            background-color: #ff6b4a;
+            color: white;
+            font-size: 12px;
+            min-width: 20px;
+            height: 20px;
+            line-height: 20px;
+            text-align: center;
+            padding: 0 4px;
+            border-radius: 10px;
+        }
+        
+        .sidebar-footer {
+            padding: 0;
+            border-top: 1px solid #eee;
+            position: relative;
+        }
+        
+        /* 下拉菜单样式 */
+        .admin-dropdown {
+            position: relative;
+            cursor: pointer;
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            border-top: 1px solid #eee;
+        }
+        
+        .admin-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            overflow: hidden;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        
+        .admin-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .admin-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .admin-name {
+            font-weight: 500;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .admin-role {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .dropdown-toggle {
+            display: none;
+        }
+        
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: none;
+            z-index: 1000;
+            border: 1px solid #eee;
+            margin-top: 10px;
+        }
+        
+        .dropdown-menu.show {
+            display: block;
+        }
+        
+        .dropdown-item {
+            padding: 12px 20px;
+            color: #333;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f5f7fa;
+        }
+        
+        .dropdown-item i {
+            display: none;
+        }
+        
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            margin-left: 240px;
+            padding: 20px;
+        }
+        
+        /* 页面标题 */
+        .page-header {
+            margin-bottom: 20px;
+        }
+        
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        /* 个人信息卡片 */
+        .profile-card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            padding: 30px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .profile-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            overflow: hidden;
+            margin-right: 20px;
+            position: relative;
+        }
+        
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .avatar-upload {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            text-align: center;
+            padding: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .profile-avatar:hover .avatar-upload {
+            opacity: 1;
+        }
+        
+        .profile-info {
+            flex: 1;
+        }
+        
+        .profile-name {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .profile-role {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .profile-form {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-input:focus {
+            border-color: #4a6bff;
+            outline: none;
+        }
+        
+        .form-actions {
+            grid-column: span 2;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #3855d6;
+        }
+        
+        .btn-secondary {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #e3e8ff;
+        }
+        
+        /* 安全设置卡片 */
+        .security-card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            padding: 30px;
+            max-width: 800px;
+            margin: 20px auto 0;
+        }
+        
+        .security-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        
+        .security-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .security-item:last-child {
+            border-bottom: none;
+        }
+        
+        .security-info h3 {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        
+        .security-info p {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .security-action {
+            color: #4a6bff;
+            cursor: pointer;
+        }
+        
+        .security-action:hover {
+            text-decoration: underline;
+        }
+        
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            width: 400px;
+            max-width: 90%;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边导航 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span style="color: #4a6bff;">Skilio</span><span style="color: #ff6b4a;">.</span>
+                <div class="logo-badge">管理端</div>
+            </div>
+        </div>
+        
+        <div class="sidebar-menu">
+            <div class="menu-section">
+                <div class="menu-section-title">主要功能</div>
+                
+                <a href="index.html" class="menu-item">
+                    仪表盘
+                </a>
+                
+                <a href="users.html" class="menu-item">
+                    用户管理
+                </a>
+                
+                <a href="skills.html" class="menu-item">
+                    技能管理
+                    <div class="menu-badge">12</div>
+                </a>
+                
+                <a href="transactions.html" class="menu-item">
+                    交易管理
+                </a>
+                
+                <a href="finance.html" class="menu-item">
+                    财务管理
+                    <div class="menu-badge">8</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">内容管理</div>
+                
+                <a href="categories.html" class="menu-item">
+                    分类管理
+                </a>
+                
+                <a href="achievements.html" class="menu-item">
+                    成就管理
+                </a>
+                
+                <a href="reports.html" class="menu-item">
+                    举报管理
+                    <div class="menu-badge">3</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">系统设置</div>
+                
+                <a href="settings.html" class="menu-item">
+                    系统设置
+                </a>
+                
+                <a href="admins.html" class="menu-item">
+                    管理员账号
+                </a>
+                
+                <a href="logs.html" class="menu-item">
+                    操作日志
+                </a>
+                
+                <a href="admin-profile.html" class="menu-item active">
+                    个人信息
+                </a>
+            </div>
+        </div>
+        
+        <div class="sidebar-footer">
+            <div class="admin-dropdown" id="adminInfoToggle">
+                <div class="admin-avatar">
+                    <img src="https://randomuser.me/api/portraits/men/1.jpg" alt="管理员头像" id="adminAvatarSidebar">
+                </div>
+                <div class="admin-info">
+                    <div class="admin-name">张管理</div>
+                    <div class="admin-role">超级管理员</div>
+                </div>
+            </div>
+            
+            <div class="dropdown-menu" id="userMenu">
+                <a href="admin-profile.html" class="dropdown-item active">
+                    用户信息
+                </a>
+                <a href="login.html" class="dropdown-item">
+                    退出登录
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+        <div class="page-header">
+            <div class="page-title">个人信息</div>
+        </div>
+        
+        <!-- 个人信息卡片 -->
+        <div class="profile-card">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <img src="https://randomuser.me/api/portraits/men/1.jpg" alt="管理员头像" id="adminAvatar">
+                    <div class="avatar-upload" onclick="document.getElementById('avatarInput').click()">
+                        更换头像
+                    </div>
+                    <input type="file" id="avatarInput" style="display: none" accept="image/*">
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">张管理</div>
+                    <div class="profile-role">超级管理员</div>
+                </div>
+            </div>
+            
+            <form class="profile-form" id="profileForm">
+                <div class="form-group">
+                    <label class="form-label">姓名</label>
+                    <input type="text" class="form-input" value="张管理" name="name">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">角色</label>
+                    <input type="text" class="form-input" value="超级管理员" disabled>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">邮箱</label>
+                    <input type="email" class="form-input" value="admin@skilio.com" name="email">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">手机号</label>
+                    <input type="tel" class="form-input" value="138****5678" name="phone">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">所属部门</label>
+                    <input type="text" class="form-input" value="技术部" name="department">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">入职时间</label>
+                    <input type="text" class="form-input" value="2023-01-15" disabled>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="resetForm()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存更改</button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- 安全设置卡片 -->
+        <div class="security-card">
+            <div class="security-title">安全设置</div>
+            
+            <div class="security-item">
+                <div class="security-info">
+                    <h3>登录密码</h3>
+                    <p>定期更改密码可以保护账号安全</p>
+                </div>
+                <div class="security-action" onclick="showChangePasswordModal()">修改</div>
+            </div>
+            
+            <div class="security-item">
+                <div class="security-info">
+                    <h3>手机验证</h3>
+                    <p>已绑定手机：138****5678</p>
+                </div>
+                <div class="security-action" onclick="showChangePhoneModal()">修改</div>
+            </div>
+            
+            <div class="security-item">
+                <div class="security-info">
+                    <h3>邮箱验证</h3>
+                    <p>已绑定邮箱：admin@skilio.com</p>
+                </div>
+                <div class="security-action" onclick="showChangeEmailModal()">修改</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改密码模态框 -->
+    <div class="modal" id="changePasswordModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">修改密码</div>
+                <div class="modal-close" onclick="hideModal('changePasswordModal')">
+                    <i class="fas fa-times"></i>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">当前密码</label>
+                    <input type="password" class="form-input" id="currentPassword">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">新密码</label>
+                    <input type="password" class="form-input" id="newPassword">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">确认新密码</label>
+                    <input type="password" class="form-input" id="confirmPassword">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="hideModal('changePasswordModal')">取消</button>
+                <button class="btn btn-primary" onclick="changePassword()">确认修改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Font Awesome 图标库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/js/all.min.js" integrity="sha512-Tn2m0TIpgVyTzzvmxLNuqbSJH3JP8jm+Cy3hvHrW7ndTDcJ1w5mBiksqDBb8GpE2ksktFvDB/ykZ0mDpsZj20w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    
+    <script>
+        // 页面加载时从localStorage获取用户信息
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            initializeFormHandlers();
+            initDropdownMenu();
+        });
+
+        // 加载用户信息
+        function loadUserInfo() {
+            const userInfo = JSON.parse(localStorage.getItem('userInfo')) || {
+                name: '张管理',
+                role: '超级管理员',
+                email: 'admin@skilio.com',
+                phone: '138****5678',
+                department: '技术部',
+                avatar: 'https://randomuser.me/api/portraits/men/1.jpg'
+            };
+            
+            // 更新页面上的用户信息
+            document.getElementById('adminAvatar').src = userInfo.avatar;
+            document.querySelector('.profile-name').textContent = userInfo.name;
+            document.querySelector('.profile-role').textContent = userInfo.role;
+            
+            // 更新侧边栏用户信息
+            const sidebarAvatar = document.getElementById('adminAvatarSidebar');
+            if (sidebarAvatar) sidebarAvatar.src = userInfo.avatar;
+            
+            const sidebarName = document.querySelector('.sidebar-footer .admin-name');
+            if (sidebarName) sidebarName.textContent = userInfo.name;
+            
+            const sidebarRole = document.querySelector('.sidebar-footer .admin-role');
+            if (sidebarRole) sidebarRole.textContent = userInfo.role;
+            
+            // 更新表单值
+            const form = document.getElementById('profileForm');
+            form.name.value = userInfo.name;
+            form.email.value = userInfo.email;
+            form.phone.value = userInfo.phone;
+            form.department.value = userInfo.department;
+        }
+
+        // 初始化表单处理
+        function initializeFormHandlers() {
+            // 头像上传处理
+            const avatarInput = document.getElementById('avatarInput');
+            avatarInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const avatarSrc = e.target.result;
+                        document.getElementById('adminAvatar').src = avatarSrc;
+                        // 更新侧边栏头像
+                        const sidebarAvatar = document.getElementById('adminAvatarSidebar');
+                        if (sidebarAvatar) sidebarAvatar.src = avatarSrc;
+                        
+                        // 更新localStorage中的头像
+                        const userInfo = JSON.parse(localStorage.getItem('userInfo')) || {};
+                        userInfo.avatar = avatarSrc;
+                        localStorage.setItem('userInfo', JSON.stringify(userInfo));
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // 表单提交处理
+            document.getElementById('profileForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const formData = new FormData(this);
+                const userInfo = JSON.parse(localStorage.getItem('userInfo')) || {};
+                
+                // 更新用户信息
+                for (let [key, value] of formData.entries()) {
+                    userInfo[key] = value;
+                }
+                
+                // 保存到localStorage
+                localStorage.setItem('userInfo', JSON.stringify(userInfo));
+                
+                // 更新页面显示
+                document.querySelector('.profile-name').textContent = userInfo.name;
+                const sidebarName = document.querySelector('.sidebar-footer .admin-name');
+                if (sidebarName) sidebarName.textContent = userInfo.name;
+                
+                alert('保存成功！');
+            });
+        }
+
+        // 重置表单
+        function resetForm() {
+            loadUserInfo();
+        }
+
+        // 显示模态框
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+        }
+
+        // 隐藏模态框
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        // 显示修改密码模态框
+        function showChangePasswordModal() {
+            showModal('changePasswordModal');
+        }
+
+        // 修改密码
+        function changePassword() {
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            if (!currentPassword || !newPassword || !confirmPassword) {
+                alert('请填写所有密码字段');
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                alert('新密码与确认密码不匹配');
+                return;
+            }
+            
+            // 这里可以添加调用修改密码API的逻辑
+            // await changePasswordAPI(currentPassword, newPassword);
+            
+            alert('密码修改成功！');
+            hideModal('changePasswordModal');
+            
+            // 清空输入框
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+        }
+
+        // 显示修改手机号模态框
+        function showChangePhoneModal() {
+            // 实现修改手机号的逻辑
+            alert('修改手机号功能开发中...');
+        }
+
+        // 显示修改邮箱模态框
+        function showChangeEmailModal() {
+            // 实现修改邮箱的逻辑
+            alert('修改邮箱功能开发中...');
+        }
+
+        // 初始化下拉菜单
+        function initDropdownMenu() {
+            const adminInfoToggle = document.getElementById('adminInfoToggle');
+            const userMenu = document.getElementById('userMenu');
+            
+            if (adminInfoToggle && userMenu) {
+                // 设置初始状态
+                userMenu.style.display = 'none';
+                
+                adminInfoToggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    if (userMenu.style.display === 'block') {
+                        userMenu.style.display = 'none';
+                    } else {
+                        userMenu.style.display = 'block';
+                    }
+                });
+                
+                // 点击其他区域关闭下拉菜单
+                document.addEventListener('click', function() {
+                    userMenu.style.display = 'none';
+                });
+                
+                // 阻止菜单内部点击导致菜单关闭
+                userMenu.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                });
+            }
+        }
+    </script>
+</body>
+</html> 

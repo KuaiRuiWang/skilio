@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交易管理 - Skilio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* 侧边导航 */
+        .sidebar {
+            width: 240px;
+            background-color: #fff;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4a6bff;
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo span {
+            color: #ff6b4a;
+        }
+        
+        .logo-badge {
+            background-color: #4a6bff;
+            color: white;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 8px;
+        }
+        
+        .sidebar-menu {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px 0;
+        }
+        
+        .menu-section {
+            margin-bottom: 15px;
+        }
+        
+        .menu-section-title {
+            padding: 10px 20px;
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .menu-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            color: #555;
+            text-decoration: none;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .menu-item:hover {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+        }
+        
+        .menu-item.active {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+            border-right: 3px solid #4a6bff;
+        }
+        
+        .menu-item i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .menu-badge {
+            position: absolute;
+            right: 20px;
+            background-color: #ff6b4a;
+            color: white;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+        
+        .sidebar-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        
+        .admin-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+        
+        .admin-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #ddd;
+            overflow: hidden;
+            margin-right: 10px;
+        }
+        
+        .admin-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .admin-name {
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .admin-role {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .logout-btn {
+            color: #999;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        
+        .logout-btn:hover {
+            color: #ff6b4a;
+        }
+        
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            margin-left: 240px;
+            padding: 20px;
+        }
+        
+        /* 顶部栏 */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .top-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+        }
+        
+        .btn i {
+            margin-right: 6px;
+        }
+        
+        .btn-primary {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a5bef;
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            color: #4a6bff;
+            border: 1px solid #4a6bff;
+        }
+        
+        .btn-outline:hover {
+            background-color: #f0f3ff;
+        }
+        
+        /* 筛选栏 */
+        .filter-bar {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .filter-left {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .filter-item {
+            display: flex;
+            align-items: center;
+        }
+        
+        .filter-label {
+            margin-right: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .filter-select {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            outline: none;
+            background-color: white;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box input {
+            padding: 8px 12px 8px 36px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            outline: none;
+            width: 250px;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+        
+        /* 交易表格 */
+        .transactions-table {
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 1px solid #eee;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+        
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .transaction-id {
+            font-family: monospace;
+            color: #666;
+        }
+        
+        .transaction-skill {
+            display: flex;
+            align-items: center;
+        }
+        
+        .skill-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-right: 10px;
+        }
+        
+        .skill-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .skill-info {
+            flex: 1;
+        }
+        
+        .skill-title {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .skill-type {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .type-teach {
+            background-color: #e3f2fd;
+            color: #4a6bff;
+        }
+        
+        .type-learn {
+            background-color: #e8f5e9;
+            color: #28a745;
+        }
+        
+        .transaction-users {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            overflow: hidden;
+        }
+        
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .transaction-arrow {
+            margin: 0 8px;
+            color: #999;
+        }
+        
+        .transaction-amount {
+            font-weight: 500;
+        }
+        
+        .transaction-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-completed {
+            background-color: #e8f5e9;
+            color: #28a745;
+        }
+        
+        .status-pending {
+            background-color: #fff8e1;
+            color: #ffc107;
+        }
+        
+        .status-cancelled {
+            background-color: #ffebee;
+            color: #dc3545;
+        }
+        
+        .status-refunded {
+            background-color: #e8eaf6;
+            color: #3f51b5;
+        }
+        
+        .transaction-actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+        
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+        }
+        
+        .action-btn i {
+            margin-right: 4px;
+        }
+        
+        .action-btn-view {
+            background-color: #e3f2fd;
+            color: #4a6bff;
+        }
+        
+        .action-btn-view:hover {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        /* 分页 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 20px;
+        }
+        
+        .page-item {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            background-color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        
+        .page-item:hover {
+            background-color: #f0f3ff;
+        }
+        
+        .page-item.active {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .page-item.disabled {
+            color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        /* 操作按钮样式 */
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-sm {
+            padding: 3px 8px;
+            font-size: 12px;
+        }
+        
+        .btn-primary {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a5bef;
+        }
+        
+        .btn-warning {
+            background-color: #f39c12;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background-color: #d6880f;
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+        
+        /* 弹出面板样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            width: 600px;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #f0f3ff;
+            color: #4a6bff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .modal-close:hover {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .modal-body {
+            padding: 20px;
+        }
+        
+        .modal-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-control:focus {
+            border-color: #4a6bff;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(74, 107, 255, 0.1);
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .form-col {
+            flex: 1;
+        }
+        
+        /* 用户信息下拉菜单 */
+        .admin-dropdown {
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .dropdown-menu {
+            position: absolute;
+            bottom: 40px;
+            right: 0;
+            background-color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-radius: 6px;
+            width: 160px;
+            padding: 8px 0;
+            display: none;
+            z-index: 100;
+        }
+        
+        .dropdown-menu.show {
+            display: block;
+        }
+        
+        .dropdown-item {
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #333;
+            text-decoration: none;
+            transition: background-color 0.3s;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f5f7fa;
+        }
+        
+        .dropdown-divider {
+            height: 1px;
+            background-color: #eee;
+            margin: 5px 0;
+        }
+        
+        /* 交易详情样式 */
+        .transaction-detail-item {
+            margin-bottom: 15px;
+        }
+        
+        .transaction-detail-label {
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: #666;
+        }
+        
+        .transaction-detail-value {
+            font-size: 14px;
+        }
+        
+        .transaction-detail-section {
+            margin-bottom: 20px;
+        }
+        
+        .transaction-detail-section-title {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边导航 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">Skilio<span>.</span>
+                <div class="logo-badge">管理端</div>
+            </div>
+        </div>
+        
+        <div class="sidebar-menu">
+            <div class="menu-section">
+                <div class="menu-section-title">主要功能</div>
+                <a href="index.html" class="menu-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    仪表盘
+                </a>
+                <a href="users.html" class="menu-item">
+                    <i class="fas fa-users"></i>
+                    用户管理
+                </a>
+                <a href="skills.html" class="menu-item">
+                    <i class="fas fa-book"></i>
+                    技能管理
+                    <div class="menu-badge">12</div>
+                </a>
+                <a href="transactions.html" class="menu-item active">
+                    <i class="fas fa-exchange-alt"></i>
+                    交易管理
+                </a>
+                <a href="finance.html" class="menu-item">
+                    <i class="fas fa-wallet"></i>
+                    财务管理
+                    <div class="menu-badge">8</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">内容管理</div>
+                <a href="categories.html" class="menu-item">
+                    <i class="fas fa-tags"></i>
+                    分类管理
+                </a>
+                <a href="achievements.html" class="menu-item">
+                    <i class="fas fa-trophy"></i>
+                    成就管理
+                </a>
+                <a href="reports.html" class="menu-item">
+                    <i class="fas fa-flag"></i>
+                    举报管理
+                    <div class="menu-badge">3</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">系统设置</div>
+                <a href="settings.html" class="menu-item">
+                    <i class="fas fa-cog"></i>
+                    系统设置
+                </a>
+                <a href="admins.html" class="menu-item">
+                    <i class="fas fa-user-shield"></i>
+                    管理员账号
+                </a>
+                <a href="logs.html" class="menu-item">
+                    <i class="fas fa-history"></i>
+                    操作日志
+                </a>
+            </div>
+        </div>
+        
+        <div class="sidebar-footer">
+            <div class="admin-info admin-dropdown">
+                <div class="admin-avatar">
+                    <img src="https://randomuser.me/api/portraits/men/1.jpg" alt="管理员头像">
+                </div>
+                <div>
+                    <div class="admin-name">张管理</div>
+                    <div class="admin-role">超级管理员</div>
+                </div>
+                <div class="dropdown-menu">
+                    <a href="#" class="dropdown-item">
+                        <i class="fas fa-user"></i>
+                        用户信息
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a href="login.html" class="dropdown-item">
+                        <i class="fas fa-sign-out-alt"></i>
+                        退出登录
+                    </a>
+                </div>
+            </div>
+            <div class="logout-btn">
+                <i class="fas fa-chevron-down"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+        <!-- 顶部栏 -->
+        <div class="top-bar">
+            <div class="page-title">交易管理</div>
+            <div class="top-actions">
+                <button class="btn btn-outline">
+                    <i class="fas fa-download"></i>
+                    导出数据
+                </button>
+            </div>
+        </div>
+        
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <div class="filter-left">
+                <div class="filter-item">
+                    <div class="filter-label">交易状态:</div>
+                    <select class="filter-select">
+                        <option value="all">全部</option>
+                        <option value="completed">已完成</option>
+                        <option value="pending">进行中</option>
+                        <option value="cancelled">已取消</option>
+                        <option value="refunded">已退款</option>
+                    </select>
+                </div>
+                
+                <div class="filter-item">
+                    <div class="filter-label">交易时间:</div>
+                    <select class="filter-select">
+                        <option value="all">全部时间</option>
+                        <option value="today">今天</option>
+                        <option value="week">本周</option>
+                        <option value="month">本月</option>
+                        <option value="custom">自定义</option>
+                    </select>
+                </div>
+                
+                <div class="filter-item">
+                    <div class="filter-label">金额范围:</div>
+                    <select class="filter-select">
+                        <option value="all">全部金额</option>
+                        <option value="0-50">0-50币</option>
+                        <option value="51-100">51-100币</option>
+                        <option value="101-200">101-200币</option>
+                        <option value="201+">200币以上</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="filter-right">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="搜索交易ID、技能或用户">
+                </div>
+            </div>
+        </div>
+        
+        <!-- 交易表格 -->
+        <div class="transactions-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>交易ID</th>
+                        <th>技能信息</th>
+                        <th>交易双方</th>
+                        <th>交易金额</th>
+                        <th>交易时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><div class="transaction-id">TX202308150001</div></td>
+                        <td>
+                            <div class="transaction-skill">
+                                <div class="skill-icon">
+                                    <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="技能图标">
+                                </div>
+                                <div class="skill-info">
+                                    <div class="skill-title">Python数据分析入门到精通</div>
+                                    <div class="skill-type type-teach">我能教</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="transaction-users">
+                                <div class="user-avatar">
+                                    <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="用户头像">
+                                </div>
+                                <div class="transaction-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="user-avatar">
+                                    <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="用户头像">
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="transaction-amount">25币</div></td>
+                        <td>2023-08-15 14:30</td>
+                        <td><div class="transaction-status status-completed">已完成</div></td>
+                        <td>
+                            <div class="transaction-actions">
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary view-transaction-btn">查看</button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><div class="transaction-id">TX202308140002</div></td>
+                        <td>
+                            <div class="transaction-skill">
+                                <div class="skill-icon">
+                                    <img src="https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="技能图标">
+                                </div>
+                                <div class="skill-info">
+                                    <div class="skill-title">商业计划书撰写指导</div>
+                                    <div class="skill-type type-teach">我能教</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="transaction-users">
+                                <div class="user-avatar">
+                                    <img src="https://randomuser.me/api/portraits/women/42.jpg" alt="用户头像">
+                                </div>
+                                <div class="transaction-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="user-avatar">
+                                    <img src="https://randomuser.me/api/portraits/men/22.jpg" alt="用户头像">
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="transaction-amount">30币</div></td>
+                        <td>2023-08-14 10:15</td>
+                        <td><div class="transaction-status status-pending">进行中</div></td>
+                        <td>
+                            <div class="transaction-actions">
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary view-transaction-btn">查看</button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><div class="transaction-id">TX202308130003</div></td>
+                        <td>
+                            <div class="transaction-skill">
+                                <div class="skill-icon">
+                                    <img src="https://images.unsplash.com/photo-1503676260728-1c00da094a0b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="技能图标">
+                                </div>
+                                <div class="skill-info">
+                                    <div class="skill-title">高效学习方法指导</div>
+                                    <div class="skill-type type-learn">想学习</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="transaction-users">
+                                <div class="user-avatar">
+                                    <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="用户头像">
+                                </div>
+                                <div class="transaction-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="user-avatar">
+                                    <img src="https://randomuser.me/api/portraits/men/42.jpg" alt="用户头像">
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="transaction-amount">18币</div></td>
+                        <td>2023-08-13 16:45</td>
+                        <td><div class="transaction-status status-cancelled">已取消</div></td>
+                        <td>
+                            <div class="transaction-actions">
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary view-transaction-btn">查看</button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><div class="transaction-id">TX202308120004</div></td>
+                        <td>
+                            <div class="transaction-skill">
+                                <div class="skill-icon">
+                                    <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="技能图标">
+                                </div>
+                                <div class="skill-info">
+                                    <div class="skill-title">居家健身计划指导</div>
+                                    <div class="skill-type type-teach">我能教</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="transaction-users">
+                                <div class="user-avatar">
+                                    <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="用户头像">
+                                </div>
+                                <div class="transaction-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="user-avatar">
+                                    <img src="https://randomuser.me/api/portraits/women/22.jpg" alt="用户头像">
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="transaction-amount">25币</div></td>
+                        <td>2023-08-12 09:30</td>
+                        <td><div class="transaction-status status-refunded">已退款</div></td>
+                        <td>
+                            <div class="transaction-actions">
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary view-transaction-btn">查看</button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页 -->
+        <div class="pagination">
+            <div class="page-item disabled">
+                <i class="fas fa-chevron-left"></i>
+            </div>
+            <div class="page-item active">1</div>
+            <div class="page-item">2</div>
+            <div class="page-item">3</div>
+            <div class="page-item">...</div>
+            <div class="page-item">10</div>
+            <div class="page-item">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Font Awesome 图标库 -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    
+    <!-- 交易详情模态框 -->
+    <div class="modal" id="viewTransactionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">交易详情</div>
+                <div class="modal-close" data-dismiss="modal"><i class="fas fa-times"></i></div>
+            </div>
+            <div class="modal-body">
+                <div class="transaction-detail-section">
+                    <div class="transaction-detail-section-title">基本信息</div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">交易ID</div>
+                        <div class="transaction-detail-value">TX202308150001</div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">交易时间</div>
+                        <div class="transaction-detail-value">2023-08-15 14:30:25</div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">交易状态</div>
+                        <div class="transaction-detail-value"><span class="transaction-status status-completed">已完成</span></div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">交易金额</div>
+                        <div class="transaction-detail-value">25币</div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">平台抽成</div>
+                        <div class="transaction-detail-value">2.5币 (10%)</div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">实际收入</div>
+                        <div class="transaction-detail-value">22.5币</div>
+                    </div>
+                </div>
+                
+                <div class="transaction-detail-section">
+                    <div class="transaction-detail-section-title">技能信息</div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">技能名称</div>
+                        <div class="transaction-detail-value">Python数据分析入门到精通</div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">技能类型</div>
+                        <div class="transaction-detail-value"><span class="skill-type type-teach">我能教</span></div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">技能价格</div>
+                        <div class="transaction-detail-value">25币/小时</div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">课程时长</div>
+                        <div class="transaction-detail-value">1小时</div>
+                    </div>
+                </div>
+                
+                <div class="transaction-detail-section">
+                    <div class="transaction-detail-section-title">交易双方</div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">教授方</div>
+                        <div class="transaction-detail-value">李数据 (lidata@example.com)</div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">学习方</div>
+                        <div class="transaction-detail-value">王学习 (wangxuexi@example.com)</div>
+                    </div>
+                </div>
+                
+                <div class="transaction-detail-section">
+                    <div class="transaction-detail-section-title">课程评价</div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">评分</div>
+                        <div class="transaction-detail-value">4.5/5</div>
+                    </div>
+                    <div class="transaction-detail-item">
+                        <div class="transaction-detail-label">评价内容</div>
+                        <div class="transaction-detail-value">老师讲解很清晰，知识点覆盖得很全面，对初学者非常友好。希望有进阶课程。</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" data-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 查看交易详情模态框
+            const viewTransactionBtns = document.querySelectorAll('.view-transaction-btn');
+            const viewTransactionModal = document.getElementById('viewTransactionModal');
+            const modalCloseButtons = document.querySelectorAll('[data-dismiss="modal"]');
+            const modals = document.querySelectorAll('.modal');
+            
+            // 打开交易详情模态框
+            viewTransactionBtns.forEach(button => {
+                button.addEventListener('click', function() {
+                    viewTransactionModal.classList.add('show');
+                });
+            });
+            
+            // 关闭模态框
+            modalCloseButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const modal = this.closest('.modal');
+                    modal.classList.remove('show');
+                });
+            });
+            
+            // 点击模态框外部关闭
+            modals.forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.classList.remove('show');
+                    }
+                });
+            });
+            
+            // 按ESC键关闭模态框
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    modals.forEach(modal => {
+                        modal.classList.remove('show');
+                    });
+                }
+            });
+            
+            // 用户信息下拉菜单
+            const adminDropdown = document.querySelector('.admin-dropdown');
+            const logoutBtn = document.querySelector('.logout-btn');
+            const dropdownMenu = document.querySelector('.dropdown-menu');
+            
+            logoutBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                dropdownMenu.classList.toggle('show');
+            });
+            
+            adminDropdown.addEventListener('click', function() {
+                dropdownMenu.classList.toggle('show');
+            });
+            
+            // 点击其他地方关闭下拉菜单
+            document.addEventListener('click', function(e) {
+                if (!adminDropdown.contains(e.target) && !logoutBtn.contains(e.target)) {
+                    dropdownMenu.classList.remove('show');
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

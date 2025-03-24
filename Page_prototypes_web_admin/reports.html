@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>举报管理 - Skilio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* 侧边导航 */
+        .sidebar {
+            width: 200px;
+            background-color: #fff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #eee;
+        }
+        
+        .sidebar-header {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .logo {
+            font-size: 22px;
+            font-weight: bold;
+            color: #4a6bff;
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo span {
+            color: #ff6b4a;
+        }
+        
+        .logo-badge {
+            background-color: #4a6bff;
+            color: white;
+            font-size: 10px;
+            padding: 2px 5px;
+            border-radius: 3px;
+            margin-left: 5px;
+        }
+        
+        .sidebar-menu {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+        
+        .menu-section {
+            margin-bottom: 10px;
+        }
+        
+        .menu-section-title {
+            padding: 8px 15px;
+            font-size: 12px;
+            color: #999;
+            letter-spacing: 1px;
+        }
+        
+        .menu-item {
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            color: #555;
+            text-decoration: none;
+            transition: all 0.2s;
+            position: relative;
+            font-size: 14px;
+        }
+        
+        .menu-item:hover {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+        }
+        
+        .menu-item.active {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+            border-left: 3px solid #4a6bff;
+        }
+        
+        .menu-item i {
+            margin-right: 8px;
+            width: 16px;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        .menu-badge {
+            position: absolute;
+            right: 15px;
+            background-color: #ff6b4a;
+            color: white;
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 10px;
+        }
+        
+        .sidebar-footer {
+            padding: 10px 15px;
+            border-top: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        
+        .admin-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+        
+        .admin-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #ddd;
+            overflow: hidden;
+            margin-right: 8px;
+        }
+        
+        .admin-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .admin-name {
+            font-weight: 500;
+            font-size: 13px;
+        }
+        
+        .admin-role {
+            font-size: 11px;
+            color: #999;
+        }
+        
+        /* 主要内容区 */
+        .main-content {
+            flex: 1;
+            margin-left: 200px;
+            padding: 15px;
+        }
+        
+        /* 页面标题 */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .page-title {
+            font-size: 22px;
+            font-weight: bold;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: none;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+        
+        .btn-primary {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a5bef;
+        }
+        
+        .btn-secondary {
+            background-color: white;
+            color: #555;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #f5f5f5;
+        }
+        
+        /* 统计卡片 */
+        .stat-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .stat-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+        
+        .stat-title {
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+        
+        .stat-value {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        
+        .stat-change {
+            font-size: 11px;
+            color: #999;
+        }
+        
+        .change-up {
+            color: #0ecb81;
+        }
+        
+        .change-down {
+            color: #f6465d;
+        }
+        
+        /* 筛选栏 */
+        .filter-bar {
+            background-color: white;
+            border-radius: 8px;
+            padding: 12px 15px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .filter-left, .filter-right {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        .filter-item {
+            display: flex;
+            align-items: center;
+        }
+        
+        .filter-label {
+            margin-right: 6px;
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .filter-select {
+            padding: 6px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            background-color: white;
+            color: #333;
+            min-width: 100px;
+            font-size: 13px;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box input {
+            padding: 6px 10px 6px 30px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            width: 220px;
+            font-size: 13px;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+        
+        /* 举报表格 */
+        .report-table-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            margin-bottom: 15px;
+            overflow-x: auto;
+        }
+        
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .report-table th {
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 500;
+            color: #555;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        
+        .report-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 13px;
+        }
+        
+        .report-table tbody tr:hover {
+            background-color: #f9fafc;
+        }
+        
+        .report-type {
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            display: inline-block;
+        }
+        
+        .type-content {
+            background-color: #e6f7ff;
+            color: #1890ff;
+        }
+        
+        .type-user {
+            background-color: #fff7e6;
+            color: #fa8c16;
+        }
+        
+        .type-skill {
+            background-color: #f6ffed;
+            color: #52c41a;
+        }
+        
+        .type-comment {
+            background-color: #f9f0ff;
+            color: #722ed1;
+        }
+        
+        .report-status {
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            display: inline-block;
+        }
+        
+        .status-pending {
+            background-color: #fffbe6;
+            color: #faad14;
+        }
+        
+        .status-processing {
+            background-color: #e6f7ff;
+            color: #1890ff;
+        }
+        
+        .status-resolved {
+            background-color: #f6ffed;
+            color: #52c41a;
+        }
+        
+        .status-rejected {
+            background-color: #fff1f0;
+            color: #f5222d;
+        }
+        
+        .report-reason {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .report-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .report-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            overflow: hidden;
+        }
+        
+        .report-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .report-user-name {
+            font-weight: 500;
+            font-size: 13px;
+        }
+        
+        .report-user-email {
+            font-size: 11px;
+            color: #999;
+        }
+        
+        .report-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-sm {
+            padding: 3px 8px;
+            font-size: 12px;
+        }
+        
+        .btn-primary {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .btn-warning {
+            background-color: #f39c12;
+            color: white;
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        /* 分页 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 15px;
+        }
+        
+        .page-item {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+        
+        .page-item:hover {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+        }
+        
+        .page-item.active {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .page-item.disabled {
+            color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .page-item.disabled:hover {
+            background-color: transparent;
+            color: #ccc;
+        }
+        
+        /* 下拉菜单样式 */
+        .admin-dropdown {
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .dropdown-menu {
+            position: absolute;
+            bottom: 40px;
+            right: 0;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 5px 0;
+            display: none;
+            z-index: 1000;
+            min-width: 120px;
+        }
+        
+        .dropdown-menu.show {
+            display: block;
+        }
+        
+        .dropdown-item {
+            padding: 8px 15px;
+            color: #333;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f5f7fa;
+        }
+        
+        .dropdown-divider {
+            height: 1px;
+            background-color: #eee;
+            margin: 5px 0;
+        }
+
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+        
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .modal-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .modal-close {
+            cursor: pointer;
+            color: #999;
+            transition: color 0.2s;
+        }
+        
+        .modal-close:hover {
+            color: #333;
+        }
+        
+        .modal-body {
+            padding: 15px 20px;
+        }
+        
+        .modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* 详情表单样式 */
+        .detail-section {
+            margin-bottom: 15px;
+        }
+        
+        .detail-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .detail-content {
+            background-color: #f9fafc;
+            border-radius: 4px;
+            padding: 12px;
+        }
+        
+        .detail-row {
+            display: flex;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .detail-label {
+            width: 100px;
+            color: #666;
+        }
+        
+        .detail-value {
+            flex: 1;
+            color: #333;
+        }
+
+        /* 处理表单样式 */
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 4px;
+            color: #666;
+            font-size: 13px;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            background-color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边导航 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                Skilio<span>.</span>
+                <div class="logo-badge">管理端</div>
+            </div>
+        </div>
+        
+        <div class="sidebar-menu">
+            <div class="menu-section">
+                <div class="menu-section-title">主要功能</div>
+                <a href="index.html" class="menu-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    仪表盘
+                </a>
+                <a href="users.html" class="menu-item">
+                    <i class="fas fa-users"></i>
+                    用户管理
+                </a>
+                <a href="skills.html" class="menu-item">
+                    <i class="fas fa-book"></i>
+                    技能管理
+                    <div class="menu-badge">12</div>
+                </a>
+                <a href="transactions.html" class="menu-item">
+                    <i class="fas fa-exchange-alt"></i>
+                    交易管理
+                </a>
+                <a href="finance.html" class="menu-item">
+                    <i class="fas fa-wallet"></i>
+                    财务管理
+                    <div class="menu-badge">8</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">内容管理</div>
+                <a href="categories.html" class="menu-item">
+                    <i class="fas fa-tags"></i>
+                    分类管理
+                </a>
+                <a href="achievements.html" class="menu-item">
+                    <i class="fas fa-trophy"></i>
+                    成就管理
+                </a>
+                <a href="reports.html" class="menu-item active">
+                    <i class="fas fa-flag"></i>
+                    举报管理
+                    <div class="menu-badge">3</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">系统设置</div>
+                <a href="settings.html" class="menu-item">
+                    <i class="fas fa-cog"></i>
+                    系统设置
+                </a>
+                <a href="admins.html" class="menu-item">
+                    <i class="fas fa-user-shield"></i>
+                    管理员账号
+                </a>
+                <a href="logs.html" class="menu-item">
+                    <i class="fas fa-history"></i>
+                    操作日志
+                </a>
+            </div>
+        </div>
+        
+        <div class="sidebar-footer">
+            <div class="admin-info admin-dropdown">
+                <div class="admin-avatar">
+                    <img src="https://randomuser.me/api/portraits/men/1.jpg" alt="管理员头像">
+                </div>
+                <div>
+                    <div class="admin-name">张管理</div>
+                    <div class="admin-role">超级管理员</div>
+                </div>
+                <i class="fas fa-chevron-down" style="margin-left: 10px; font-size: 12px;"></i>
+                <div class="dropdown-menu">
+                    <a href="admin-profile.html" class="dropdown-item">
+                        <i class="fas fa-user"></i>
+                        用户信息
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a href="login.html" class="dropdown-item" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        退出登录
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主要内容区 -->
+    <div class="main-content">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <div class="page-title">举报管理</div>
+            <div class="header-actions">
+                <button class="btn btn-secondary">
+                    <i class="fas fa-download"></i>
+                    导出数据
+                </button>
+            </div>
+        </div>
+        
+        <!-- 统计卡片 -->
+        <div class="stat-cards">
+            <div class="stat-card">
+                <div class="stat-title">总举报数</div>
+                <div class="stat-value">128</div>
+                <div class="stat-change change-up">
+                    <i class="fas fa-arrow-up"></i>
+                    12% 较上月
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">待处理举报</div>
+                <div class="stat-value">36</div>
+                <div class="stat-change change-up">
+                    <i class="fas fa-arrow-up"></i>
+                    5% 较上月
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">已处理举报</div>
+                <div class="stat-value">92</div>
+                <div class="stat-change change-up">
+                    <i class="fas fa-arrow-up"></i>
+                    15% 较上月
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">平均处理时间</div>
+                <div class="stat-value">6.8h</div>
+                <div class="stat-change change-down">
+                    <i class="fas fa-arrow-down"></i>
+                    0.5h 较上月
+                </div>
+            </div>
+        </div>
+        
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <div class="filter-left">
+                <div class="filter-item">
+                    <div class="filter-label">举报类型:</div>
+                    <select class="filter-select">
+                        <option value="all">全部</option>
+                        <option value="content">内容举报</option>
+                        <option value="user">用户举报</option>
+                        <option value="skill">技能举报</option>
+                        <option value="comment">评论举报</option>
+                    </select>
+                </div>
+                
+                <div class="filter-item">
+                    <div class="filter-label">处理状态:</div>
+                    <select class="filter-select">
+                        <option value="all">全部</option>
+                        <option value="pending">待处理</option>
+                        <option value="processing">处理中</option>
+                        <option value="resolved">已解决</option>
+                        <option value="rejected">已驳回</option>
+                    </select>
+                </div>
+                
+                <div class="filter-item">
+                    <div class="filter-label">时间范围:</div>
+                    <select class="filter-select">
+                        <option value="all">全部时间</option>
+                        <option value="today">今天</option>
+                        <option value="week">本周</option>
+                        <option value="month">本月</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="filter-right">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="搜索举报内容或用户">
+                </div>
+            </div>
+        </div>
+        
+        <!-- 举报表格 -->
+        <div class="report-table-container">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">ID</th>
+                        <th>举报内容</th>
+                        <th>举报类型</th>
+                        <th>举报人</th>
+                        <th>被举报对象</th>
+                        <th>举报时间</th>
+                        <th>状态</th>
+                        <th style="width: 150px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>
+                            <div class="report-reason">
+                                该用户多次发布广告内容，扰乱社区秩序
+                            </div>
+                        </td>
+                        <td><div class="report-type type-user">用户举报</div></td>
+                        <td>
+                            <div class="report-info">
+                                <div class="report-avatar">
+                                    <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="举报人头像">
+                                </div>
+                                <div>
+                                    <div class="report-user-name">李小明</div>
+                                    <div class="report-user-email">lixm@example.com</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="report-info">
+                                <div class="report-avatar">
+                                    <img src="https://randomuser.me/api/portraits/men/28.jpg" alt="被举报人头像">
+                                </div>
+                                <div>
+                                    <div class="report-user-name">广告达人</div>
+                                    <div class="report-user-email">ad123@example.com</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>2023-08-15 14:30</td>
+                        <td><div class="report-status status-pending">待处理</div></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-primary view-report-btn">查看</button>
+                                <button class="btn btn-sm btn-warning process-report-btn">处理</button>
+                                <button class="btn btn-sm btn-danger reject-report-btn">驳回</button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td>
+                            <div class="report-reason">
+                                技能介绍包含误导性内容，实际课程与介绍不符
+                            </div>
+                        </td>
+                        <td><div class="report-type type-skill">技能举报</div></td>
+                        <td>
+                            <div class="report-info">
+                                <div class="report-avatar">
+                                    <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="举报人头像">
+                                </div>
+                                <div>
+                                    <div class="report-user-name">王小花</div>
+                                    <div class="report-user-email">wangxh@example.com</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <div class="report-user-name">Python数据分析入门</div>
+                                <div class="report-user-email">技能ID: 10056</div>
+                            </div>
+                        </td>
+                        <td>2023-08-14 09:15</td>
+                        <td><div class="report-status status-processing">处理中</div></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-primary view-report-btn">查看</button>
+                                <button class="btn btn-sm btn-warning process-report-btn">处理</button>
+                                <button class="btn btn-sm btn-danger reject-report-btn">驳回</button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td>
+                            <div class="report-reason">
+                                评论含有侮辱性语言，违反社区规范
+                            </div>
+                        </td>
+                        <td><div class="report-type type-comment">评论举报</div></td>
+                        <td>
+                            <div class="report-info">
+                                <div class="report-avatar">
+                                    <img src="https://randomuser.me/api/portraits/men/45.jpg" alt="举报人头像">
+                                </div>
+                                <div>
+                                    <div class="report-user-name">张大山</div>
+                                    <div class="report-user-email">zhangds@example.com</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <div class="report-user-name">评论ID: 28945</div>
+                                <div class="report-user-email">技能：UI设计入门</div>
+                            </div>
+                        </td>
+                        <td>2023-08-13 16:45</td>
+                        <td><div class="report-status status-resolved">已解决</div></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-primary view-report-btn">查看</button>
+                                <button class="btn btn-sm btn-warning process-report-btn" disabled>处理</button>
+                                <button class="btn btn-sm btn-danger reject-report-btn" disabled>驳回</button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td>
+                            <div class="report-reason">
+                                文章内容包含版权侵权材料，使用了未授权的图片和文字
+                            </div>
+                        </td>
+                        <td><div class="report-type type-content">内容举报</div></td>
+                        <td>
+                            <div class="report-info">
+                                <div class="report-avatar">
+                                    <img src="https://randomuser.me/api/portraits/women/22.jpg" alt="举报人头像">
+                                </div>
+                                <div>
+                                    <div class="report-user-name">赵玲玲</div>
+                                    <div class="report-user-email">zhaoll@example.com</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <div class="report-user-name">如何快速提升设计技能</div>
+                                <div class="report-user-email">文章ID: 5682</div>
+                            </div>
+                        </td>
+                        <td>2023-08-12 11:30</td>
+                        <td><div class="report-status status-rejected">已驳回</div></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-primary view-report-btn">查看</button>
+                                <button class="btn btn-sm btn-warning process-report-btn" disabled>处理</button>
+                                <button class="btn btn-sm btn-danger reject-report-btn" disabled>驳回</button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>5</td>
+                        <td>
+                            <div class="report-reason">
+                                用户资料照片不适当，包含暴力元素
+                            </div>
+                        </td>
+                        <td><div class="report-type type-user">用户举报</div></td>
+                        <td>
+                            <div class="report-info">
+                                <div class="report-avatar">
+                                    <img src="https://randomuser.me/api/portraits/women/42.jpg" alt="举报人头像">
+                                </div>
+                                <div>
+                                    <div class="report-user-name">杨小果</div>
+                                    <div class="report-user-email">yangxg@example.com</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="report-info">
+                                <div class="report-avatar">
+                                    <img src="https://randomuser.me/api/portraits/men/62.jpg" alt="被举报人头像">
+                                </div>
+                                <div>
+                                    <div class="report-user-name">黑暗骑士</div>
+                                    <div class="report-user-email">darknight@example.com</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>2023-08-11 17:20</td>
+                        <td><div class="report-status status-pending">待处理</div></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-primary view-report-btn">查看</button>
+                                <button class="btn btn-sm btn-warning process-report-btn">处理</button>
+                                <button class="btn btn-sm btn-danger reject-report-btn">驳回</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页 -->
+        <div class="pagination">
+            <div class="page-item disabled">
+                <i class="fas fa-chevron-left"></i>
+            </div>
+            <div class="page-item active">1</div>
+            <div class="page-item">2</div>
+            <div class="page-item">3</div>
+            <div class="page-item">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- 举报详情模态框 -->
+    <div class="modal" id="viewReportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">举报详情</div>
+                <div class="modal-close"><i class="fas fa-times"></i></div>
+            </div>
+            <div class="modal-body">
+                <div class="detail-section">
+                    <div class="detail-title">基本信息</div>
+                    <div class="detail-content">
+                        <div class="detail-row">
+                            <div class="detail-label">举报ID</div>
+                            <div class="detail-value">1</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">举报类型</div>
+                            <div class="detail-value"><div class="report-type type-user">用户举报</div></div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">举报时间</div>
+                            <div class="detail-value">2023-08-15 14:30</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">处理状态</div>
+                            <div class="detail-value"><div class="report-status status-pending">待处理</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-title">举报内容</div>
+                    <div class="detail-content">
+                        <div class="detail-row">
+                            <div class="detail-label">举报原因</div>
+                            <div class="detail-value">该用户多次发布广告内容，扰乱社区秩序</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">补充说明</div>
+                            <div class="detail-value">用户在多个技能评论区发布推广链接，影响用户体验</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-title">相关用户信息</div>
+                    <div class="detail-content">
+                        <div class="detail-row">
+                            <div class="detail-label">举报人</div>
+                            <div class="detail-value">
+                                <div class="report-info">
+                                    <div class="report-avatar">
+                                        <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="举报人头像">
+                                    </div>
+                                    <div>
+                                        <div class="report-user-name">李小明</div>
+                                        <div class="report-user-email">lixm@example.com</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">被举报人</div>
+                            <div class="detail-value">
+                                <div class="report-info">
+                                    <div class="report-avatar">
+                                        <img src="https://randomuser.me/api/portraits/men/28.jpg" alt="被举报人头像">
+                                    </div>
+                                    <div>
+                                        <div class="report-user-name">广告达人</div>
+                                        <div class="report-user-email">ad123@example.com</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 处理举报模态框 -->
+    <div class="modal" id="resolveReportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">处理举报</div>
+                <div class="modal-close"><i class="fas fa-times"></i></div>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">处理方式</label>
+                    <select class="form-select">
+                        <option value="warning">警告用户</option>
+                        <option value="delete">删除内容</option>
+                        <option value="ban">封禁账号</option>
+                        <option value="other">其他处理</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">处理说明</label>
+                    <textarea class="form-control" placeholder="请输入处理说明..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">处理备注（可选）</label>
+                    <textarea class="form-control" placeholder="请输入处理备注..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close">取消</button>
+                <button class="btn btn-primary">确认处理</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 驳回举报模态框 -->
+    <div class="modal" id="rejectReportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">驳回举报</div>
+                <div class="modal-close"><i class="fas fa-times"></i></div>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">驳回原因</label>
+                    <select class="form-select">
+                        <option value="invalid">举报内容不属实</option>
+                        <option value="insufficient">证据不足</option>
+                        <option value="misunderstanding">误解/误会</option>
+                        <option value="other">其他原因</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">驳回说明</label>
+                    <textarea class="form-control" placeholder="请输入驳回说明..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close">取消</button>
+                <button class="btn btn-primary">确认驳回</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Font Awesome 图标库 -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 下拉菜单功能
+            const adminDropdown = document.querySelector('.admin-dropdown');
+            const dropdownMenu = adminDropdown.querySelector('.dropdown-menu');
+
+            adminDropdown.addEventListener('click', function(e) {
+                e.stopPropagation();
+                dropdownMenu.classList.toggle('show');
+            });
+
+            document.addEventListener('click', function() {
+                dropdownMenu.classList.remove('show');
+            });
+            
+            // 退出登录功能
+            const logoutBtn = document.getElementById('logoutBtn');
+            logoutBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'login.html';
+            });
+
+            // 模态框功能
+            const viewBtns = document.querySelectorAll('.view-report-btn');
+            const processBtns = document.querySelectorAll('.process-report-btn');
+            const rejectBtns = document.querySelectorAll('.reject-report-btn');
+            
+            const viewModal = document.getElementById('viewReportModal');
+            const resolveModal = document.getElementById('resolveReportModal');
+            const rejectModal = document.getElementById('rejectReportModal');
+            
+            // 打开模态框
+            viewBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    viewModal.classList.add('show');
+                });
+            });
+
+            processBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (!btn.disabled) {
+                        resolveModal.classList.add('show');
+                    }
+                });
+            });
+
+            rejectBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (!btn.disabled) {
+                        rejectModal.classList.add('show');
+                    }
+                });
+            });
+
+            // 关闭模态框
+            document.querySelectorAll('.modal-close').forEach(closeBtn => {
+                closeBtn.addEventListener('click', () => {
+                    closeBtn.closest('.modal').classList.remove('show');
+                });
+            });
+
+            // 点击模态框外部关闭
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('show');
+                    }
+                });
+            });
+
+            // ESC键关闭模态框
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal').forEach(modal => {
+                        modal.classList.remove('show');
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

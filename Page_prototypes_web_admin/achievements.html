@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成就管理 - Skilio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* 侧边导航 */
+        .sidebar {
+            width: 240px;
+            background-color: #fff;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4a6bff;
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo span {
+            color: #ff6b4a;
+        }
+        
+        .logo-badge {
+            background-color: #4a6bff;
+            color: white;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 8px;
+        }
+        
+        .sidebar-menu {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px 0;
+        }
+        
+        .menu-section {
+            margin-bottom: 15px;
+        }
+        
+        .menu-section-title {
+            padding: 10px 20px;
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .menu-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            color: #555;
+            text-decoration: none;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .menu-item:hover {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+        }
+        
+        .menu-item.active {
+            background-color: #f0f3ff;
+            color: #4a6bff;
+            border-right: 3px solid #4a6bff;
+        }
+        
+        .menu-item i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .menu-badge {
+            position: absolute;
+            right: 20px;
+            background-color: #ff6b4a;
+            color: white;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+        
+        .sidebar-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        
+        .admin-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+        
+        .admin-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #ddd;
+            overflow: hidden;
+            margin-right: 10px;
+        }
+        
+        .admin-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .admin-name {
+            font-weight: 500;
+        }
+        
+        .admin-role {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .logout-btn {
+            color: #999;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        
+        .logout-btn:hover {
+            color: #ff6b4a;
+        }
+        
+        /* 主要内容区 */
+        .main-content {
+            flex: 1;
+            margin-left: 240px;
+            padding: 20px;
+        }
+        
+        /* 页面标题 */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .page-title {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 8px 16px;
+            border-radius: 5px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a5bef;
+        }
+        
+        .btn-outline {
+            background-color: white;
+            color: #4a6bff;
+            border: 1px solid #4a6bff;
+        }
+        
+        .btn-outline:hover {
+            background-color: #f0f3ff;
+        }
+        
+        /* 统计卡片 */
+        .stat-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .stat-title {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-trend {
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .trend-up {
+            color: #4caf50;
+        }
+        
+        .trend-down {
+            color: #f44336;
+        }
+        
+        .trend-neutral {
+            color: #9e9e9e;
+        }
+        
+        /* 成就类型标签 */
+        .achievement-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background-color: white;
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .achievement-tab {
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .achievement-tab:hover {
+            background-color: #f0f3ff;
+        }
+        
+        .achievement-tab.active {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        /* 筛选器 */
+        .filter-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            background-color: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .filter-left {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .filter-label {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .filter-select {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 6px 10px;
+            font-size: 14px;
+            min-width: 120px;
+        }
+        
+        .filter-right {
+            display: flex;
+            align-items: center;
+        }
+        
+        .search-box {
+            display: flex;
+            align-items: center;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 6px 12px;
+            gap: 8px;
+            width: 300px;
+        }
+        
+        .search-box i {
+            color: #999;
+        }
+        
+        .search-box input {
+            border: none;
+            outline: none;
+            font-size: 14px;
+            flex: 1;
+        }
+        
+        /* 成就表格 */
+        .achievement-table-container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .achievement-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .achievement-table th,
+        .achievement-table td {
+            text-align: left;
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .achievement-table th {
+            font-weight: 500;
+            color: #666;
+            background-color: #f9f9f9;
+        }
+        
+        .achievement-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .achievement-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .achievement-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background-color: #f0f3ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: #4a6bff;
+        }
+        
+        .achievement-title {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .achievement-description {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .achievement-type {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .type-beginner {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .type-intermediate {
+            background-color: #e8f5e9;
+            color: #388e3c;
+        }
+        
+        .type-advanced {
+            background-color: #fff3e0;
+            color: #f57c00;
+        }
+        
+        .type-hidden {
+            background-color: #f3e5f5;
+            color: #7b1fa2;
+        }
+        
+        .achievement-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-active {
+            background-color: #e8f5e9;
+            color: #388e3c;
+        }
+        
+        .status-inactive {
+            background-color: #ffebee;
+            color: #d32f2f;
+        }
+        
+        .achievement-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .action-btn {
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            background-color: white;
+            transition: all 0.3s;
+        }
+        
+        .action-btn:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .action-btn-view {
+            color: #1976d2;
+        }
+        
+        .action-btn-edit {
+            color: #f57c00;
+        }
+        
+        .action-btn-delete {
+            color: #d32f2f;
+        }
+        
+        /* 分页 */
+        .pagination {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+        
+        .page-item {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            background-color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        .page-item:hover:not(.disabled) {
+            background-color: #f0f3ff;
+        }
+        
+        .page-item.active {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .page-item.disabled {
+            color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        /* 按钮样式更新 */
+        .btn-sm {
+            padding: 3px 8px;
+            font-size: 12px;
+        }
+        
+        .btn-warning {
+            background-color: #f39c12;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background-color: #d6880f;
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        /* 弹出面板样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            width: 600px;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #f0f3ff;
+            color: #4a6bff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .modal-close:hover {
+            background-color: #4a6bff;
+            color: white;
+        }
+        
+        .modal-body {
+            padding: 20px;
+        }
+        
+        .modal-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-control:focus {
+            border-color: #4a6bff;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(74, 107, 255, 0.1);
+        }
+
+        .form-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        /* 用户信息下拉菜单 */
+        .admin-dropdown {
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .dropdown-menu {
+            position: absolute;
+            bottom: 40px;
+            right: 0;
+            background-color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-radius: 6px;
+            width: 160px;
+            padding: 8px 0;
+            display: none;
+            z-index: 100;
+        }
+        
+        .dropdown-menu.show {
+            display: block;
+        }
+        
+        .dropdown-item {
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #333;
+            text-decoration: none;
+            transition: background-color 0.3s;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f5f7fa;
+        }
+        
+        .dropdown-divider {
+            height: 1px;
+            background-color: #eee;
+            margin: 5px 0;
+        }
+        
+        /* 成就详情样式 */
+        .achievement-detail-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .achievement-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .achievement-detail-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            background-color: #f0f3ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            color: #4a6bff;
+        }
+        
+        .achievement-detail-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .achievement-detail-section {
+            margin-bottom: 20px;
+        }
+        
+        .achievement-detail-section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .achievement-detail-item {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        
+        .achievement-detail-label {
+            flex: 0 0 120px;
+            font-weight: 500;
+            color: #666;
+        }
+        
+        .achievement-detail-value {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边导航 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                Skilio<span>.</span>
+                <div class="logo-badge">管理端</div>
+            </div>
+        </div>
+        
+        <div class="sidebar-menu">
+            <div class="menu-section">
+                <div class="menu-section-title">主要功能</div>
+                
+                <a href="index.html" class="menu-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    仪表盘
+                </a>
+                
+                <a href="users.html" class="menu-item">
+                    <i class="fas fa-users"></i>
+                    用户管理
+                </a>
+                
+                <a href="skills.html" class="menu-item">
+                    <i class="fas fa-book"></i>
+                    技能管理
+                    <div class="menu-badge">12</div>
+                </a>
+                
+                <a href="transactions.html" class="menu-item">
+                    <i class="fas fa-exchange-alt"></i>
+                    交易管理
+                </a>
+                
+                <a href="finance.html" class="menu-item">
+                    <i class="fas fa-wallet"></i>
+                    财务管理
+                    <div class="menu-badge">8</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">内容管理</div>
+                
+                <a href="categories.html" class="menu-item">
+                    <i class="fas fa-tags"></i>
+                    分类管理
+                </a>
+                
+                <a href="achievements.html" class="menu-item active">
+                    <i class="fas fa-trophy"></i>
+                    成就管理
+                </a>
+                
+                <a href="reports.html" class="menu-item">
+                    <i class="fas fa-flag"></i>
+                    举报管理
+                    <div class="menu-badge">3</div>
+                </a>
+            </div>
+            
+            <div class="menu-section">
+                <div class="menu-section-title">系统设置</div>
+                
+                <a href="settings.html" class="menu-item">
+                    <i class="fas fa-cog"></i>
+                    系统设置
+                </a>
+                
+                <a href="admins.html" class="menu-item">
+                    <i class="fas fa-user-shield"></i>
+                    管理员账号
+                </a>
+                
+                <a href="logs.html" class="menu-item">
+                    <i class="fas fa-history"></i>
+                    操作日志
+                </a>
+            </div>
+        </div>
+        
+        <div class="sidebar-footer">
+            <div class="admin-info admin-dropdown">
+                <div class="admin-avatar">
+                    <img src="https://randomuser.me/api/portraits/men/1.jpg" alt="管理员头像">
+                </div>
+                <div>
+                    <div class="admin-name">张管理</div>
+                    <div class="admin-role">超级管理员</div>
+                </div>
+                <div class="dropdown-menu">
+                    <a href="#" class="dropdown-item">
+                        <i class="fas fa-user"></i>
+                        用户信息
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a href="login.html" class="dropdown-item">
+                        <i class="fas fa-sign-out-alt"></i>
+                        退出登录
+                    </a>
+                </div>
+            </div>
+            <div class="logout-btn">
+                <i class="fas fa-chevron-down"></i>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主要内容区 -->
+    <div class="main-content">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <div class="page-title">成就管理</div>
+            <div class="header-actions">
+                <button class="btn btn-outline">
+                    <i class="fas fa-file-export"></i>
+                    导出
+                </button>
+                <button class="btn btn-primary">
+                    <i class="fas fa-plus"></i>
+                    添加成就
+                </button>
+            </div>
+        </div>
+        
+        <!-- 统计卡片 -->
+        <div class="stat-cards">
+            <div class="stat-card">
+                <div class="stat-title">成就总数</div>
+                <div class="stat-value">24</div>
+                <div class="stat-trend trend-up">2个 较上月</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">初级成就</div>
+                <div class="stat-value">10</div>
+                <div class="stat-trend trend-neutral">0个 较上月</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">中高级成就</div>
+                <div class="stat-value">12</div>
+                <div class="stat-trend trend-up">2个 较上月</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">隐藏成就</div>
+                <div class="stat-value">2</div>
+                <div class="stat-trend trend-neutral">0个 较上月</div>
+            </div>
+        </div>
+        
+        <!-- 成就类型标签 -->
+        <div class="achievement-tabs">
+            <div class="achievement-tab active">全部</div>
+            <div class="achievement-tab">初级</div>
+            <div class="achievement-tab">中级</div>
+            <div class="achievement-tab">高级</div>
+            <div class="achievement-tab">隐藏</div>
+        </div>
+        
+        <!-- 筛选器 -->
+        <div class="filter-container">
+            <div class="filter-left">
+                <div class="filter-item">
+                    <div class="filter-label">状态:</div>
+                    <select class="filter-select">
+                        <option value="all">全部</option>
+                        <option value="active">已启用</option>
+                        <option value="inactive">已禁用</option>
+                    </select>
+                </div>
+                
+                <div class="filter-item">
+                    <div class="filter-label">排序:</div>
+                    <select class="filter-select">
+                        <option value="newest">最新添加</option>
+                        <option value="oldest">最早添加</option>
+                        <option value="completion">完成率</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="filter-right">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="搜索成就名称或关键词">
+                </div>
+            </div>
+        </div>
+        
+        <!-- 成就表格 -->
+        <div class="achievement-table-container">
+            <table class="achievement-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">ID</th>
+                        <th>成就名称</th>
+                        <th>类型</th>
+                        <th>获取条件</th>
+                        <th>奖励</th>
+                        <th>完成人数</th>
+                        <th>状态</th>
+                        <th style="width: 120px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>
+                            <div class="achievement-info">
+                                <div class="achievement-icon">
+                                    <i class="fas fa-rocket"></i>
+                                </div>
+                                <div>
+                                    <div class="achievement-title">初出茅庐</div>
+                                    <div class="achievement-description">完成第一次技能教学</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="achievement-type type-beginner">初级</div></td>
+                        <td>完成1次技能教学</td>
+                        <td>10技能币</td>
+                        <td>1,845</td>
+                        <td><div class="achievement-status status-active">已启用</div></td>
+                        <td>
+                            <div class="achievement-actions">
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary view-achievement-btn">查看</button>
+                                    <button class="btn btn-sm btn-warning edit-achievement-btn">编辑</button>
+                                    <button class="btn btn-sm btn-danger delete-achievement-btn">删除</button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td>
+                            <div class="achievement-info">
+                                <div class="achievement-icon">
+                                    <i class="fas fa-book-reader"></i>
+                                </div>
+                                <div>
+                                    <div class="achievement-title">求知若渴</div>
+                                    <div class="achievement-description">完成5次技能学习</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="achievement-type type-beginner">初级</div></td>
+                        <td>完成5次技能学习</td>
+                        <td>20技能币</td>
+                        <td>1,253</td>
+                        <td><div class="achievement-status status-active">已启用</div></td>
+                        <td>
+                            <div class="achievement-actions">
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary view-achievement-btn">查看</button>
+                                    <button class="btn btn-sm btn-warning edit-achievement-btn">编辑</button>
+                                    <button class="btn btn-sm btn-danger delete-achievement-btn">删除</button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td>
+                            <div class="achievement-info">
+                                <div class="achievement-icon">
+                                    <i class="fas fa-star"></i>
+                                </div>
+                                <div>
+                                    <div class="achievement-title">好评如潮</div>
+                                    <div class="achievement-description">获得10个5星评价</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="achievement-type type-intermediate">中级</div></td>
+                        <td>获得10个5星评价</td>
+                        <td>50技能币</td>
+                        <td>856</td>
+                        <td><div class="achievement-status status-active">已启用</div></td>
+                        <td>
+                            <div class="achievement-actions">
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary view-achievement-btn">查看</button>
+                                    <button class="btn btn-sm btn-warning edit-achievement-btn">编辑</button>
+                                    <button class="btn btn-sm btn-danger delete-achievement-btn">删除</button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td>
+                            <div class="achievement-info">
+                                <div class="achievement-icon">
+                                    <i class="fas fa-trophy"></i>
+                                </div>
+                                <div>
+                                    <div class="achievement-title">技能大师</div>
+                                    <div class="achievement-description">教授超过100小时的技能课程</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="achievement-type type-advanced">高级</div></td>
+                        <td>教授超过100小时技能课程</td>
+                        <td>200技能币</td>
+                        <td>124</td>
+                        <td><div class="achievement-status status-active">已启用</div></td>
+                        <td>
+                            <div class="achievement-actions">
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary view-achievement-btn">查看</button>
+                                    <button class="btn btn-sm btn-warning edit-achievement-btn">编辑</button>
+                                    <button class="btn btn-sm btn-danger delete-achievement-btn">删除</button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>5</td>
+                        <td>
+                            <div class="achievement-info">
+                                <div class="achievement-icon">
+                                    <i class="fas fa-ghost"></i>
+                                </div>
+                                <div>
+                                    <div class="achievement-title">神秘礼物</div>
+                                    <div class="achievement-description">特定日期登录平台获得神秘礼物</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="achievement-type type-hidden">隐藏</div></td>
+                        <td>平台周年日登录</td>
+                        <td>100技能币</td>
+                        <td>78</td>
+                        <td><div class="achievement-status status-inactive">已禁用</div></td>
+                        <td>
+                            <div class="achievement-actions">
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-primary view-achievement-btn">查看</button>
+                                    <button class="btn btn-sm btn-warning edit-achievement-btn">编辑</button>
+                                    <button class="btn btn-sm btn-danger delete-achievement-btn">删除</button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页 -->
+        <div class="pagination">
+            <div class="page-item disabled">
+                <i class="fas fa-chevron-left"></i>
+            </div>
+            <div class="page-item active">1</div>
+            <div class="page-item">2</div>
+            <div class="page-item">3</div>
+            <div class="page-item">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Font Awesome 图标库 -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    
+    <!-- 成就查看模态框 -->
+    <div class="modal" id="viewAchievementModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">成就详情</div>
+                <div class="modal-close" data-dismiss="modal"><i class="fas fa-times"></i></div>
+            </div>
+            <div class="modal-body">
+                <div class="achievement-detail-container">
+                    <div class="achievement-header">
+                        <div class="achievement-detail-icon">
+                            <i class="fas fa-rocket"></i>
+                        </div>
+                        <div>
+                            <div class="achievement-detail-title">初出茅庐</div>
+                            <div class="achievement-type type-beginner">初级</div>
+                        </div>
+                    </div>
+                    
+                    <div class="achievement-detail-section">
+                        <div class="achievement-detail-section-title">基本信息</div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">成就ID：</div>
+                            <div class="achievement-detail-value">1</div>
+                        </div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">成就名称：</div>
+                            <div class="achievement-detail-value">初出茅庐</div>
+                        </div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">成就描述：</div>
+                            <div class="achievement-detail-value">完成第一次技能教学</div>
+                        </div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">成就类型：</div>
+                            <div class="achievement-detail-value"><div class="achievement-type type-beginner">初级</div></div>
+                        </div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">状态：</div>
+                            <div class="achievement-detail-value"><div class="achievement-status status-active">已启用</div></div>
+                        </div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">创建时间：</div>
+                            <div class="achievement-detail-value">2023-01-10 14:30:20</div>
+                        </div>
+                    </div>
+                    
+                    <div class="achievement-detail-section">
+                        <div class="achievement-detail-section-title">获取条件</div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">获取条件：</div>
+                            <div class="achievement-detail-value">完成1次技能教学</div>
+                        </div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">完成人数：</div>
+                            <div class="achievement-detail-value">1,845 人（占总用户数的 24.6%）</div>
+                        </div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">平均获取天数：</div>
+                            <div class="achievement-detail-value">5.2 天</div>
+                        </div>
+                    </div>
+                    
+                    <div class="achievement-detail-section">
+                        <div class="achievement-detail-section-title">奖励信息</div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">奖励类型：</div>
+                            <div class="achievement-detail-value">技能币</div>
+                        </div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">奖励数量：</div>
+                            <div class="achievement-detail-value">10 技能币</div>
+                        </div>
+                        <div class="achievement-detail-item">
+                            <div class="achievement-detail-label">徽章图标：</div>
+                            <div class="achievement-detail-value"><i class="fas fa-rocket"></i> (fa-rocket)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" data-dismiss="modal">关闭</button>
+                <button class="btn btn-warning open-edit-modal">编辑</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 成就编辑模态框 -->
+    <div class="modal" id="editAchievementModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">编辑成就</div>
+                <div class="modal-close" data-dismiss="modal"><i class="fas fa-times"></i></div>
+            </div>
+            <div class="modal-body">
+                <form id="editAchievementForm">
+                    <div class="form-group">
+                        <label class="form-label">成就名称</label>
+                        <input type="text" class="form-control" value="初出茅庐">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">成就描述</label>
+                        <input type="text" class="form-control" value="完成第一次技能教学">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">成就类型</label>
+                        <select class="form-control">
+                            <option value="beginner" selected>初级</option>
+                            <option value="intermediate">中级</option>
+                            <option value="advanced">高级</option>
+                            <option value="hidden">隐藏</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">获取条件</label>
+                        <input type="text" class="form-control" value="完成1次技能教学">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">奖励类型</label>
+                        <select class="form-control">
+                            <option value="coin" selected>技能币</option>
+                            <option value="exp">经验值</option>
+                            <option value="item">道具</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">奖励数量</label>
+                        <input type="number" class="form-control" value="10">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">徽章图标</label>
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <div style="width: 40px; height: 40px; background-color: #4a6bff; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white;">
+                                <i class="fas fa-rocket"></i>
+                            </div>
+                            <input type="text" class="form-control" value="fa-rocket" placeholder="Font Awesome 图标代码">
+                        </div>
+                        <div class="form-text">输入Font Awesome图标代码，例如: fa-rocket</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">状态</label>
+                        <select class="form-control">
+                            <option value="active" selected>启用</option>
+                            <option value="inactive">禁用</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" data-dismiss="modal">取消</button>
+                <button class="btn btn-primary">保存修改</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加成就模态框 -->
+    <div class="modal" id="addAchievementModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">添加成就</div>
+                <div class="modal-close" data-dismiss="modal"><i class="fas fa-times"></i></div>
+            </div>
+            <div class="modal-body">
+                <form id="addAchievementForm">
+                    <div class="form-group">
+                        <label class="form-label">成就名称</label>
+                        <input type="text" class="form-control" placeholder="请输入成就名称">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">成就描述</label>
+                        <input type="text" class="form-control" placeholder="请输入成就描述">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">成就类型</label>
+                        <select class="form-control">
+                            <option value="beginner">初级</option>
+                            <option value="intermediate">中级</option>
+                            <option value="advanced">高级</option>
+                            <option value="hidden">隐藏</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">获取条件</label>
+                        <input type="text" class="form-control" placeholder="请输入获取条件">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">奖励类型</label>
+                        <select class="form-control">
+                            <option value="coin">技能币</option>
+                            <option value="exp">经验值</option>
+                            <option value="item">道具</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">奖励数量</label>
+                        <input type="number" class="form-control" placeholder="请输入奖励数量">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">徽章图标</label>
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <div style="width: 40px; height: 40px; background-color: #4a6bff; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white;">
+                                <i class="fas fa-star"></i>
+                            </div>
+                            <input type="text" class="form-control" value="fa-star" placeholder="Font Awesome 图标代码">
+                        </div>
+                        <div class="form-text">输入Font Awesome图标代码，例如: fa-star</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">状态</label>
+                        <select class="form-control">
+                            <option value="active" selected>启用</option>
+                            <option value="inactive">禁用</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" data-dismiss="modal">取消</button>
+                <button class="btn btn-primary">添加</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除成就确认模态框 -->
+    <div class="modal" id="deleteAchievementModal">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <div class="modal-title">删除成就</div>
+                <div class="modal-close" data-dismiss="modal"><i class="fas fa-times"></i></div>
+            </div>
+            <div class="modal-body">
+                <p>您确定要删除"初出茅庐"成就吗？</p>
+                <p style="color: #e74c3c; margin-top: 10px;"><i class="fas fa-exclamation-triangle"></i> 警告：删除此成就将导致已获得该成就的用户失去相应徽章和奖励，请谨慎操作！</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" data-dismiss="modal">取消</button>
+                <button class="btn btn-danger">确认删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取DOM元素
+            const addBtn = document.querySelector('.btn-primary');
+            const viewBtns = document.querySelectorAll('.view-achievement-btn');
+            const editBtns = document.querySelectorAll('.edit-achievement-btn');
+            const deleteBtns = document.querySelectorAll('.delete-achievement-btn');
+            const openEditModalBtn = document.querySelector('.open-edit-modal');
+            
+            const addModal = document.getElementById('addAchievementModal');
+            const viewModal = document.getElementById('viewAchievementModal');
+            const editModal = document.getElementById('editAchievementModal');
+            const deleteModal = document.getElementById('deleteAchievementModal');
+            
+            const modalCloseButtons = document.querySelectorAll('[data-dismiss="modal"]');
+            const modals = document.querySelectorAll('.modal');
+            
+            // 打开添加成就模态框
+            addBtn.addEventListener('click', function() {
+                addModal.classList.add('show');
+            });
+            
+            // 打开查看成就模态框
+            viewBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    viewModal.classList.add('show');
+                });
+            });
+            
+            // 打开编辑成就模态框
+            editBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    editModal.classList.add('show');
+                });
+            });
+            
+            // 从查看模态框打开编辑模态框
+            openEditModalBtn.addEventListener('click', function() {
+                viewModal.classList.remove('show');
+                editModal.classList.add('show');
+            });
+            
+            // 打开删除成就确认模态框
+            deleteBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    deleteModal.classList.add('show');
+                });
+            });
+            
+            // 关闭模态框
+            modalCloseButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const modal = this.closest('.modal');
+                    modal.classList.remove('show');
+                });
+            });
+            
+            // 点击模态框外部关闭
+            modals.forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.classList.remove('show');
+                    }
+                });
+            });
+            
+            // 按ESC键关闭模态框
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    modals.forEach(modal => {
+                        modal.classList.remove('show');
+                    });
+                }
+            });
+            
+            // 用户信息下拉菜单
+            const adminDropdown = document.querySelector('.admin-dropdown');
+            const logoutBtn = document.querySelector('.logout-btn');
+            const dropdownMenu = document.querySelector('.dropdown-menu');
+            
+            logoutBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                dropdownMenu.classList.toggle('show');
+            });
+            
+            adminDropdown.addEventListener('click', function() {
+                dropdownMenu.classList.toggle('show');
+            });
+            
+            // 点击其他地方关闭下拉菜单
+            document.addEventListener('click', function(e) {
+                if (!adminDropdown.contains(e.target) && !logoutBtn.contains(e.target)) {
+                    dropdownMenu.classList.remove('show');
+                }
+            });
+            
+            // 成就类型标签切换
+            const achievementTabs = document.querySelectorAll('.achievement-tab');
+            achievementTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    achievementTabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    // 可以在这里添加过滤表格的逻辑
+                });
+            });
+        });
+    </script>
+</body>
+</html> 
