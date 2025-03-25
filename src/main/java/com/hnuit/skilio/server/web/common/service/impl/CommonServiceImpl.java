@@ -2,6 +2,7 @@ package com.hnuit.skilio.server.web.common.service.impl;
 
 import com.hnuit.skilio.common.utils.MinIOUtils;
 import com.hnuit.skilio.common.utils.uuid.UUID;
+import com.hnuit.skilio.server.web.common.pojo.vo.DateVO;
 import com.hnuit.skilio.server.web.common.service.CommonService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -68,6 +69,19 @@ public class CommonServiceImpl implements CommonService {
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException("视频上传失败: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public DateVO getTodayDate() {
+        try {
+            LocalDate today = LocalDate.now();
+            int monthValue = today.getMonthValue();
+            int dayValue = today.getDayOfMonth();
+            return new DateVO(monthValue, dayValue);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("获取日期失败");
         }
     }
 

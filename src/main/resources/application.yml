@@ -9,7 +9,7 @@ spring:
   # 数据源配置
   datasource:
     # 数据库连接URL
-    url: jdbc:mysql://${skilio.datasource.host}:${skilio.datasource.port}/${skilio.datasource.database}?useSSL=false&serverTimezone=UTC
+    url: jdbc:mysql://${skilio.datasource.host}:${skilio.datasource.port}/${skilio.datasource.database}?useSSL=false&serverTimezone=UTC&rewriteBatchedStatements=true
     # 数据库用户名
     username: ${skilio.datasource.username}
     # 数据库密码
@@ -121,3 +121,5 @@ skilio:
       ak: ${skilio.baidu.map.ak}
       url: ${skilio.baidu.map.url}
       rurl: ${skilio.baidu.map.rurl}
+  tong-yi:
+    key: ${skilio.tong-yi.key}
