@@ -35,6 +35,11 @@ public class UserController {
     @Resource
     private JwtProperties jwtProperties;
 
+    /**
+     * 微信用户登录
+     * @param wxUserLoginDTO
+     * @return WxUserLoginVO
+     */
     @Operation(summary = "微信用户登录", description = "根据code获取微信用户openid")
     @PostMapping("/login")
     public Result<WxUserLoginVO> login(
@@ -57,6 +62,20 @@ public class UserController {
         return Result.success(wxUserLoginVO);
     }
 
+    /**
+     * 获取微信用户登入状态
+     * @return String
+     */
+    @GetMapping("/getLogin")
+    @Operation(summary = "获取微信用户登入状态", description = "获取微信用户登入状态")
+    public Result<String> getLogin(){
+        return Result.success("已登入");
+    }
+
+    /**
+     * 获取微信用户信息
+     * @return UserInfoVO
+     */
     @Operation(summary = "获取微信用户信息", description = "获取微信用户信息")
     @GetMapping("/getUserInfo")
     public Result<UserInfoVO> getUserInfo(){
@@ -70,6 +89,11 @@ public class UserController {
         return Result.success(userInfoVO);
     }
 
+    /**
+     * 更新微信用户信息
+     * @param userInfoDTO
+     * @return String
+     */
     @Operation(summary = "更新微信用户信息", description = "更新微信用户信息")
     @PutMapping("/updateUserInfo")
     public Result<String> updateUserInfo(@RequestBody UserInfoDTO userInfoDTO){
