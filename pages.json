@@ -35,6 +35,90 @@
 			"style": {
 				"navigationBarTitleText": "消息"
 			}
+		},
+		{
+		  "path" : "pages/chat/chat",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "消息"
+		  }
+		},
+		{
+		  "path" : "pages/matching/matching",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "匹配"
+		  }
+		},
+		{
+		  "path" : "pages/release/release",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "发布"
+		  }
+		},
+		{
+		  "path" : "pages/ai/ai",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "智慧AI"
+		  }
+		},
+		{
+		  "path" : "pages/leaderboard/leaderboard",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "排行榜"
+		  }
+		},
+		{
+		  "path" : "pages/item/item",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "技能项"
+		  }
+		},
+		{
+		  "path" : "pages/profile/profile",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "个人资料"
+		  }
+		},
+		{
+		  "path" : "pages/settings/settings",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "设置"
+		  }
+		},
+		{
+		  "path" : "pages/achievements/achievements",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "成就"
+		  }
+		},
+		{
+		  "path" : "pages/wallet/wallet",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "钱包"
+		  }
+		},
+		{
+		  "path" : "pages/search/search",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "搜索"
+		  }
+		},
+		{
+		  "path" : "pages/booking_transaction/booking_transaction",
+		  "style" : 
+		  {
+		    "navigationBarTitleText" : "预约"
+		  }
 		}
 	],
 	"globalStyle": {
@@ -53,14 +137,32 @@
 				"selectedIconPath": "/static/home/homeSelectedIcon.png",
 				"text": "主页"
 			},
+      // {
+      //   "pagePath": "pages/matching/matching",
+      //   "iconPath": "/static/matching/matchingIcon.png",
+      //   "selectedIconPath": "/static/matching/matchingSelectedIcon.png",
+      //   "text": "匹配"
+      // },
+      {
+        "pagePath": "pages/release/release",
+        "iconPath": "/static/release/releaseIcon.png",
+        "selectedIconPath": "/static/release/releaseSelectedIcon.png",
+        "text": "发布"
+      },
 			{
 				"pagePath": "pages/message/message",
 				"iconPath": "/static/message/messageIcon.png",
 				"selectedIconPath": "/static/message/messageSelectedIocn.png",
 				"text": "消息"
 			},
+      {
+        "pagePath": "pages/leaderboard/leaderboard",
+        "iconPath": "/static/leaderboard/leaderboardIcon.png",
+        "selectedIconPath": "/static/leaderboard/leaderboardSelectedIcon.png",
+        "text": "排行榜"
+      },
 			{
-				"pagePath": "pages/my/my",
+				"pagePath": "pages/profile/profile",
 				"iconPath": "/static/my/myIcon.png",
 				"selectedIconPath": "/static/my/mySelectedIcon.png",
 				"text": "我的"

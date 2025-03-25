@@ -8,11 +8,11 @@
           <navigator url="/pages/wallet/wallet" class="skill-coin">
             <text>技能币 120</text>
           </navigator>
-          <navigator url="/pages/profile/profile" class="avatar">
-            <image src="https://randomuser.me/api/portraits/men/32.jpg" alt="用户头像"></image>
+          <navigator open-type="switchTab" url="/pages/profile/profile" class="avatar">
+            <image :src="avatar" alt="用户头像"></image>
           </navigator>
-          <navigator url="/pages/settings/settings" class="settings-link" title="设置">
-            <i class="fas fa-cog"></i>
+          <navigator url="/pages/ai/ai" class="avatar">
+            <image src="/static/icons/aislogo.png"></image>
           </navigator>
         </view>
       </view>
@@ -22,13 +22,10 @@
     <view class="main-content">
       <!-- 搜索区域 -->
       <view class="search-section">
-        <view class="search-container">
-          <text class="search-title">发现你感兴趣的技能</text>
-          <view class="search-box">
-            <i class="search-icon fas fa-search"></i>
-            <input type="text" placeholder="搜索技能、兴趣或用户..." />
-            <button>搜索</button>
-          </view>
+        <view class="search-box">
+          <image class="search-ai-icon" src="/static/icons/搜索_填充.png"></image>
+          <input type="text" v-model="searchInput" placeholder="搜索你感兴趣的技能或者用户" />
+          <button class="search-btn" @click="goToSearch">搜索</button>
         </view>
       </view>
 
@@ -47,10 +44,10 @@
       <!-- 推荐技能 -->
       <view class="section-title">
         <text>为你推荐</text>
-        <navigator url="#">查看更多</navigator>
+        <navigator url="/pages/matching/matching?tab=all&source=recommended">查看更多</navigator>
       </view>
       <view class="skill-cards">
-        <view class="skill-card" v-for="(skill, index) in recommendedSkills" :key="index">
+        <view class="skill-card" v-for="(skill, index) in recommendedSkills" :key="index" @click="goToSkillDetail(skill)">
           <view class="card-image">
             <image :src="skill.image" :alt="skill.title"></image>
           </view>
@@ -72,10 +69,10 @@
       <!-- 热门想学 -->
       <view class="section-title">
         <text>热门想学</text>
-        <navigator url="#">查看更多</navigator>
+        <navigator url="/pages/matching/matching?tab=learn&source=popular">查看更多</navigator>
       </view>
       <view class="skill-cards">
-        <view class="skill-card" v-for="(skill, index) in popularSkills" :key="index">
+        <view class="skill-card" v-for="(skill, index) in popularSkills" :key="index" @click="goToSkillDetail(skill)">
           <view class="card-image">
             <image :src="skill.image" :alt="skill.title"></image>
           </view>
@@ -99,6 +96,22 @@
 
 <script setup>
 import { ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
+const avatar=ref('');
+const searchInput = ref('');
+const token = uni.getStorageSync('token')
+// 页面加载生命周期
+onLoad(() => {
+  // 添加鉴权判断
+  if (!token) {
+    uni.redirectTo({ url: 'pages/launch/launch' })
+    return
+  }
+  console.log(uni.getStorageSync('userInfo'))
+  avatar.value = uni.getStorageSync('userInfo').avatar
+})
+
+
 
 const recommendedSkills = ref([
   {
@@ -185,6 +198,20 @@ const popularSkills = ref([
     price: 25
   }
 ]);
+
+// 跳转到技能详情页面
+function goToSkillDetail(skill) {
+  uni.navigateTo({
+    url: `/pages/item/item?id=${encodeURIComponent(skill.id || '1')}&image=${encodeURIComponent(skill.image)}&title=${encodeURIComponent(skill.title)}&description=${encodeURIComponent(skill.description)}&type=${skill.type}&userImage=${encodeURIComponent(skill.userImage)}&userName=${encodeURIComponent(skill.userName)}&price=${skill.price}`
+  });
+}
+
+// 跳转到搜索页面
+function goToSearch() {
+  uni.navigateTo({
+    url: `/pages/search/search?query=${encodeURIComponent(searchInput.value)}`
+  });
+}
 </script>
 
 <style scoped>
@@ -234,7 +261,7 @@ const popularSkills = ref([
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background-color: #ddd;
+  
   overflow: hidden;
   cursor: pointer;
 }
@@ -264,66 +291,41 @@ const popularSkills = ref([
   padding-bottom: 70px;
 }
 .search-section {
-  background-color: #4a6bff;
-  padding: 20px;
-  border-radius: 10px;
-  margin-bottom: 30px;
-  color: white;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-.search-container {
-  text-align: center;
-}
-.search-title {
-  margin-bottom: 15px;
-  font-size: 22px;
-  font-weight: bold;
+  margin: 15px 0 25px;
+  padding: 0 5px;
 }
 .search-box {
   display: flex;
   align-items: center;
-  max-width: 100%;
-  margin: 0 auto;
-  background: #ffffff;
-  border-radius: 30px;
-  overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e0e0e0;
-  transition: box-shadow 0.3s;
-  padding: 5px 10px;
+  background: #f5f7fa;
+  border-radius: 8px;
+  padding: 0 15px;
+  height: 45px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
 }
-.search-icon {
-  color: #aaa;
+.search-ai-icon {
+  width: 20px;
+  height: 20px;
   margin-right: 10px;
-  font-size: 18px;
+  border-radius: 50%;
 }
 .search-box input {
   flex: 1;
-  padding: 10px;
+  height: 100%;
   border: none;
-  outline: none;
-  font-size: 16px;
-  background-color: transparent;
-  transition: background-color 0.3s;
+  background: transparent;
+  font-size: 14px;
+  color: #333;
 }
-.search-box input:focus {
-  background-color: rgba(255, 255, 255, 0.8);
-}
-.search-box button {
-  background: #ff6b4a;
+.search-btn {
+  background: #4a6bff;
   color: white;
   border: none;
-  padding: 0 20px;
-  cursor: pointer;
-  font-weight: bold;
-  border-radius: 20px;
-  transition: background 0.3s, transform 0.3s;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-.search-box button:hover {
-  background: #e55a3d;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+  height: 32px;
+  padding: 0 15px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
 }
 .skill-tags {
   display: flex;
