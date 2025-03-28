@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
@@ -47,15 +48,19 @@ public class RegionController {
      */
     @Operation(summary = "获取所有省份", description = "获取所有省份信息")
     @GetMapping("/provinces")
-    public Result<List<RegionVO>> getAllProvinces() {
+    @Cacheable(value = "regionCache", key = "'allProvinces'")
+    public Result<RegionVO> getAllProvinces() {
         List<Province> provinces = provinceService.list();
-        List<RegionVO> regionVOS = provinces.stream()
-                .map(province -> RegionVO.builder()
-                        .value(province.getId())
-                        .label(province.getName())
-                        .build())
-                .collect(Collectors.toList());
-        return Result.success(regionVOS);
+        RegionVO regionVO = new RegionVO();
+        List<Integer> regionList= new ArrayList<>();
+        List<String> textList= new ArrayList<>();
+        for (Province province : provinces) {
+            regionList.add(province.getId());
+            textList.add(province.getName());
+        }
+        regionVO.setRegion(regionList);
+        regionVO.setLabel(textList);
+        return Result.success(regionVO);
     }
 
     /**
@@ -63,16 +68,20 @@ public class RegionController {
      */
     @Operation(summary = "获取城市列表", description = "根据省份ID获取城市列表")
     @GetMapping("/cities/{provinceId}")
-    public Result<List<RegionVO>> getCitiesByProvinceId(
+    @Cacheable(value = "regionCache", key = "'citiesByProvinceId:' + #provinceId")
+    public Result<RegionVO> getCitiesByProvinceId(
             @Parameter(description = "省份ID") @PathVariable Integer provinceId) {
         List<City> cities = cityService.listByProvinceId(provinceId);
-        List<RegionVO> regionVOS = cities.stream()
-                .map(city -> RegionVO.builder()
-                        .value(city.getId())
-                        .label(city.getName())
-                        .build())
-                .collect(Collectors.toList());
-        return Result.success(regionVOS);
+        RegionVO regionVO = new RegionVO();
+        List<Integer> regionList= new ArrayList<>();
+        List<String> textList= new ArrayList<>();
+        for (City city : cities) {
+            regionList.add(city.getId());
+            textList.add(city.getName());
+        }
+        regionVO.setRegion(regionList);
+        regionVO.setLabel(textList);
+        return Result.success(regionVO);
     }
 
     /**
@@ -80,16 +89,20 @@ public class RegionController {
      */
     @Operation(summary = "获取区域列表", description = "根据城市ID获取区域列表")
     @GetMapping("/areas/{cityId}")
-    public Result<List<RegionVO>> getAreasByCityId(
+    @Cacheable(value = "regionCache", key = "'areasByCityId:' + #cityId")
+    public Result<RegionVO> getAreasByCityId(
             @Parameter(description = "城市ID") @PathVariable Integer cityId) {
         List<Area> areas = areaService.listByCityId(cityId);
-        List<RegionVO> regionVOS = areas.stream()
-                .map(area -> RegionVO.builder()
-                        .value(area.getId())
-                        .label(area.getName())
-                        .build())
-                .collect(Collectors.toList());
-        return Result.success(regionVOS);
+        RegionVO regionVO = new RegionVO();
+        List<Integer> regionList= new ArrayList<>();
+        List<String> textList= new ArrayList<>();
+        for (Area area : areas) {
+            regionList.add(area.getId());
+            textList.add(area.getName());
+        }
+        regionVO.setRegion(regionList);
+        regionVO.setLabel(textList);
+        return Result.success(regionVO);
     }
 
     /**
@@ -97,16 +110,20 @@ public class RegionController {
      */
     @Operation(summary = "获取街道列表", description = "根据区域ID获取街道列表")
     @GetMapping("/streets/{areaId}")
-    public Result<List<RegionVO>> getStreetsByAreaId(
+    @Cacheable(value = "regionCache", key = "'streetsByAreaId:' + #areaId")
+    public Result<RegionVO> getStreetsByAreaId(
             @Parameter(description = "区域ID") @PathVariable Integer areaId) {
         List<Street> streets = streetService.listByAreaId(areaId);
-        List<RegionVO> regionVOS = streets.stream()
-                .map(street -> RegionVO.builder()
-                        .value(street.getId())
-                        .label(street.getName())
-                        .build())
-                .collect(Collectors.toList());
-        return Result.success(regionVOS);
+        RegionVO regionVO = new RegionVO();
+        List<Integer> regionList= new ArrayList<>();
+        List<String> textList= new ArrayList<>();
+        for (Street street : streets){
+            regionList.add(street.getId());
+            textList.add(street.getName());
+        }
+        regionVO.setRegion(regionList);
+        regionVO.setLabel(textList);
+        return Result.success(regionVO);
     }
 
     /**
@@ -118,52 +135,6 @@ public class RegionController {
         // 获取所有省份
         List<Province> provinces = provinceService.list();
         List<RegionVO> result = new ArrayList<>();
-        
-        // 构建省份级联数据
-        for (Province province : provinces) {
-            RegionVO provinceVO = RegionVO.builder()
-                    .value(province.getId())
-                    .label(province.getName())
-                    .children(new ArrayList<>())
-                    .build();
-            
-            // 获取该省份下的城市
-            List<City> cities = cityService.listByProvinceId(province.getId());
-            for (City city : cities) {
-                RegionVO cityVO = RegionVO.builder()
-                        .value(city.getId())
-                        .label(city.getName())
-                        .children(new ArrayList<>())
-                        .build();
-                
-                // 获取该城市下的区域
-                List<Area> areas = areaService.listByCityId(city.getId());
-                for (Area area : areas) {
-                    RegionVO areaVO = RegionVO.builder()
-                            .value(area.getId())
-                            .label(area.getName())
-                            .children(new ArrayList<>())
-                            .build();
-                    
-                    // 获取该区域下的街道
-                    List<Street> streets = streetService.listByAreaId(area.getId());
-                    for (Street street : streets) {
-                        RegionVO streetVO = RegionVO.builder()
-                                .value(street.getId())
-                                .label(street.getName())
-                                .build();
-                        areaVO.getChildren().add(streetVO);
-                    }
-                    
-                    cityVO.getChildren().add(areaVO);
-                }
-                
-                provinceVO.getChildren().add(cityVO);
-            }
-            
-            result.add(provinceVO);
-        }
-        
         return Result.success(result);
     }
 } 

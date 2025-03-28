@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 @Data
 public class UserInfoVO {
     private String id;
+    private String username;
     private String name;
     private String sex;
     private String phone;

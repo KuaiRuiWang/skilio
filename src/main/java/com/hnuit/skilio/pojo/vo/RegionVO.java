@@ -22,11 +22,11 @@ public class RegionVO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "区域ID")
-    private Integer value;
+    private List<Integer> region;
 
     @Schema(description = "区域名称")
-    private String label;
+    private List<String> label;
 
     @Schema(description = "子区域列表")
-    private List<RegionVO> children;
+    private RegionVO children;
 } 

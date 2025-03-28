@@ -19,6 +19,11 @@
         <jjwt.version>0.9.1</jjwt.version>
         <knife4j.version>3.0.2</knife4j.version>
         <mybatis-plus.version>3.5.3.1</mybatis-plus.version>
+        <minio.version>8.2.1</minio.version>
+        <spring-boot-cache.version>2.7.3</spring-boot-cache.version>
+        <httpmime.version>4.5.13</httpmime.version>
+        <springdoc-openapi-ui.version>1.6.14</springdoc-openapi-ui.version>
+        <knife4j-openapi3-jakarta.version>4.1.0</knife4j-openapi3-jakarta.version>
     </properties>
 
     <dependencies>
@@ -66,7 +71,7 @@
         <dependency>
             <groupId>org.apache.httpcomponents</groupId>
             <artifactId>httpmime</artifactId>
-            <version>4.5.13</version> <!-- 请根据需要选择合适的版本 -->
+            <version>${httpmime.version}</version> <!-- 请根据需要选择合适的版本 -->
         </dependency>
 
         <!-- 阿里JSON解析器 -->
@@ -99,14 +104,14 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-ui</artifactId>
-            <version>1.6.14</version>
+            <version>${springdoc-openapi-ui.version}</version>
         </dependency>
 
         <!-- Knife4j增强UI -->
         <dependency>
             <groupId>com.github.xiaoymin</groupId>
             <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
-            <version>4.1.0</version>
+            <version>${knife4j-openapi3-jakarta.version}</version>
         </dependency>
 
         <!-- AOP 切面依赖-->
@@ -126,7 +131,7 @@
         <dependency>
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
-            <version>8.2.1</version>
+            <version>${minio.version}</version>
         </dependency>
 
         <!-- Redis -->
@@ -135,8 +140,12 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
-
-
+        <!-- Spring Boot 缓存 -->
+        <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-cache</artifactId>
+        <version>${spring-boot-cache.version}</version>
+        </dependency>
 
     </dependencies>
 

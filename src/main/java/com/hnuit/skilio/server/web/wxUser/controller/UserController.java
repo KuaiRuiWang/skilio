@@ -5,6 +5,7 @@ import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.common.properties.JwtProperties;
 import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.common.utils.JwtUtil;
+import com.hnuit.skilio.pojo.dto.AndroidLoginDTO;
 import com.hnuit.skilio.pojo.dto.WxUserLoginDTO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.pojo.vo.WxUserLoginVO;
@@ -17,7 +18,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
-
 
 import javax.annotation.Resource;
 import java.util.HashMap;
@@ -105,5 +105,37 @@ public class UserController {
     @GetMapping("/testToken")
     public Result<String> testToken(){
         return Result.success("Token可用通过认证");
+    }
+
+    /**
+     * 安卓端用户登录
+     * @param androidLoginDTO 安卓端登录参数
+     * @return WxUserLoginVO
+     */
+    @Operation(summary = "安卓端用户登录", description = "安卓端账号密码登录")
+    @PostMapping("/android-login")
+    public Result<WxUserLoginVO> androidLogin(
+            @Parameter(name = "androidLoginDTO", description = "安卓端登录参数") 
+            @RequestBody AndroidLoginDTO androidLoginDTO) {
+        log.info("安卓端用户登录{}", androidLoginDTO);
+        
+        // 安卓端登录
+        User user = userDomainService.androidLogin(androidLoginDTO);
+        log.info("安卓端用户登录成功{}", user);
+        
+        // 生成jwt令牌
+        HashMap<String, Object> claims = new HashMap<>();
+        claims.put(JwtClaimsConstant.USER_ID, user.getId());
+        String jwt = JwtUtil.createJWT(jwtProperties.getWxSecretKey(), jwtProperties.getWxTtl(), claims);
+        
+        // 封装VO
+        WxUserLoginVO wxUserLoginVO = WxUserLoginVO.builder()
+                .id(user.getId())
+                .openid(user.getOpenid())
+                .token(jwt)
+                .build();
+                
+        log.info("安卓端用户登录成功返回{}", wxUserLoginVO);
+        return Result.success(wxUserLoginVO);
     }
 }
