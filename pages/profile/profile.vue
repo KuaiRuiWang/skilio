@@ -3,35 +3,35 @@
     <!-- 个人信息卡片 -->
     <view class="profile-header">
       <view class="profile-avatar">
-        <image :src="userInfo.avatar || 'https://randomuser.me/api/portraits/men/32.jpg'" mode="aspectFill"></image>
+        <image :src="userInfo.avatarUrl || '/static/profile/user.png'" mode="aspectFill"></image>
       </view>
       <view class="profile-info">
-        <text class="profile-name">{{ userInfo.name || '张三' }}</text>
-        <text class="profile-bio">{{ userInfo.bio || '北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。' }}</text>
+        <text class="profile-name">{{ userInfo.name || '未命名' }}</text>
+        <text class="profile-bio">{{ userInfo.bio || '无' }}</text>
         <view class="profile-stats">
           <view class="stat-item">
             <image class="icon-image" src="/static/icons/time_b.png"></image>
-            <text class="stat-value">{{ userInfo.teachHours || 12 }}</text>
+            <text class="stat-value">{{ currentValues.teachCount || 0 }}</text>
             <text class="stat-label">教授时长</text>
           </view>
           <view class="stat-item">
             <image class="icon-image" src="/static/icons/累计学习时长.png"></image>
-            <text class="stat-value">{{ userInfo.learnHours || 8 }}</text>
+            <text class="stat-value">{{ currentValues.learnCount || 0 }}</text>
             <text class="stat-label">学习时长</text>
           </view>
           <view class="stat-item">
             <image class="icon-image" src="/static/icons/技能分.png"></image>
-            <text class="stat-value">{{ userInfo.skillsCount || 5 }}</text>
+            <text class="stat-value">{{ currentValues.skillCount || 0 }}</text>
             <text class="stat-label">技能数</text>
           </view>
           <view class="stat-item">
             <image class="icon-image" src="/static/icons/评分.png"></image>
-            <text class="stat-value">{{ userInfo.rating || 4.8 }}</text>
+            <text class="stat-value">{{ currentValues.skillScore || 0 }}</text>
             <text class="stat-label">评分</text>
           </view>
         </view>
         <view class="profile-actions">
-          <button class="btn btn-primary" @click="navigateTo('/pages/settings/settings?tab=profile-settings')">
+          <button class="btn btn-primary" @click="navigateTo('/pages/settings/settings')">
             <image class="icon-image" style="margin-right: 20rpx;" src="/static/icons/编辑资料.png"></image>
             <text>编辑资料</text>
           </button>
@@ -47,10 +47,10 @@
     <view class="skill-coin-card">
       <view class="coin-header">
         <text class="coin-title">
-          <text class="iconfont icon-coin"></text>
+          <image class="icon-image" src="/static/profile/skilio.png"></image>
           我的技能币
         </text>
-        <text class="coin-balance">{{ userInfo.coins || 120 }}</text>
+        <text class="coin-balance">{{ currentValues.skillcoinBalance || 0 }}</text>
       </view>
       <view class="coin-actions">
         <view class="coin-btn" @click="navigateTo('/pages/wallet/wallet')">
@@ -78,24 +78,25 @@
       <!-- 成就概览 -->
       <view class="achievement-stats">
         <view class="stats-item">
-          <text class="stats-value">5/20</text>
+          <text class="stats-value">{{ achievementStats.totalUnlocked }}</text>
           <text class="stats-label">已解锁成就</text>
         </view>
         <view class="stats-item">
-          <text class="stats-value">3</text>
+          <text class="stats-value">{{ achievementStats.achievementLevel }}</text>
           <text class="stats-label">成就等级</text>
         </view>
         <view class="stats-item">
-          <text class="stats-value">130</text>
+          <text class="stats-value">{{ achievementStats.totalRewards }}</text>
           <text class="stats-label">累计奖励技能币</text>
         </view>
       </view>
       
       <view class="achievements-list">
-        <view class="achievement-item" v-for="(item, index) in achievements" :key="index">
+        <view class="achievement-item" v-for="(item, index) in displayAchievements" :key="index">
           <view class="achievement-icon">
-            <image v-if="item.icon.startsWith('http')" :src="item.icon" mode="aspectFit"></image>
-            <text v-else class="iconfont" :class="item.icon"></text>
+            <image v-if="item.icon && item.icon.startsWith('http')" :src="item.icon" mode="aspectFit"></image>
+            <text v-else-if="item.icon" class="iconfont" :class="item.icon"></text>
+            <text v-else class="iconfont icon-medal"></text>
           </view>
           <text class="achievement-name">{{ item.name }}</text>
           <text class="achievement-progress">{{ item.progress }}</text>
@@ -132,11 +133,18 @@
             <text class="skill-type type-teach">我能教</text>
             <text class="skill-status">{{ skill.status }}</text>
           </view>
-          <text class="skill-title">{{ skill.title }}</text>
-          <text class="skill-description">{{ skill.description }}</text>
-          <view class="skill-footer">
-            <text class="skill-price">{{ skill.price }}币/小时</text>
-            <text class="skill-matches">{{ skill.matches }}</text>
+          <view class="skill-content">
+            <view class="skill-image" v-if="skill.imageUrl">
+              <image :src="skill.imageUrl" mode="aspectFill"></image>
+            </view>
+            <view class="skill-info">
+              <text class="skill-title">{{ skill.title }}</text>
+              <text class="skill-description">{{ skill.description }}</text>
+              <view class="skill-footer">
+                <text class="skill-price">{{ skill.price }}币/小时</text>
+                <text class="skill-matches">{{ skill.matches }}</text>
+              </view>
+            </view>
           </view>
         </view>
       </view>
@@ -147,11 +155,18 @@
             <text class="skill-type type-learn">想学习</text>
             <text class="skill-status">{{ skill.status }}</text>
           </view>
-          <text class="skill-title">{{ skill.title }}</text>
-          <text class="skill-description">{{ skill.description }}</text>
-          <view class="skill-footer">
-            <text class="skill-price">{{ skill.price }}币/小时</text>
-            <text class="skill-matches">{{ skill.matches }}</text>
+          <view class="skill-content">
+            <view class="skill-image" v-if="skill.imageUrl">
+              <image :src="skill.imageUrl" mode="aspectFill"></image>
+            </view>
+            <view class="skill-info">
+              <text class="skill-title">{{ skill.title }}</text>
+              <text class="skill-description">{{ skill.description }}</text>
+              <view class="skill-footer">
+                <text class="skill-price">{{ skill.price }}币/小时</text>
+                <text class="skill-matches">{{ skill.matches }}</text>
+              </view>
+            </view>
           </view>
         </view>
       </view>
@@ -162,11 +177,18 @@
             <text class="skill-type" :class="'type-' + skill.type">{{ skill.type === 'teach' ? '我能教' : '想学习' }}</text>
             <text class="skill-status">{{ skill.status }}</text>
           </view>
-          <text class="skill-title">{{ skill.title }}</text>
-          <text class="skill-description">{{ skill.description }}</text>
-          <view class="skill-footer">
-            <text class="skill-price">{{ skill.price }}币/小时</text>
-            <text class="skill-matches">{{ skill.rating }}分评价</text>
+          <view class="skill-content">
+            <view class="skill-image" v-if="skill.imageUrl">
+              <image :src="skill.imageUrl" mode="aspectFill"></image>
+            </view>
+            <view class="skill-info">
+              <text class="skill-title">{{ skill.title }}</text>
+              <text class="skill-description">{{ skill.description }}</text>
+              <view class="skill-footer">
+                <text class="skill-price">{{ skill.price }}币/小时</text>
+                <text class="skill-matches">{{ skill.rating }}分评价</text>
+              </view>
+            </view>
           </view>
         </view>
       </view>
@@ -175,49 +197,25 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { ref, reactive, onMounted, onUnmounted, computed } from 'vue';
+import { onLoad, onShow } from '@dcloudio/uni-app';
+import { getCurrentValues } from '@/api/leaderboard.js'
+import { getCurrentUserAchievements, getAllAchievements } from '@/api/achievement.js';
+import { getTeachableCourses, getLearningCourses } from '@/api/course.js';
 
 // 用户信息
-const userInfo = reactive({
-  name: '张三',
-  bio: '北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。',
-  avatar: 'http://8.134.185.186:9000/skilio/image/2025-03-17/e451e815-3b4c-466a-8a38-80fc94d1544b.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio_twTcAx%2F20250317%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250317T023103Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=64d10831595b44eeb178c5313699e6a20f7bebf3ddcf9104f208a6a53d14afbc',
-  teachHours: 12,
-  learnHours: 8,
-  skillsCount: 5,
-  rating: 4.8,
-  coins: 120
-});
+const userInfo = reactive({});
+// 用户排行榜信息
+const currentValues = reactive({})
 
 // 成就列表
-const achievements = reactive([
-  { 
-    name: '初入江湖', 
-    progress: '已完成', 
-    icon: 'http://8.134.185.186:9000/skilio/achievement/beginner.png'
-  },
-  { 
-    name: '社交达人', 
-    progress: '已完成', 
-    icon: 'http://8.134.185.186:9000/skilio/achievement/social.png'
-  },
-  { 
-    name: '知识启蒙', 
-    progress: '已完成', 
-    icon: 'http://8.134.185.186:9000/skilio/achievement/knowledge.png'
-  },
-  { 
-    name: '备受好评', 
-    progress: '7/10', 
-    icon: 'http://8.134.185.186:9000/skilio/achievement/rating.png'
-  },
-  { 
-    name: '技能传授者', 
-    progress: '3/5', 
-    icon: 'http://8.134.185.186:9000/skilio/achievement/teacher.png'
-  }
-]);
+const achievements = reactive([]);
+// 成就统计
+const achievementStats = reactive({
+  totalUnlocked: '0/0',
+  achievementLevel: 0,
+  totalRewards: 0
+});
 
 // 标签页设置
 const tabs = [
@@ -228,47 +226,10 @@ const tabs = [
 const currentTab = ref('teach');
 
 // 我能教技能列表
-const teachSkills = reactive([
-  {
-    title: 'Vue.js前端开发入门到精通',
-    description: '3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。',
-    price: 20,
-    matches: '5人想学',
-    status: '已发布'
-  },
-  {
-    title: 'UI设计基础与实战',
-    description: '熟悉Figma、Sketch等设计工具，可教授界面设计原则、交互设计和原型制作，有实际项目经验。',
-    price: 25,
-    matches: '3人想学',
-    status: '已发布'
-  },
-  {
-    title: 'Python数据分析入门',
-    description: '可教授Python基础、Pandas数据处理、Matplotlib数据可视化等内容，适合数据分析初学者。',
-    price: 15,
-    matches: '-',
-    status: '草稿'
-  }
-]);
+const teachSkills = reactive([]);
 
 // 想学习技能列表
-const learnSkills = reactive([
-  {
-    title: '吉他弹唱入门',
-    description: '想学习基础的吉他弹唱技巧，希望能够自弹自唱简单的民谣歌曲，完全零基础。',
-    price: 15,
-    matches: '2人能教',
-    status: '已发布'
-  },
-  {
-    title: '摄影构图与后期',
-    description: '想学习摄影的基本构图技巧和Lightroom后期处理，提升照片质量，有一定基础。',
-    price: 20,
-    matches: '4人能教',
-    status: '已发布'
-  }
-]);
+const learnSkills = reactive([]);
 
 // 历史记录技能列表
 const historySkills = reactive([
@@ -290,9 +251,109 @@ const historySkills = reactive([
   }
 ]);
 
+// 所有可用成就
+const allAchievements = ref([]);
+// 用户已有成就
+const userAchievements = ref([]);
+
+// 显示成就（按已解锁优先排序）
+const displayAchievements = computed(() => {
+  // 创建成就ID到用户成就的映射
+  const userAchievementMap = {};
+  userAchievements.value.forEach(ua => {
+    userAchievementMap[ua.achievementId] = ua;
+  });
+
+  // 合并系统成就与用户成就
+  return allAchievements.value.map(achievement => {
+    const userAchievement = userAchievementMap[achievement.id];
+    
+    // 如果用户有此成就，合并数据
+    if (userAchievement) {
+      return {
+        name: achievement.name || '未命名成就',
+        progress: userAchievement.isCompleted === 1 ? 
+          '已完成' : 
+          `${userAchievement.completionProgress || 0}/${achievement.unlockConditions || 1}`,
+        icon: generateAchievementIconUrl(achievement.iconUrl || achievement.name),
+        isCompleted: userAchievement.isCompleted || 0,
+        current: userAchievement.completionProgress || 0
+      };
+    } 
+    // 用户没有此成就，视为未解锁
+    else {
+      return {
+        name: achievement.name || '未命名成就',
+        progress: `0/${achievement.unlockConditions || 1}`,
+        icon: generateAchievementIconUrl(achievement.iconUrl || achievement.name),
+        isCompleted: 0,
+        current: 0
+      };
+    }
+  })
+  .sort((a, b) => {
+    // 已完成的排在前面
+    if (a.isCompleted !== b.isCompleted) {
+      return b.isCompleted - a.isCompleted;
+    }
+    // 进行中的按进度排序
+    if (a.current !== b.current) {
+      return b.current - a.current;
+    }
+    return 0;
+  })
+  .slice(0, 12); // 最多显示12个成就（3行4列）
+});
+
+// 生成成就图标URL
+function generateAchievementIconUrl(nameOrUrl) {
+  if (!nameOrUrl) return 'http://8.134.185.186:9000/skilio/achievement/default.png';
+  
+  // 如果已经是完整URL
+  if (nameOrUrl.startsWith('http')) {
+    return nameOrUrl;
+  }
+  
+  // 尝试从名称生成图标
+  const iconNameMap = {
+    '初入江湖': 'beginner',
+    '社交达人': 'social',
+    '知识启蒙': 'knowledge',
+    '备受好评': 'rating',
+    '技能传授者': 'teacher',
+    '坚持不懈': 'calendar',
+    '热心评价': 'chat',
+    '技能多面手': 'versatile',
+    '学习先锋': 'learning',
+    '超级导师': 'mentor',
+    '终身学习者': 'lifetime',
+    '推广大使': 'ambassador'
+  };
+  
+  // 先尝试直接匹配
+  if (iconNameMap[nameOrUrl]) {
+    return `http://8.134.185.186:9000/skilio/achievement/${iconNameMap[nameOrUrl]}.png`;
+  }
+  
+  // 如果nameOrUrl可能是图标名
+  if (Object.values(iconNameMap).includes(nameOrUrl)) {
+    return `http://8.134.185.186:9000/skilio/achievement/${nameOrUrl}.png`;
+  }
+  
+  // 默认使用原名转小写无空格作为图标名
+  const iconName = nameOrUrl.replace(/\s+/g, '').toLowerCase();
+  return `http://8.134.185.186:9000/skilio/achievement/${iconName}.png`;
+}
+
 // 方法
 const switchTab = (tabId) => {
   currentTab.value = tabId;
+  // 切换标签页时加载相应数据
+  if (tabId === 'teach' && teachSkills.length === 0) {
+    loadTeachableCourses();
+  } else if (tabId === 'learn' && learnSkills.length === 0) {
+    loadLearningCourses();
+  }
 };
 
 const navigateTo = (url) => {
@@ -323,8 +384,26 @@ const showWithdrawModal = () => {
 };
 
 const navigateToSkillDetail = (skill, type) => {
+  // 将课程对象转换为查询字符串参数
+  const params = {
+    id: skill.id || `${type}-${skill.title}`,
+    type: type,
+    title: skill.title,
+    description: skill.description,
+    price: skill.price,
+    categoryId: skill.categoryId,
+    categoryName: skill.categoryName,
+    imageUrl: skill.imageUrl
+  };
+  
+  // 构建查询字符串
+  const queryString = Object.entries(params)
+    .filter(([_, value]) => value !== undefined)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&');
+  
   uni.navigateTo({
-    url: `/pages/item/item?id=${type}-${skill.title}&type=${type}&title=${encodeURIComponent(skill.title)}`
+    url: `/pages/item/item?${queryString}`
   });
 };
 
@@ -334,10 +413,429 @@ const navigateToLeaderboard = () => {
   });
 };
 
-// 生命周期钩子
-onMounted(() => {
-  // 这里可以加载用户数据
-  // loadUserData();
+// 更新用户信息
+const updateUserInfo = () => {
+  const storedUserInfo = uni.getStorageSync('userInfo');
+  if (storedUserInfo) {
+    Object.assign(userInfo, storedUserInfo);
+  }
+};
+
+// 加载成就数据
+const loadAchievements = async () => {
+  try {
+    // 并行获取所有数据
+    const [allRes, userRes] = await Promise.all([
+      getAllAchievements(),
+      getCurrentUserAchievements()
+    ]);
+    
+    // 处理系统所有成就
+    if (allRes && allRes.code === 1 && allRes.data) {
+      allAchievements.value = allRes.data;
+    } else {
+      console.error('获取系统成就列表失败');
+      // 使用默认数据
+      useDefaultAchievements();
+      return;
+    }
+    
+    // 处理用户成就
+    if (userRes && userRes.code === 1 && userRes.data) {
+      userAchievements.value = userRes.data;
+    } else {
+      console.error('获取用户成就数据失败');
+      // 使用默认数据，但保留系统成就信息
+      useDefaultUserAchievements();
+    }
+    
+    // 计算统计数据
+    calculateAchievementStats();
+  } catch (err) {
+    console.error('加载成就数据失败:', err);
+    // 出错时使用默认数据
+    useDefaultAchievements();
+  }
+};
+
+// 计算成就统计数据
+function calculateAchievementStats() {
+  // 计算完成的成就数量
+  const completed = userAchievements.value.filter(item => item.isCompleted === 1).length;
+  // 总成就数量
+  const total = allAchievements.value.length || userAchievements.value.length || 1;
+  // 计算成就等级 (每完成3个成就升一级)
+  const level = Math.max(1, Math.floor(completed / 3));
+  // 计算总奖励
+  const totalRewards = userAchievements.value
+    .filter(item => item.isCompleted === 1)
+    .reduce((sum, item) => {
+      // 尝试从系统成就中找到对应的奖励
+      const achievement = allAchievements.value.find(a => a.id === item.achievementId);
+      return sum + (achievement ? achievement.skillcoinReward : 0);
+    }, 0);
+  
+  // 更新成就统计
+  achievementStats.totalUnlocked = `${completed}/${total}`;
+  achievementStats.achievementLevel = level;
+  achievementStats.totalRewards = totalRewards;
+}
+
+// 使用默认成就数据
+const useDefaultAchievements = () => {
+  // 设置默认的系统成就
+  allAchievements.value = [
+    {
+      id: 1,
+      name: '初入江湖',
+      description: '完成第一次技能交换',
+      iconUrl: 'beginner',
+      unlockConditions: 1,
+      skillcoinReward: 20,
+      status: 1
+    },
+    {
+      id: 2, 
+      name: '社交达人',
+      description: '关注 10 位用户',
+      iconUrl: 'social',
+      unlockConditions: 10,
+      skillcoinReward: 30,
+      status: 1
+    },
+    {
+      id: 3,
+      name: '知识启蒙',
+      description: '发布第一个技能教学',
+      iconUrl: 'knowledge',
+      unlockConditions: 1,
+      skillcoinReward: 50,
+      status: 1
+    },
+    {
+      id: 4,
+      name: '热心评价',
+      description: '给 5 个技能交换评分',
+      iconUrl: 'chat',
+      unlockConditions: 5,
+      skillcoinReward: 15,
+      status: 1
+    },
+    {
+      id: 5,
+      name: '备受好评',
+      description: '获得 10 个五星评价',
+      iconUrl: 'rating',
+      unlockConditions: 10,
+      skillcoinReward: 50,
+      status: 1
+    },
+    {
+      id: 6,
+      name: '技能传授者',
+      description: '完成 5 次技能教学',
+      iconUrl: 'teacher',
+      unlockConditions: 5,
+      skillcoinReward: 60,
+      status: 1
+    },
+    {
+      id: 7,
+      name: '坚持不懈',
+      description: '连续登录 7 天',
+      iconUrl: 'calendar',
+      unlockConditions: 7,
+      skillcoinReward: 15,
+      status: 1
+    },
+    {
+      id: 8,
+      name: '技能多面手',
+      description: '在 3 个不同领域发布技能',
+      iconUrl: 'versatile',
+      unlockConditions: 3,
+      skillcoinReward: 40,
+      status: 1
+    },
+    {
+      id: 9,
+      name: '学习先锋',
+      description: '学习 10 种不同技能',
+      iconUrl: 'learning',
+      unlockConditions: 10,
+      skillcoinReward: 80,
+      status: 1
+    },
+    {
+      id: 10,
+      name: '超级导师',
+      description: '累计教授超过 50 小时',
+      iconUrl: 'mentor',
+      unlockConditions: 50,
+      skillcoinReward: 100,
+      status: 1
+    },
+    {
+      id: 11,
+      name: '终身学习者',
+      description: '累计学习超过 100 小时',
+      iconUrl: 'lifetime',
+      unlockConditions: 100,
+      skillcoinReward: 150,
+      status: 1
+    },
+    {
+      id: 12,
+      name: '推广大使',
+      description: '成功邀请 5 名好友注册平台',
+      iconUrl: 'ambassador',
+      unlockConditions: 5,
+      skillcoinReward: 200,
+      status: 1
+    }
+  ];
+  
+  // 设置默认的用户成就
+  useDefaultUserAchievements();
+};
+
+// 使用默认用户成就数据
+const useDefaultUserAchievements = () => {
+  userAchievements.value = [
+    {
+      id: 1,
+      userId: 1,
+      achievementId: 1,
+      achievementName: '初入江湖',
+      iconUrl: 'beginner',
+      description: '完成第一次技能交换',
+      isCompleted: 1,
+      completionProgress: 1,
+      unlockConditions: 1
+    },
+    {
+      id: 2,
+      userId: 1,
+      achievementId: 2,
+      achievementName: '社交达人',
+      iconUrl: 'social',
+      description: '关注 10 位用户',
+      isCompleted: 1,
+      completionProgress: 10,
+      unlockConditions: 10
+    },
+    {
+      id: 3,
+      userId: 1,
+      achievementId: 3,
+      achievementName: '知识启蒙',
+      iconUrl: 'knowledge',
+      description: '发布第一个技能教学',
+      isCompleted: 1,
+      completionProgress: 1,
+      unlockConditions: 1
+    },
+    {
+      id: 4,
+      userId: 1,
+      achievementId: 4,
+      achievementName: '热心评价',
+      iconUrl: 'chat',
+      description: '给 5 个技能交换评分',
+      isCompleted: 1,
+      completionProgress: 5,
+      unlockConditions: 5
+    },
+    {
+      id: 5,
+      userId: 1,
+      achievementId: 5,
+      achievementName: '备受好评',
+      iconUrl: 'rating',
+      description: '获得 10 个五星评价',
+      isCompleted: 0,
+      completionProgress: 7,
+      unlockConditions: 10
+    },
+    {
+      id: 6,
+      userId: 1,
+      achievementId: 6,
+      achievementName: '技能传授者',
+      iconUrl: 'teacher',
+      description: '完成 5 次技能教学',
+      isCompleted: 0,
+      completionProgress: 3,
+      unlockConditions: 5
+    }
+  ];
+  
+  // 计算统计数据
+  calculateAchievementStats();
+};
+
+// 加载可教授课程
+const loadTeachableCourses = async () => {
+  try {
+    const res = await getTeachableCourses();
+    if (res && res.code === 1 && res.data) {
+      // 将API返回的数据转换为UI需要的格式
+      teachSkills.length = 0; // 清空数组
+      res.data.forEach(course => {
+        teachSkills.push({
+          id: course.id,
+          title: course.courseName,
+          description: course.description,
+          price: course.skillcoinPrice,
+          matches: course.categoryName ? `分类: ${course.categoryName}` : '未分类',
+          status: '已发布',
+          categoryId: course.categoryId,
+          categoryName: course.categoryName,
+          imageUrl: course.imageUrl
+        });
+      });
+    } else {
+      // 如果API调用失败，使用默认数据
+      useDefaultTeachSkills();
+    }
+  } catch (error) {
+    console.error('获取可教授课程失败:', error);
+    useDefaultTeachSkills();
+  }
+};
+
+// 加载想学习课程
+const loadLearningCourses = async () => {
+  try {
+    const res = await getLearningCourses();
+    if (res && res.code === 1 && res.data) {
+      // 将API返回的数据转换为UI需要的格式
+      learnSkills.length = 0; // 清空数组
+      res.data.forEach(course => {
+        learnSkills.push({
+          id: course.id,
+          title: course.courseName,
+          description: course.description,
+          price: course.skillcoinPrice,
+          matches: course.categoryName ? `分类: ${course.categoryName}` : '未分类',
+          status: '已发布',
+          categoryId: course.categoryId,
+          categoryName: course.categoryName,
+          imageUrl: course.imageUrl
+        });
+      });
+    } else {
+      // 如果API调用失败，使用默认数据
+      useDefaultLearnSkills();
+    }
+  } catch (error) {
+    console.error('获取想学习课程失败:', error);
+    useDefaultLearnSkills();
+  }
+};
+
+// 使用默认教授技能数据
+const useDefaultTeachSkills = () => {
+  teachSkills.length = 0;
+  teachSkills.push(
+    {
+      title: 'Vue.js前端开发入门到精通',
+      description: '3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。',
+      price: 20,
+      matches: '5人想学',
+      status: '已发布'
+    },
+    {
+      title: 'UI设计基础与实战',
+      description: '熟悉Figma、Sketch等设计工具，可教授界面设计原则、交互设计和原型制作，有实际项目经验。',
+      price: 25,
+      matches: '3人想学',
+      status: '已发布'
+    },
+    {
+      title: 'Python数据分析入门',
+      description: '可教授Python基础、Pandas数据处理、Matplotlib数据可视化等内容，适合数据分析初学者。',
+      price: 15,
+      matches: '-',
+      status: '草稿'
+    }
+  );
+};
+
+// 使用默认学习技能数据
+const useDefaultLearnSkills = () => {
+  learnSkills.length = 0;
+  learnSkills.push(
+    {
+      title: '吉他弹唱入门',
+      description: '想学习基础的吉他弹唱技巧，希望能够自弹自唱简单的民谣歌曲，完全零基础。',
+      price: 15,
+      matches: '2人能教',
+      status: '已发布'
+    },
+    {
+      title: '摄影构图与后期',
+      description: '想学习摄影的基本构图技巧和Lightroom后期处理，提升照片质量，有一定基础。',
+      price: 20,
+      matches: '4人能教',
+      status: '已发布'
+    }
+  );
+};
+
+// 测试方法
+const getCurrentValuesTest = async () => {
+  const res = await getCurrentValues();
+  console.log(res);
+  Object.assign(currentValues, res.data);
+  
+  // 测试加载成就数据
+  await loadAchievements();
+  console.log('成就数据已刷新', achievements, achievementStats);
+};
+
+// 初始化页面时加载用户信息
+onLoad(async () => {
+  updateUserInfo();
+  const res = await getCurrentValues()
+  console.log(res)
+  Object.assign(currentValues, res.data)
+  
+  // 加载成就数据
+  await loadAchievements();
+  
+  // 加载默认显示的"我能教"课程数据
+  await loadTeachableCourses();
+  
+  // 监听用户信息更新事件
+  uni.$on('userInfoUpdated', (newUserInfo) => {
+    console.log('Profile页面接收到用户信息更新事件', newUserInfo);
+    // 直接使用新的用户信息更新
+    if (newUserInfo) {
+      Object.assign(userInfo, newUserInfo);
+    } else {
+      // 如果没有传递新的用户信息，则从缓存获取
+      updateUserInfo();
+    }
+  });
+});
+
+// 页面显示时刷新数据
+onShow(() => {
+  updateUserInfo();
+  loadAchievements(); // 每次显示页面时刷新成就数据
+  
+  // 根据当前显示的标签页刷新相应数据
+  if (currentTab.value === 'teach') {
+    loadTeachableCourses();
+  } else if (currentTab.value === 'learn') {
+    loadLearningCourses();
+  }
+});
+
+// 页面卸载时移除事件监听
+onUnmounted(() => {
+  uni.$off('userInfoUpdated');
 });
 </script>
 
@@ -567,17 +1065,17 @@ onMounted(() => {
 }
 
 .achievements-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 20rpx;
+  margin-bottom: 20rpx;
 }
 
 .achievement-item {
-  width: 130rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
 }
 
 .achievement-icon {
@@ -608,6 +1106,10 @@ onMounted(() => {
   color: #333;
   margin-bottom: 5rpx;
   text-align: center;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .achievement-progress {
@@ -683,6 +1185,31 @@ onMounted(() => {
   margin-bottom: 15rpx;
 }
 
+.skill-content {
+  display: flex;
+  gap: 15rpx;
+}
+
+.skill-image {
+  width: 150rpx;
+  height: 120rpx;
+  border-radius: 10rpx;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.skill-image image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.skill-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .skill-type {
   display: inline-block;
   padding: 4rpx 16rpx;
@@ -720,6 +1247,7 @@ onMounted(() => {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  flex: 1;
 }
 
 .skill-footer {

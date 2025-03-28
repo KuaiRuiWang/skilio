@@ -57,7 +57,21 @@
         >{{ tab.label }}</text>
       </view>
       
-      <view class="result-list">
+      <!-- 加载状态 -->
+      <view class="loading-state" v-if="loading">
+        <image src="/static/icons/loading.gif" class="loading-icon"></image>
+        <text>正在搜索...</text>
+      </view>
+      
+      <!-- 空状态 -->
+      <view class="empty-state" v-else-if="searchResults.length === 0">
+        <image src="/static/icons/empty.png" class="empty-icon"></image>
+        <text>未找到相关结果</text>
+        <text class="empty-hint">换个关键词试试吧</text>
+      </view>
+      
+      <!-- 结果列表 -->
+      <view class="result-list" v-else>
         <view class="skill-card" v-for="(skill, index) in searchResults" :key="index" @click="goToSkillDetail(skill)">
           <view class="card-image">
             <image :src="skill.image" :alt="skill.title"></image>
@@ -83,64 +97,136 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import { searchCourses } from '@/api/course.js';
 
 const searchQuery = ref('');
 const currentTab = ref('all');
-const searchHistory = ref(['Vue.js', '吉他', '英语口语', 'Python']);
+const searchHistory = ref([]);
 const hotSearches = ref(['前端开发', 'UI设计', '英语学习', '健身指导', '摄影技巧']);
 
 const tabs = [
   { label: '全部', value: 'all' },
-  { label: '技能', value: 'skills' },
-  { label: '用户', value: 'users' }
+  { label: '我能教', value: 'teach' },
+  { label: '想学习', value: 'learn' }
 ];
 
-const searchResults = ref([
-  {
-    image: 'https://images.unsplash.com/photo-1587620962725-abab7fe55159?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: 'Vue.js前端开发入门到精通',
-    description: '3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。',
-    type: 'teach',
-    typeText: '我能教',
-    userImage: 'https://randomuser.me/api/portraits/men/42.jpg',
-    userName: '张开发',
-    price: 20
-  },
-  // 更多搜索结果...
-]);
+const searchResults = ref([]);
+const loading = ref(false);
 
 // 处理搜索
-const handleSearch = () => {
+const handleSearch = async () => {
   if (!searchQuery.value.trim()) return;
+  console.log('Performing search for:', searchQuery.value);
+  
   // 添加到搜索历史
   if (!searchHistory.value.includes(searchQuery.value)) {
     searchHistory.value.unshift(searchQuery.value);
     if (searchHistory.value.length > 10) {
       searchHistory.value.pop();
     }
+    // 保存搜索历史到本地存储
+    uni.setStorageSync('searchHistory', JSON.stringify(searchHistory.value));
   }
-  // TODO: 调用搜索API
+  
+  // 设置加载状态
+  loading.value = true;
+  
+  try {
+    // 根据当前标签确定搜索类型
+    let type = null;
+    if (currentTab.value === 'teach') {
+      type = 1; // 能教
+    } else if (currentTab.value === 'learn') {
+      type = 0; // 想学习
+    }
+    
+    // 调用搜索API
+    const res = await searchCourses(searchQuery.value, type);
+    
+    if (res && res.code === 1 && res.data) {
+      // 处理返回数据
+      searchResults.value = res.data.map(course => ({
+        id: course.id,
+        image: course.imageUrl || 'https://images.unsplash.com/photo-1587620962725-abab7fe55159',
+        title: course.courseName,
+        description: course.description,
+        type: course.type === 1 ? 'teach' : 'learn',
+        typeText: course.type === 1 ? '我能教' : '想学习',
+        userImage: course.avatarUrl,
+        userName: course.userName,
+        price: course.skillcoinPrice
+      }));
+    } else {
+      console.error('搜索失败', res);
+      searchResults.value = [];
+      uni.showToast({
+        title: '搜索失败，请重试',
+        icon: 'none'
+      });
+    }
+  } catch (error) {
+    console.error('搜索请求失败', error);
+    searchResults.value = [];
+    uni.showToast({
+      title: '搜索失败，请重试',
+      icon: 'none'
+    });
+  } finally {
+    loading.value = false;
+  }
 };
 
 // 获取URL参数中的查询内容
 const getUrlQuery = () => {
-  const pages = getCurrentPages();
-  const currentPage = pages[pages.length - 1];
-  const query = currentPage.options.query;
-  if (query) {
-    searchQuery.value = decodeURIComponent(query);
-    handleSearch();
+  try {
+    const pages = getCurrentPages();
+    const currentPage = pages[pages.length - 1];
+    console.log('Current page options:', currentPage.options);
+    const query = currentPage.options.query;
+    if (query) {
+      console.log('Received search query:', query);
+      searchQuery.value = decodeURIComponent(query);
+      handleSearch();
+    }
+  } catch (error) {
+    console.error('Error getting URL query:', error);
+  }
+};
+
+// 初始化搜索历史
+const initSearchHistory = () => {
+  try {
+    const storedHistory = uni.getStorageSync('searchHistory');
+    if (storedHistory) {
+      searchHistory.value = JSON.parse(storedHistory);
+    }
+  } catch (error) {
+    console.error('Error loading search history:', error);
+    searchHistory.value = [];
   }
 };
 
 // 页面加载时执行
-onLoad(() => {
-  getUrlQuery();
+onLoad((options) => {
+  console.log('Search page loaded with options:', options);
+  
+  // 初始化搜索历史
+  initSearchHistory();
+  
+  if (options && options.query) {
+    searchQuery.value = decodeURIComponent(options.query);
+    console.log('Setting search query from options:', searchQuery.value);
+    handleSearch();
+  } else {
+    // Still try the getCurrentPages approach as fallback
+    getUrlQuery();
+  }
 });
 
 // 清空搜索历史
 const clearHistory = () => {
   searchHistory.value = [];
+  uni.removeStorageSync('searchHistory');
 };
 
 // 点击历史记录
@@ -158,7 +244,10 @@ const searchHotItem = (item) => {
 // 切换标签
 const switchTab = (tab) => {
   currentTab.value = tab;
-  // TODO: 根据标签重新搜索
+  // 如果有搜索词，切换标签时重新搜索
+  if (searchQuery.value.trim()) {
+    handleSearch();
+  }
 };
 
 // 返回上一页
@@ -375,5 +464,44 @@ const goToSkillDetail = (skill) => {
   color: #ff6b4a;
   font-weight: 500;
   font-size: 14px;
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+  background: #fff;
+  margin-top: 15px;
+}
+
+.loading-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 20px;
+  background: #fff;
+  margin-top: 15px;
+}
+
+.empty-icon {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 15px;
+  opacity: 0.6;
+}
+
+.empty-hint {
+  font-size: 13px;
+  color: #999;
+  margin-top: 5px;
 }
 </style>

@@ -16,6 +16,14 @@
 			}
 		},
 		{
+			"path" : "pages/register/register",
+			"style" : 
+			{
+				"navigationBarTitleText" : "注册",
+				"navigationStyle": "custom"
+			}
+		},
+		{
 			"path" : "pages/home/home",
 			"style" : 
 			{
@@ -23,17 +31,11 @@
 			}
 		},
 		{
-			"path" : "pages/my/my",
-			"style" : 
-			{
-				"navigationBarTitleText" : "我的信息",
-				"enablePullDownRefresh": true
-			}
-		},
-		{
 			"path": "pages/message/message",
 			"style": {
-				"navigationBarTitleText": "消息"
+				"navigationBarTitleText": "消息",
+				"enablePullDownRefresh": true,
+				"backgroundTextStyle": "dark"
 			}
 		},
 		{

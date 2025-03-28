@@ -1,6 +1,6 @@
 "use strict";
 const common_vendor = require("../common/vendor.js");
-const baseURL = getApp().globalData.baseUrl;
+const config_index = require("../config/index.js");
 const request = (options) => {
   const token = common_vendor.index.getStorageSync("token");
   const header = {
@@ -12,7 +12,7 @@ const request = (options) => {
   };
   return new Promise((resolve, reject) => {
     common_vendor.index.request({
-      url: baseURL + options.url,
+      url: config_index.config.baseUrl + options.url,
       // 拼接完整请求地址
       method: options.method || "GET",
       // 默认 GET 请求

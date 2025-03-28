@@ -2,108 +2,42 @@
   <view class="container">
     <!-- 页面标题 -->
     <view class="page-title">
-      <text class="title">预约交易</text>
-      <text class="subtitle">选择时间并完成支付，开始你的技能学习之旅</text>
+      <text class="title">{{ pageTitle }}</text>
+      <text class="subtitle">{{ pageSubtitle }}</text>
     </view>
     
     <!-- 预约卡片 -->
     <view class="booking-card">
       <!-- 步骤指示器 -->
-      <view class="steps-indicator">
+      <view class="steps-indicator" v-if="skillInfo.type === 'teach'">
         <view :class="['step', currentStep >= 1 ? 'active' : '', currentStep > 1 ? 'completed' : '']">
           <view class="step-number">1</view>
-          <view class="step-name">选择时间</view>
+          <view class="step-name">确认信息</view>
         </view>
         <view :class="['step', currentStep >= 2 ? 'active' : '', currentStep > 2 ? 'completed' : '']">
           <view class="step-number">2</view>
-          <view class="step-name">确认信息</view>
-        </view>
-        <view :class="['step', currentStep >= 3 ? 'active' : '', currentStep > 3 ? 'completed' : '']">
-          <view class="step-number">3</view>
           <view class="step-name">支付订单</view>
         </view>
-        <view :class="['step', currentStep >= 4 ? 'active' : '']">
-          <view class="step-number">4</view>
+        <view :class="['step', currentStep >= 3 ? 'active' : '']">
+          <view class="step-number">3</view>
           <view class="step-name">完成预约</view>
         </view>
       </view>
       
-      <!-- 步骤1：选择时间 -->
-      <view v-if="currentStep === 1">
-        <view class="form-section">
-          <view class="section-title">
-            <text class="uni-icon">📅</text>
-            <text>选择日期</text>
-          </view>
-          <view class="date-selector">
-            <view 
-              v-for="(date, index) in availableDates" 
-              :key="index"
-              :class="['date-item', selectedDate === index ? 'selected' : '']"
-              @click="selectDate(index)"
-            >
-              <view class="date-day">{{date.day}}</view>
-              <view class="date-weekday">{{date.weekday}}</view>
-            </view>
-          </view>
+      <!-- 学习类型的步骤指示器 -->
+      <view class="steps-indicator" v-else>
+        <view :class="['step', currentStep >= 1 ? 'active' : '', currentStep > 1 ? 'completed' : '']">
+          <view class="step-number">1</view>
+          <view class="step-name">确认信息</view>
         </view>
-        
-        <view class="form-section">
-          <view class="section-title">
-            <text class="uni-icon">🕒</text>
-            <text>选择时间段</text>
-          </view>
-          <view class="time-selector">
-            <view 
-              v-for="(time, index) in availableTimes" 
-              :key="index"
-              :class="['time-item', time.disabled ? 'disabled' : '', selectedTime === index && !time.disabled ? 'selected' : '']"
-              @click="!time.disabled && selectTime(index)"
-            >
-              {{time.slot}}
-            </view>
-          </view>
-        </view>
-        
-        <view class="form-section">
-          <view class="section-title">
-            <text class="uni-icon">👨‍🏫</text>
-            <text>老师信息</text>
-          </view>
-          <view class="teacher-card">
-            <view class="teacher-avatar">
-              <image :src="skillInfo.userImage" mode="aspectFill"></image>
-            </view>
-            <view class="teacher-info">
-              <view class="teacher-name">{{skillInfo.userName}}</view>
-              <view class="teacher-bio">{{getTeacherBio()}}</view>
-              <view class="teacher-stats">
-                <text class="teacher-stat">⭐ {{(4.5 + Math.random() * 0.5).toFixed(1)}}分</text>
-                <text class="teacher-stat">👨‍🎓 {{Math.floor(Math.random() * 20 + 5)}}名学员</text>
-                <text class="teacher-stat">⏱️ {{Math.floor(Math.random() * 50 + 10)}}小时教学</text>
-              </view>
-            </view>
-          </view>
-        </view>
-        
-        <view class="form-section">
-          <view class="section-title">
-            <text class="uni-icon">💬</text>
-            <text>留言给老师（选填）</text>
-          </view>
-          <view class="form-group">
-            <textarea class="form-input" placeholder="有什么想提前告知老师的，可以在这里留言..." v-model="message"></textarea>
-          </view>
-        </view>
-        
-        <view class="form-actions">
-          <button class="btn btn-outline" @click="goBack">返回</button>
-          <button class="btn btn-primary" @click="nextStep">下一步</button>
+        <view :class="['step', currentStep >= 2 ? 'active' : '']">
+          <view class="step-number">2</view>
+          <view class="step-name">完成收益</view>
         </view>
       </view>
       
-      <!-- 步骤2：确认信息 -->
-      <view v-if="currentStep === 2">
+      <!-- 步骤1：确认信息 -->
+      <view v-if="currentStep === 1">
         <view class="form-section">
           <view class="section-title">
             <text class="uni-icon">ℹ️</text>
@@ -115,11 +49,23 @@
               <text class="summary-value">{{skillInfo.title}}</text>
             </view>
             <view class="summary-item">
-              <text class="summary-label">授课老师</text>
-              <text class="summary-value">{{skillInfo.userName}}</text>
+              <text class="summary-label">课程类型</text>
+              <text class="summary-value">{{skillInfo.type === 'teach' ? '教学课程' : '学习需求'}}</text>
+            </view>
+            <view class="summary-item" v-if="skillInfo.categoryName && skillInfo.categoryName !== 'undefined'">
+              <text class="summary-label">课程分类</text>
+              <text class="summary-value">{{skillInfo.categoryName}}</text>
             </view>
             <view class="summary-item">
-              <text class="summary-label">授课时间</text>
+              <text class="summary-label">{{ skillInfo.type === 'teach' ? '授课老师' : '学习者' }}</text>
+              <text class="summary-value">{{skillInfo.userName}}</text>
+            </view>
+            <view class="summary-item user-id-item" v-if="skillInfo.userId">
+              <text class="summary-label">用户ID</text>
+              <text class="summary-value id-value">{{skillInfo.userId}}</text>
+            </view>
+            <view class="summary-item">
+              <text class="summary-label">上课时间</text>
               <text class="summary-value">{{getSelectedDateTime()}}</text>
             </view>
             <view class="summary-item">
@@ -133,32 +79,69 @@
           </view>
         </view>
         
+        <!-- 老师信息 -->
         <view class="form-section">
           <view class="section-title">
-            <text class="uni-icon">💰</text>
-            <text>费用信息</text>
+            <text class="uni-icon">👨‍🏫</text>
+            <text>{{ skillInfo.type === 'teach' ? '老师' : '学习者' }}信息</text>
           </view>
-          <view class="payment-summary">
-            <view class="payment-item">
-              <text class="label">课程费用</text>
-              <text class="value">{{skillInfo.price}}币 × 1小时</text>
+          <view class="teacher-card">
+            <view class="teacher-avatar">
+              <image :src="skillInfo.userImage || '/static/profile/user.png'" mode="aspectFill"></image>
             </view>
-            <view class="payment-item">
-              <text class="label">平台服务费</text>
-              <text class="value">{{serviceFee}}币</text>
-            </view>
-            <view class="payment-item">
-              <text class="label">优惠券</text>
-              <text class="value">-{{discount}}币</text>
-            </view>
-            <view class="payment-total">
-              <text class="label">总计</text>
-              <text class="amount">{{totalAmount}}币</text>
+            <view class="teacher-info">
+              <view class="teacher-name">{{ skillInfo.userName }}</view>
+              <view class="teacher-bio">{{ getTeacherBio() }}</view>
+              <view class="teacher-stats">
+                <text class="teacher-stat" v-if="skillInfo.teachCount !== undefined">教授课程: {{ skillInfo.teachCount }}</text>
+                <text class="teacher-stat" v-if="skillInfo.learnCount !== undefined">学习课程: {{ skillInfo.learnCount }}</text>
+              </view>
+              <view class="teacher-id" v-if="skillInfo.userId">
+                <text>用户ID: {{ skillInfo.userId }}</text>
+              </view>
             </view>
           </view>
         </view>
         
+        <!-- 留言 -->
         <view class="form-section">
+          <view class="section-title">
+            <text class="uni-icon">💬</text>
+            <text>{{ skillInfo.type === 'teach' ? '留言给老师' : '留言给学员' }}（选填）</text>
+          </view>
+          <view class="form-group message-group">
+            <textarea class="form-input message-input" 
+                      :placeholder="skillInfo.type === 'teach' ? '有什么想提前告知老师的，可以在这里留言...' : '有什么想提前告知学员的，可以在这里留言...'" 
+                      v-model="message"
+                      maxlength="200"></textarea>
+            <view class="character-count">{{ message.length }}/200</view>
+          </view>
+        </view>
+        
+        <!-- 费用信息 -->
+        <view class="form-section">
+          <view class="section-title">
+            <text class="uni-icon">💰</text>
+            <text>{{ skillInfo.type === 'teach' ? '费用信息' : '收益信息' }}</text>
+          </view>
+          <view class="payment-summary" :class="{ 'earning-summary': skillInfo.type === 'learn' }">
+            <view class="payment-item">
+              <text class="label">{{ skillInfo.type === 'teach' ? '课程费用' : '课程收益' }}</text>
+              <text class="value">{{ skillInfo.price }}币 × 1小时</text>
+            </view>
+            <view class="payment-item" v-if="discount > 0 && skillInfo.type === 'teach'">
+              <text class="label">优惠券</text>
+              <text class="value">-{{ discount }}币</text>
+            </view>
+            <view class="payment-total">
+              <text class="label">{{ skillInfo.type === 'teach' ? '总计' : '总收益' }}</text>
+              <text class="amount" :class="{ 'earning-amount': skillInfo.type === 'learn' }">{{ totalAmount }}币</text>
+            </view>
+          </view>
+        </view>
+        
+        <!-- 使用优惠券 (仅限教学类型) -->
+        <view class="form-section" v-if="skillInfo.type === 'teach'">
           <view class="section-title">
             <text class="uni-icon">🎟️</text>
             <text>使用优惠券</text>
@@ -170,13 +153,15 @@
         </view>
         
         <view class="form-actions">
-          <button class="btn btn-outline" @click="prevStep">上一步</button>
-          <button class="btn btn-primary" @click="nextStep">下一步</button>
+          <button class="btn btn-outline" @click="goBack">返回</button>
+          <button class="btn btn-primary" @click="nextStep">
+            {{ skillInfo.type === 'teach' ? '下一步' : '确认收益' }}
+          </button>
         </view>
       </view>
       
-      <!-- 步骤3：支付订单 -->
-      <view v-if="currentStep === 3">
+      <!-- 步骤2：支付订单 (仅对教学类型) -->
+      <view v-if="currentStep === 2 && skillInfo.type === 'teach'">
         <view class="form-section">
           <view class="section-title">
             <text class="uni-icon">💳</text>
@@ -234,6 +219,14 @@
             <text>订单摘要</text>
           </view>
           <view class="payment-summary">
+            <view class="payment-item">
+              <text class="label">课程费用</text>
+              <text class="value">{{skillInfo.price}}币 × 1小时</text>
+            </view>
+            <view class="payment-item" v-if="discount > 0">
+              <text class="label">优惠券</text>
+              <text class="value">-{{discount}}币</text>
+            </view>
             <view class="payment-total">
               <text class="label">应付金额</text>
               <text class="amount">{{totalAmount}}币</text>
@@ -247,15 +240,35 @@
         </view>
       </view>
       
-      <!-- 步骤4：完成预约 -->
-      <view v-if="currentStep === 4">
+      <!-- 步骤2：完成收益 (仅对学习类型) -->
+      <view v-if="currentStep === 2 && skillInfo.type === 'learn'">
+        <view class="confirmation-card">
+          <view class="confirmation-icon">✅</view>
+          <view class="confirmation-title">收益确认成功！</view>
+          <view class="confirmation-message">
+            <text>你已确认接受 {{skillInfo.title}} 课程预约</text>
+            <text>将获得 {{skillInfo.price}} 技能币收益</text>
+            <text v-if="skillInfo.userId">用户ID: {{skillInfo.userId}}</text>
+            <text>您可以在消息中心与学员沟通具体上课时间</text>
+          </view>
+          <view class="form-actions center">
+            <button class="btn btn-outline" @click="goToMessages">去消息中心</button>
+            <button class="btn btn-primary" @click="goToHome">返回首页</button>
+          </view>
+        </view>
+      </view>
+      
+      <!-- 步骤3：完成预约 (仅对教学类型) -->
+      <view v-if="currentStep === 3 && skillInfo.type === 'teach'">
         <view class="confirmation-card">
           <view class="confirmation-icon">✅</view>
           <view class="confirmation-title">预约成功！</view>
           <view class="confirmation-message">
             <text>你已成功预约 {{skillInfo.title}} 课程</text>
-            <text>上课时间：{{getSelectedDateTime()}}</text>
-            <text>老师将在课前与你取得联系</text>
+            <text v-if="skillInfo.type === 'teach'">已向老师 {{skillInfo.userName}} 发送预约请求</text>
+            <text v-else>已向学习者 {{skillInfo.userName}} 发送预约请求</text>
+            <text v-if="skillInfo.userId">用户ID: {{skillInfo.userId}}</text>
+            <text>您可以在消息中心与对方沟通具体上课时间</text>
           </view>
           <view class="form-actions center">
             <button class="btn btn-outline" @click="goToMessages">去消息中心</button>
@@ -271,7 +284,18 @@
 import { ref, computed } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 
-// 当前步骤
+// 页面标题
+const pageTitle = computed(() => {
+  return skillInfo.value.type === 'teach' ? '预约交易' : '收益确认';
+});
+
+const pageSubtitle = computed(() => {
+  return skillInfo.value.type === 'teach' 
+    ? '确认信息并完成支付，开始你的技能学习之旅' 
+    : '确认信息并接受预约，开始获得技能币收益';
+});
+
+// 当前步骤 - 教学类型从确认信息开始，学习类型直接从确认收益开始
 const currentStep = ref(1);
 
 // 技能信息
@@ -281,14 +305,35 @@ const skillInfo = ref({
   userImage: '',
   userName: '',
   price: 0,
-  selectedTimeSlot: -1
+  type: '',
+  categoryName: '',
+  userId: null,
+  teachCount: 0,
+  learnCount: 0,
+  courseType: null
 });
 
-// 日期和时间选择
-const selectedDate = ref(2); // 默认选中第三个日期
-const selectedTime = ref(4); // 默认选中第五个时间段
+// 支付相关
+const serviceFee = ref(0); // 设置为0表示没有服务费
+const discount = ref(0);
+const couponCode = ref('');
+const message = ref('');
+const paymentMethod = ref('coins');
 
-// 可用日期
+// 计算总金额
+const totalAmount = computed(() => {
+  // 学习类型直接返回课程价格作为收益
+  if (skillInfo.value.type === 'learn') {
+    return skillInfo.value.price;
+  }
+  
+  // 教学类型减去折扣
+  return skillInfo.value.price + serviceFee.value - discount.value;
+});
+
+// 日期和时间选择变量 - 保留但不在界面显示，用于getSelectedDateTime函数
+const selectedDate = ref(2);
+const selectedTime = ref(4);
 const availableDates = ref([
   { day: '23', weekday: '周一' },
   { day: '24', weekday: '周二' },
@@ -298,8 +343,6 @@ const availableDates = ref([
   { day: '28', weekday: '周六' },
   { day: '29', weekday: '周日' }
 ]);
-
-// 可用时间
 const availableTimes = ref([
   { slot: '09:00-10:00', disabled: true },
   { slot: '10:00-11:00', disabled: true },
@@ -311,18 +354,6 @@ const availableTimes = ref([
   { slot: '20:00-21:00', disabled: false }
 ]);
 
-// 支付相关
-const serviceFee = ref(2);
-const discount = ref(0);
-const couponCode = ref('');
-const message = ref('');
-const paymentMethod = ref('coins');
-
-// 计算总金额
-const totalAmount = computed(() => {
-  return skillInfo.value.price + serviceFee.value - discount.value;
-});
-
 // 页面加载
 onLoad((options) => {
   if (options) {
@@ -332,41 +363,18 @@ onLoad((options) => {
       userImage: decodeURIComponent(options.userImage || ''),
       userName: decodeURIComponent(options.userName || '未知用户'),
       price: parseInt(options.price || 20),
-      selectedTimeSlot: parseInt(options.selectedTimeSlot || -1)
+      type: options.type || 'teach',
+      categoryName: decodeURIComponent(options.categoryName || ''),
+      userId: options.userId ? parseInt(options.userId) : null,
+      teachCount: options.teachCount ? parseInt(options.teachCount) : 0,
+      learnCount: options.learnCount ? parseInt(options.learnCount) : 0,
+      courseType: options.courseType ? parseInt(options.courseType) : (options.type === 'teach' ? 1 : 0)
     };
     
-    // 如果从技能详情页带了时间槽信息
-    if (skillInfo.value.selectedTimeSlot >= 0 && skillInfo.value.selectedTimeSlot < availableTimes.value.length) {
-      selectedTime.value = skillInfo.value.selectedTimeSlot;
-      
-      // 根据时间槽，尝试推断日期（假设周一到周日的顺序）
-      const timeSlotText = availableTimes.value[selectedTime.value].slot;
-      if (timeSlotText.includes('上午') || timeSlotText.includes('11:00')) {
-        // 如果是上午时段，默认选择周末
-        selectedDate.value = 5; // 周六
-      } else if (timeSlotText.includes('14:00') || timeSlotText.includes('16:00')) {
-        // 如果是下午时段，也默认周末
-        selectedDate.value = 6; // 周日
-      } else if (timeSlotText.includes('19:00') || timeSlotText.includes('20:00')) {
-        // 如果是晚上时段，默认工作日
-        selectedDate.value = 2; // 周三
-      }
-    }
-    
-    // 根据课程价格计算服务费（10%）
-    serviceFee.value = Math.ceil(skillInfo.value.price * 0.1);
+    // 移除服务费计算
+    // serviceFee.value = Math.ceil(skillInfo.value.price * 0.1);
   }
 });
-
-// 选择日期
-function selectDate(index) {
-  selectedDate.value = index;
-}
-
-// 选择时间
-function selectTime(index) {
-  selectedTime.value = index;
-}
 
 // 选择支付方式
 function selectPayment(method) {
@@ -392,36 +400,39 @@ function applyCoupon() {
 
 // 获取老师简介
 function getTeacherBio() {
-  const years = Math.floor(Math.random() * 5 + 2);
-  const field = skillInfo.value.title.includes('前端') ? '前端开发' : 
-                skillInfo.value.title.includes('设计') ? 'UI/UX设计' : 
-                '该领域';
-  return `${years}年${field}经验，专业教学，注重实践`;
+  let role = '';
+  
+  if (skillInfo.value.type === 'teach') {
+    role = '教师';
+  } else {
+    role = '学习者';
+  }
+  
+  if (skillInfo.value.categoryName && skillInfo.value.categoryName !== 'undefined') {
+    return `${skillInfo.value.categoryName}${role}`;
+  } else if (skillInfo.value.title) {
+    return `${skillInfo.value.title.substring(0, 4)}${role}`;
+  }
+  
+  return `专业${role}`;
 }
 
 // 获取选中的日期和时间
 function getSelectedDateTime() {
-  if (selectedDate.value < 0 || selectedTime.value < 0) return '未选择';
-  
-  const date = availableDates.value[selectedDate.value];
-  const time = availableTimes.value[selectedTime.value];
-  
-  return `2023年10月${date.day}日（${date.weekday}）${time.slot}`;
+  // 由于跳过了时间选择，返回一个默认文案
+  return "预约后协商确定具体时间";
 }
 
 // 下一步
 function nextStep() {
-  if (currentStep.value === 1) {
-    if (selectedTime.value === -1) {
-      uni.showToast({
-        title: '请选择预约时间',
-        icon: 'none'
-      });
-      return;
-    }
+  // 如果是学习类型，直接到最后一步
+  if (skillInfo.value.type === 'learn') {
+    currentStep.value = 2; // 学习类型只有两步
+    return;
   }
   
-  if (currentStep.value < 4) {
+  // 教学类型的正常流程
+  if (currentStep.value < 3) {
     currentStep.value++;
   }
 }
@@ -447,14 +458,14 @@ function confirmPayment() {
   // 模拟支付过程
   setTimeout(() => {
     uni.hideLoading();
-    nextStep();
+    currentStep.value = 3;
   }, 1500);
 }
 
 // 跳转到消息中心
 function goToMessages() {
   uni.switchTab({
-    url: '/pages/messages/messages'
+    url: '/pages/message/message'
   });
 }
 
@@ -700,6 +711,7 @@ function goToHome() {
 // 表单输入
 .form-group {
   margin-bottom: 15px;
+  position: relative;
   
   &:last-child {
     margin-bottom: 0;
@@ -712,6 +724,26 @@ function goToHome() {
   padding: 12px;
   border-radius: 8px;
   font-size: 14px;
+  box-sizing: border-box;
+}
+
+textarea.form-input {
+  min-height: 100px;
+  height: 100px;
+  line-height: 1.5;
+  padding-bottom: 30px;
+}
+
+.character-count {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  font-size: 12px;
+  color: #999;
+  background-color: transparent;
+  padding: 2px 4px;
+  border-radius: 4px;
+  z-index: 1;
 }
 
 // 支付部分
@@ -879,5 +911,62 @@ function goToHome() {
       border: 1px solid #4a6bff;
     }
   }
+}
+
+.teacher-id {
+  margin-top: 8px;
+  padding: 5px 0;
+  font-size: 13px;
+  color: #666;
+  border-top: 1px dashed #eee;
+}
+
+.confirmation-message text {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.confirmation-message text:nth-child(3) {
+  margin-top: 5px;
+  color: #666;
+  font-size: 14px;
+}
+
+.user-id-item {
+  margin: 5px 0;
+  padding: 8px 0;
+  border-top: 1px dashed #eee;
+  border-bottom: 1px dashed #eee;
+}
+
+.id-value {
+  word-break: break-all;
+  font-family: monospace;
+}
+
+.earning-summary {
+  background-color: #f0f9eb;
+  border: 1px solid #e1f3d8;
+}
+
+.earning-amount {
+  color: #52c41a !important;
+}
+
+.message-group {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.message-input {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  background-color: #f8f9fa;
+  font-size: 14px;
+  line-height: 1.5;
 }
 </style>

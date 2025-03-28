@@ -23,11 +23,6 @@
           >学习排行</view>
           <view 
             class="leaderboard-tab" 
-            :class="{ active: activeTab === 'rating' }"
-            @tap="switchTab('rating')"
-          >评分排行</view>
-          <view 
-            class="leaderboard-tab" 
             :class="{ active: activeTab === 'skills' }"
             @tap="switchTab('skills')"
           >技能数排行</view>
@@ -136,15 +131,41 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { 
+  getTeachLeaderboard, 
+  getLearnLeaderboard, 
+  getSkillLeaderboard, 
+  getGlobalLeaderboard,
+  getCurrentUserRanking,
+  getCurrentValues
+} from '@/api/leaderboard.js';
 
 // 当前激活的排行榜标签
 const activeTab = ref('teaching');
-const balance = ref(120);
+const balance = ref(0);
+const loading = ref(false);
+
+// 排行榜数据
+const teachingLeaderboard = ref([]);
+const learningLeaderboard = ref([]);
+const skillsLeaderboard = ref([]);
+const coinsLeaderboard = ref([]);
+const currentUserId = ref(null);
 
 // 切换标签方法
 const switchTab = (tab) => {
   activeTab.value = tab;
+  // 如果数据为空，加载数据
+  if (tab === 'teaching' && teachingLeaderboard.value.length === 0) {
+    loadTeachingLeaderboard();
+  } else if (tab === 'learning' && learningLeaderboard.value.length === 0) {
+    loadLearningLeaderboard();
+  } else if (tab === 'skills' && skillsLeaderboard.value.length === 0) {
+    loadSkillsLeaderboard();
+  } else if (tab === 'coins' && coinsLeaderboard.value.length === 0) {
+    loadCoinsLeaderboard();
+  }
 };
 
 // 获取排名样式类
@@ -155,207 +176,134 @@ const getRankClass = (rank) => {
   return 'rank-other';
 };
 
-// 排行榜数据 - 教学排行
-const teachingLeaderboard = ref([
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
-    name: '林小美',
-    level: 'Lv.8',
-    score: 238,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/22.jpg',
-    name: '张大山',
-    level: 'Lv.7',
-    score: 186,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/29.jpg',
-    name: '王小琳',
-    level: 'Lv.6',
-    score: 153,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/76.jpg',
-    name: '刘天成',
-    level: 'Lv.6',
-    score: 142,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/12.jpg',
-    name: '赵小颖',
-    level: 'Lv.5',
-    score: 128,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    name: '我',
-    level: 'Lv.3',
-    score: 37,
-    isMe: true
+// 加载教学排行榜数据
+const loadTeachingLeaderboard = async () => {
+  loading.value = true;
+  try {
+    const res = await getTeachLeaderboard(20);
+    if (res && res.code === 1 && res.data) {
+      // 转换为界面所需格式
+      teachingLeaderboard.value = res.data.map(item => ({
+        avatar: item.avatar || 'https://randomuser.me/api/portraits/men/32.jpg',
+        name: item.name,
+        level: `教授课程: ${item.teachCount}`,
+        score: item.teachCount,
+        isMe: item.userId === currentUserId.value,
+        rank: item.rank
+      }));
+    }
+  } catch (error) {
+    uni.showToast({
+      title: '加载教学排行榜失败',
+      icon: 'none'
+    });
+  } finally {
+    loading.value = false;
   }
-]);
+};
 
-// 排行榜数据 - 学习排行
-const learningLeaderboard = ref([
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/28.jpg',
-    name: '陈学者',
-    level: 'Lv.9',
-    score: 312,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/28.jpg',
-    name: '黄学习',
-    level: 'Lv.8',
-    score: 278,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/48.jpg',
-    name: '王勤奋',
-    level: 'Lv.7',
-    score: 245,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/48.jpg',
-    name: '李进步',
-    level: 'Lv.7',
-    score: 221,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    name: '我',
-    level: 'Lv.4',
-    score: 76,
-    isMe: true
+// 加载学习排行榜数据
+const loadLearningLeaderboard = async () => {
+  loading.value = true;
+  try {
+    const res = await getLearnLeaderboard(20);
+    if (res && res.code === 1 && res.data) {
+      // 转换为界面所需格式
+      learningLeaderboard.value = res.data.map(item => ({
+        avatar: item.avatar || 'https://randomuser.me/api/portraits/men/32.jpg',
+        name: item.name,
+        level: `学习课程: ${item.learnCount}`,
+        score: item.learnCount,
+        isMe: item.userId === currentUserId.value,
+        rank: item.rank
+      }));
+    }
+  } catch (error) {
+    uni.showToast({
+      title: '加载学习排行榜失败',
+      icon: 'none'
+    });
+  } finally {
+    loading.value = false;
   }
-]);
+};
 
-// 排行榜数据 - 评分排行
-const ratingLeaderboard = ref([
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/33.jpg',
-    name: '周优质',
-    level: '4.98',
-    score: 4.98,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/33.jpg',
-    name: '张优秀',
-    level: '4.96',
-    score: 4.96,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/53.jpg',
-    name: '李卓越',
-    level: '4.95',
-    score: 4.95,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/53.jpg',
-    name: '王专业',
-    level: '4.93',
-    score: 4.93,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    name: '我',
-    level: '4.8',
-    score: 4.8,
-    isMe: true
+// 加载技能数排行榜数据
+const loadSkillsLeaderboard = async () => {
+  loading.value = true;
+  try {
+    const res = await getSkillLeaderboard(20);
+    if (res && res.code === 1 && res.data) {
+      // 转换为界面所需格式
+      skillsLeaderboard.value = res.data.map(item => ({
+        avatar: item.avatar || 'https://randomuser.me/api/portraits/men/32.jpg',
+        name: item.name,
+        level: `认证技能: ${item.skillCount}`,
+        score: item.skillCount,
+        isMe: item.userId === currentUserId.value,
+        rank: item.rank
+      }));
+    }
+  } catch (error) {
+    uni.showToast({
+      title: '加载技能数排行榜失败',
+      icon: 'none'
+    });
+  } finally {
+    loading.value = false;
   }
-]);
+};
 
-// 排行榜数据 - 技能数排行
-const skillsLeaderboard = ref([
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/45.jpg',
-    name: '吴多才',
-    level: '技能大师',
-    score: 32,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/45.jpg',
-    name: '郑全能',
-    level: '技能专家',
-    score: 28,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/55.jpg',
-    name: '陈博学',
-    level: '技能专家',
-    score: 25,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/55.jpg',
-    name: '黄多艺',
-    level: '技能专家',
-    score: 22,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    name: '我',
-    level: '技能爱好者',
-    score: 5,
-    isMe: true
+// 加载技能币排行榜数据
+const loadCoinsLeaderboard = async () => {
+  loading.value = true;
+  try {
+    const res = await getGlobalLeaderboard(20);
+    if (res && res.code === 1 && res.data) {
+      // 转换为界面所需格式
+      coinsLeaderboard.value = res.data.map(item => ({
+        avatar: item.avatar || 'https://randomuser.me/api/portraits/men/32.jpg',
+        name: item.name,
+        level: `技能币: ${item.skillcoinBalance}`,
+        score: item.skillcoinBalance,
+        isMe: item.userId === currentUserId.value,
+        rank: item.rank
+      }));
+    }
+  } catch (error) {
+    uni.showToast({
+      title: '加载技能币排行榜失败',
+      icon: 'none'
+    });
+  } finally {
+    loading.value = false;
   }
-]);
+};
 
-// 排行榜数据 - 技能币排行
-const coinsLeaderboard = ref([
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/88.jpg',
-    name: '钱富豪',
-    level: '技能币大亨',
-    score: 2580,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/88.jpg',
-    name: '宋富有',
-    level: '技能币大亨',
-    score: 2350,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/66.jpg',
-    name: '吕财主',
-    level: '技能币富豪',
-    score: 1980,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/women/66.jpg',
-    name: '刘资本',
-    level: '技能币富豪',
-    score: 1650,
-    isMe: false
-  },
-  {
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    name: '我',
-    level: '技能币积累者',
-    score: 120,
-    isMe: true
+// 获取当前用户信息
+const loadCurrentUserInfo = async () => {
+  try {
+    // 获取当前用户排名信息
+    const res = await getCurrentUserRanking();
+    if (res && res.code === 1 && res.data) {
+      currentUserId.value = res.data.userId;
+    }
+    
+    // 获取当前用户的技能币余额
+    const valuesRes = await getCurrentValues();
+    if (valuesRes && valuesRes.code === 1 && valuesRes.data) {
+      balance.value = valuesRes.data.skillcoinBalance || 0;
+    }
+  } catch (error) {
+    // 静默失败，不提示错误
   }
-]);
+};
+
+// 初始化加载
+onMounted(async () => {
+  await loadCurrentUserInfo();
+  loadTeachingLeaderboard();
+});
 </script>
 
 <style lang="scss">

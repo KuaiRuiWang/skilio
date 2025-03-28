@@ -1,4 +1,4 @@
-import request from '@/utils/request.js';
+import request, { get, post, put, del } from '@/utils/request.js';
 const baseURL= '/user'
 /**
  * 获取用户信息
@@ -15,14 +15,23 @@ export const getUserInfo = (forceRefresh = false) => {
   }
   
   // 否则从服务器获取最新数据
-  return request({
-    url: baseURL + '/getUserInfo',
-    method: 'GET'
-  }).then(response => {
-    // 将最新的用户信息存入本地缓存
-    uni.setStorageSync('userInfo', response.data);
-    return response.data;
-  });
+  return get(baseURL + '/getUserInfo')
+    .then(response => {
+      if (response && response.data) {
+        // 将最新的用户信息存入本地缓存
+        uni.setStorageSync('userInfo', response.data);
+        return response.data;
+      } else {
+        throw new Error('获取用户信息失败');
+      }
+    }).catch(error => {
+      console.error('获取用户信息失败:', error);
+      // 如果请求失败但有缓存，返回缓存数据
+      if (cachedUserInfo) {
+        return cachedUserInfo;
+      }
+      throw error;
+    });
 };
 
 /**
@@ -31,11 +40,7 @@ export const getUserInfo = (forceRefresh = false) => {
  * @returns {Promise} 更新结果Promise
  */
 export const updateUserInfo = (data) => {
-  return request({
-    url: '/update',
-    method: 'POST',
-    data
-  });
+  return put(baseURL + '/update', data);
 };
 
 /**
@@ -43,10 +48,7 @@ export const updateUserInfo = (data) => {
  * @returns {Promise} 包含用户简介的Promise
  */
 export const getUserProfile = () => {
-  return request({
-    url: '/profile',
-    method: 'GET'
-  });
+  return get(baseURL + '/profile');
 };
 
 /**
@@ -55,11 +57,7 @@ export const getUserProfile = () => {
  * @returns {Promise} 登录结果Promise
  */
 export const login = (data) => {
-  return request({
-    url: '/login',
-    method: 'POST',
-    data
-  });
+  return post(baseURL + '/login', data);
 };
 
 /**
@@ -67,8 +65,14 @@ export const login = (data) => {
  * @returns {Promise} 注销结果Promise
  */
 export const logout = () => {
-  return request({
-    url: '/logout',
-    method: 'POST'
-  });
+  return post(baseURL + '/logout');
 };
+
+export const updatePassword = (data) =>{
+  return post(baseURL+'/updatePassword',data);
+}
+
+export const updateAvatarUrl = (avatarUrl) =>{
+  console.log('updateAvatarUrl方法修改用户头像',avatarUrl)
+  return put(baseURL+'/updateAvatar',avatarUrl);
+}

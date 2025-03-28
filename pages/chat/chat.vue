@@ -54,14 +54,14 @@
           v-model="inputMessage" 
           placeholder="请输入消息..." 
           confirm-type="send"
-          @confirm="sendMessage"
+          @confirm="handleSendMessage"
           :focus="inputFocus"
         />
         <view class="emoji-button" @click="toggleEmojiPanel">
           <text class="iconfont">😀</text>
         </view>
       </view>
-      <view class="send-button" @click="sendMessage">
+      <view class="send-button" @click="handleSendMessage">
         <text>发送</text>
       </view>
     </view>
@@ -87,12 +87,18 @@
 <script setup>
 import { ref, reactive, onMounted, computed, nextTick } from 'vue';
 import { onLoad, onShow, onUnload } from '@dcloudio/uni-app';
+import WebSocketClient from '@/utils/websocket.js';
+import config from '@/config/index.js';
+import { sendMessage, getUnreadChatRecords, markAsRead } from '@/api/chat.js';
 
 // 聊天信息
 const chatInfo = reactive({
   id: '',
   name: '',
-  avatar: 'https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/unicloudlogo.png'
+  avatar: 'https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/unicloudlogo.png',
+  toUserId: '',
+  courseId: '',
+  courseName: ''
 });
 
 // 用户信息
@@ -110,6 +116,8 @@ const isLoading = ref(false);
 const messageInput = ref(null);
 const inputFocus = ref(true);
 const showEmojiPanel = ref(false);
+const wsClient = ref(null);
+const currentUserId = ref(null);
 
 // 表情列表
 const emojiList = [
@@ -124,110 +132,223 @@ const emojiList = [
   '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '👍'
 ];
 
-// 获取页面参数
-onLoad((options) => {
-  if (options.id) {
-    chatInfo.id = options.id;
+// 获取本地存储的聊天记录
+const getLocalMessages = () => {
+  try {
+    const localMessages = uni.getStorageSync(`chat_messages_${chatInfo.id}`);
+    if (localMessages) {
+      return JSON.parse(localMessages);
+    }
+  } catch (e) {
+    console.error('获取本地聊天记录失败:', e);
   }
-  if (options.name) {
-    chatInfo.name = options.name;
+  return [];
+};
+
+// 保存聊天记录到本地
+const saveLocalMessages = () => {
+  try {
+    uni.setStorageSync(`chat_messages_${chatInfo.id}`, JSON.stringify(messages.value));
+    console.log(`聊天 ${chatInfo.id} 的消息已保存到本地缓存`);
+  } catch (e) {
+    console.error('保存聊天记录失败:', e);
   }
-  uni.setNavigationBarTitle({
-    title:chatInfo.name
-  })
-  // 加载聊天记录
-  loadChatHistory();
-});
+};
+
+// 加载未读消息
+const loadUnreadMessages = async () => {
+  try {
+    // 查看本地是否已标记为已读
+    const chatItem = uni.getStorageSync('chat_list') || '[]';
+    const chatList = JSON.parse(chatItem);
+    const currentChat = chatList.find(item => String(item.id) === String(chatInfo.id));
+    
+    // 如果本地聊天列表显示没有未读消息，则直接标记为已读而不加载
+    if (currentChat && currentChat.unread === 0) {
+      console.log('消息已在message页面标记为已读，仍然调用markAsRead以确保后端状态一致');
+      await markAsRead(chatInfo.id);
+      return;
+    }
+    
+    // 先获取未读消息，然后立即标记为已读
+    // 这样做是因为后端会在标记已读时删除这些消息
+    const res = await getUnreadChatRecords(chatInfo.id);
+    if (res && res.code === 1 && res.data && res.data.length > 0) {
+      // 获取最后一条本地消息的时间，用于去重
+      const localMessages = getLocalMessages();
+      const lastLocalMessageTime = localMessages.length > 0 
+        ? localMessages[localMessages.length - 1].time 
+        : 0;
+      
+      console.log(`获取到${res.data.length}条未读消息`);
+      
+      // 过滤掉可能重复的消息
+      const newUnreadMessages = res.data.filter(msg => {
+        // 根据创建时间或其他标识过滤
+        const msgTime = new Date(msg.createTime).getTime();
+        const isNewer = msgTime > lastLocalMessageTime;
+        if (!isNewer) {
+          console.log(`忽略较旧的消息:`, msg);
+        }
+        return isNewer;
+      });
+      
+      if (newUnreadMessages.length > 0) {
+        const unreadMessages = newUnreadMessages.map(msg => ({
+          id: `msg-${Date.now()}-${msg.id}`,
+          content: msg.message,
+          time: new Date(msg.createTime).getTime(), // 确保是毫秒时间戳
+          isSelf: false,
+          fromUserId: msg.userId // 注意:后端返回的是userId而非fromUserId
+        }));
+        
+        console.log('处理后的未读消息:', unreadMessages);
+        
+        // 添加到消息列表
+        messages.value = [...messages.value, ...unreadMessages];
+        saveLocalMessages();
+        
+        // 滚动到最新消息
+        nextTick(() => {
+          scrollToBottom();
+        });
+      } else {
+        console.log('没有新的未读消息需要加载');
+      }
+      
+      // 标记为已读 - 这会导致后端删除这些消息
+      await markAsRead(chatInfo.id);
+      console.log('消息已标记为已读，后端会删除这些消息');
+      
+      // 更新本地缓存的未读计数
+      if (currentChat) {
+        currentChat.unread = 0;
+        uni.setStorageSync('chat_list', JSON.stringify(chatList));
+        console.log('本地未读计数已更新为0');
+      }
+    } else {
+      console.log('没有未读消息或获取失败');
+      // 仍然标记为已读以确保状态一致
+      await markAsRead(chatInfo.id);
+    }
+  } catch (err) {
+    console.error('加载未读消息失败:', err);
+    // 出错时也尝试标记为已读，确保状态一致性
+    try {
+      await markAsRead(chatInfo.id);
+    } catch (markError) {
+      console.error('标记为已读失败:', markError);
+    }
+  }
+};
 
 // 加载聊天记录
-const loadChatHistory = () => {
-  // 模拟加载聊天记录
-  const mockMessages = [
-    {
-      id: 1,
-      content: '你好，最近在忙什么呢？',
-      time: Date.now() - 3600000 * 24,
-      isSelf: false
-    },
-    {
-      id: 2,
-      content: '我在开发一个新的App，你呢？',
-      time: Date.now() - 3600000 * 23,
-      isSelf: true
-    },
-    {
-      id: 3,
-      content: '我在准备一个项目方案，周末有空一起讨论吗？',
-      time: Date.now() - 3600000 * 2,
-      isSelf: false
-    },
-    {
-      id: 4,
-      content: '可以啊，周六下午怎么样？',
-      time: Date.now() - 3600000,
-      isSelf: true
-    },
-    {
-      id: 5,
-      content: '好的，到时候我们在咖啡厅见面吧',
-      time: Date.now() - 1800000,
-      isSelf: false
-    }
-  ];
+const loadChatHistory = async () => {
+  // 获取当前用户ID
+  const userId = uni.getStorageSync('userInfo')?.id;
+  currentUserId.value = userId;
   
-  messages.value = mockMessages;
+  // 从本地加载消息
+  const localMessages = getLocalMessages();
+  if (localMessages && localMessages.length > 0) {
+    // 转换消息格式，确保正确设置isSelf属性
+    messages.value = localMessages.map(msg => {
+      // 明确判断消息是否由自己发送
+      const isSelf = msg.isSelf || (msg.fromUserId && String(msg.fromUserId) === String(currentUserId.value));
+      return {
+        id: msg.id || `msg-${Date.now()}`,
+        content: msg.content,
+        time: msg.time,
+        isSelf: isSelf,
+        fromUserId: msg.fromUserId
+      };
+    });
+    console.log(`从本地加载了 ${messages.value.length} 条消息`);
+  }
+  
+  // 加载未读消息
+  await loadUnreadMessages();
   
   // 滚动到最新消息
   nextTick(() => {
     scrollToBottom();
-    // 添加延时确保滚动生效
-    setTimeout(() => {
-      scrollToBottom();
-    }, 300);
   });
 };
 
-// 加载更多历史消息
-const loadMoreMessages = () => {
-  if (isLoading.value) return;
-  
-  isLoading.value = true;
-  
-  // 模拟加载更多消息
-  setTimeout(() => {
-    const oldMessages = [
-      {
-        id: 'old-1',
-        content: '上次我们讨论的那个问题解决了吗？',
-        time: Date.now() - 3600000 * 48,
-        isSelf: false
-      },
-      {
-        id: 'old-2',
-        content: '是的，已经解决了，谢谢你的建议',
-        time: Date.now() - 3600000 * 47,
-        isSelf: true
-      }
-    ];
+// 发送消息到服务器
+const sendMessageToServer = async (content) => {
+  try {
+    // 确保toUserId不为空
+    if (!chatInfo.toUserId) {
+      console.error('接收者ID为空，无法发送消息');
+      return false;
+    }
     
-    messages.value = [...oldMessages, ...messages.value];
-    isLoading.value = false;
-  }, 1000);
+    console.log(`发送消息到用户ID: ${chatInfo.toUserId}, 内容: ${content}`);
+    
+    // 创建消息对象，与后端格式保持一致
+    const messageObj = JSON.stringify({
+      chatId: chatInfo.id,
+      chatMessage: content,
+      fromUserId: currentUserId.value,
+      toUserId: chatInfo.toUserId,
+      courseId: chatInfo.courseId
+    });
+    
+    // 使用正确的参数格式发送请求
+    const res = await sendMessage(chatInfo.toUserId, messageObj);
+    if (res && res.code === 1) {
+      console.log('消息发送成功:', res);
+      return true;
+    } else {
+      console.error('消息发送失败:', res);
+      return false;
+    }
+  } catch (err) {
+    console.error('发送消息异常:', err);
+    return false;
+  }
 };
 
 // 发送消息
-const sendMessage = () => {
+const handleSendMessage = async () => {
   if (!inputMessage.value.trim()) return;
+  
+  // 确保有用户ID
+  if (!currentUserId.value) {
+    uni.showToast({
+      title: '用户未登录，无法发送消息',
+      icon: 'none'
+    });
+    return;
+  }
+  
+  // 确保有接收者ID
+  if (!chatInfo.toUserId) {
+    uni.showToast({
+      title: '接收者信息不完整，无法发送消息',
+      icon: 'none'
+    });
+    return;
+  }
   
   const newMessage = {
     id: `msg-${Date.now()}`,
     content: inputMessage.value,
     time: Date.now(),
-    isSelf: true
+    isSelf: true,
+    fromUserId: currentUserId.value
   };
   
+  // 先添加到本地消息列表
   messages.value.push(newMessage);
+  
+  // 保存当前输入内容，以便发送失败时恢复
+  const savedMessage = inputMessage.value;
   inputMessage.value = '';
+  
+  // 保存到本地存储
+  saveLocalMessages();
   
   // 关闭表情面板
   showEmojiPanel.value = false;
@@ -235,17 +356,23 @@ const sendMessage = () => {
   // 滚动到最新消息
   nextTick(() => {
     scrollToBottom();
-    // 添加延时确保滚动生效
-    setTimeout(() => {
-      scrollToBottom();
-    }, 300);
-    
-    // 通过切换focus状态来重新获取焦点
-    inputFocus.value = false;
-    setTimeout(() => {
-      inputFocus.value = true;
-    }, 200);
   });
+  
+  // 发送消息到服务器
+  const success = await sendMessageToServer(savedMessage);
+  if (!success) {
+    uni.showToast({
+      title: '消息发送失败',
+      icon: 'none'
+    });
+    
+    // 可选：标记消息为发送失败
+    const failedMessage = messages.value[messages.value.length - 1];
+    if (failedMessage && failedMessage.id === newMessage.id) {
+      failedMessage.sendFailed = true;
+      saveLocalMessages();
+    }
+  }
 };
 
 // 滚动到底部
@@ -327,6 +454,183 @@ const toggleEmojiPanel = () => {
 const insertEmoji = (emoji) => {
   inputMessage.value += emoji;
 };
+
+// 初始化WebSocket连接
+const initWebSocket = () => {
+  const userId = currentUserId.value || uni.getStorageSync('userInfo')?.id;
+  if (!userId) {
+    console.error('未找到用户ID，无法初始化WebSocket');
+    return;
+  }
+  
+  currentUserId.value = userId;
+  console.log('初始化WebSocket连接，用户ID:', userId);
+  
+  // 使用单例模式获取WebSocket实例
+  wsClient.value = WebSocketClient.getInstance({
+    url: `${config.wsUrl}/wxWebSocket/${userId}`,
+    reconnectInterval: 5000,
+    maxReconnectAttempts: 5
+  });
+  
+  // 重置回调，避免多次添加
+  wsClient.value.resetCallbacks();
+  
+  // 设置WebSocket连接成功回调
+  wsClient.value.onOpen(() => {
+    console.log('chat.vue: WebSocket连接成功');
+    // 在连接成功后查询一次连接状态
+    const status = wsClient.value.connectionStatus();
+    console.log('WebSocket连接状态:', status);
+  });
+  
+  // 设置消息处理回调
+  wsClient.value.onMessage((data) => {
+    try {
+      console.log('chat.vue 收到WebSocket消息:', data);
+      
+      let message;
+      if (typeof data === 'string') {
+        try {
+          message = JSON.parse(data);
+          console.log('消息解析结果:', message);
+        } catch (parseError) {
+          console.error('JSON解析失败:', parseError);
+          console.log('原始消息内容:', data);
+          return;
+        }
+      } else {
+        message = data;
+      }
+      
+      // 检查消息格式
+      if (!message.chatId) {
+        console.warn('消息格式不正确，缺少chatId:', message);
+        return;
+      }
+      
+      console.log(`当前聊天ID: ${chatInfo.id}, 消息chatId: ${message.chatId}`);
+      
+      // 只处理当前聊天室的消息
+      if (String(message.chatId) === String(chatInfo.id)) {
+        console.log('处理当前聊天的消息');
+        
+        const chatContent = message.chatMessage || message.lastMessage || message.message || '';
+        console.log('消息内容:', chatContent);
+        
+        if (!chatContent) {
+          console.warn('消息内容为空');
+          return;
+        }
+        
+        // 从消息中提取发送者ID
+        const msgFromUserId = message.fromUserId || message.userId || null;
+        console.log(`消息发送者ID: ${msgFromUserId}, 当前用户ID: ${currentUserId.value}`);
+        
+        // 判断消息是否是自己发送的
+        const isSelf = msgFromUserId && String(msgFromUserId) === String(currentUserId.value);
+        console.log('是否为自己发送的消息:', isSelf);
+        
+        const newMessage = {
+          id: `msg-${Date.now()}`,
+          content: chatContent,
+          time: Date.now(),
+          isSelf: isSelf,
+          fromUserId: msgFromUserId
+        };
+        
+        // 避免重复显示自己发送的消息
+        // 检查最近的消息是否已经包含同样内容的自己的消息
+        const recentMessages = messages.value.slice(-5);
+        const isDuplicate = isSelf && recentMessages.some(msg => 
+          msg.isSelf && 
+          msg.content === chatContent && 
+          Date.now() - msg.time < 5000
+        );
+        
+        if (isDuplicate) {
+          console.log('检测到重复消息，忽略');
+          return;
+        }
+        
+        console.log('添加新消息到聊天列表:', newMessage);
+        messages.value.push(newMessage);
+        saveLocalMessages();
+        
+        // 滚动到最新消息
+        nextTick(() => {
+          scrollToBottom();
+        });
+      } else {
+        console.log('消息不属于当前聊天，忽略');
+      }
+    } catch (err) {
+      console.error('处理WebSocket消息失败:', err);
+    }
+  });
+  
+  // 设置错误处理回调
+  wsClient.value.onError((err) => {
+    console.error('WebSocket连接错误:', err);
+  });
+  
+  // 连接WebSocket，因为是单例，如果已连接则不会重复连接
+  wsClient.value.connect();
+  console.log('WebSocket连接已初始化');
+};
+
+// 获取页面参数
+onLoad((options) => {
+  if (options.id) {
+    chatInfo.id = options.id;
+  }
+  if (options.name) {
+    chatInfo.name = options.name;
+  }
+  if (options.toUserId) {
+    chatInfo.toUserId = options.toUserId;
+  }
+  if (options.courseId) {
+    chatInfo.courseId = options.courseId;
+  }
+  if (options.courseName) {
+    chatInfo.courseName = decodeURIComponent(options.courseName);
+  }
+  if (options.avatar) {
+    chatInfo.avatar = decodeURIComponent(options.avatar);
+  }
+  
+  // 加载当前用户信息
+  const userInfoStorage = uni.getStorageSync('userInfo');
+  if (userInfoStorage) {
+    userInfo.id = userInfoStorage.id;
+    userInfo.name = userInfoStorage.nickname || userInfoStorage.name || '我';
+    userInfo.avatar = userInfoStorage.avatarUrl || userInfoStorage.avatar || userInfo.avatar;
+    currentUserId.value = userInfoStorage.id;
+    console.log('当前用户信息:', userInfo);
+  }
+  
+  console.log('聊天信息:', chatInfo);
+  
+  uni.setNavigationBarTitle({
+    title: chatInfo.name
+  });
+  
+  // 加载聊天记录
+  loadChatHistory();
+  
+  // 初始化WebSocket连接
+  initWebSocket();
+});
+
+// 页面卸载时保存聊天记录（但不关闭WebSocket，因为它被共享）
+onUnload(() => {
+  saveLocalMessages();
+  // 不再关闭WebSocket连接，而是清除回调
+  if (wsClient.value) {
+    wsClient.value.resetCallbacks();
+  }
+});
 </script>
 
 <style lang="scss">

@@ -1,0 +1,281 @@
+/**
+ * 这里是uni-app内置的常用样式变量
+ *
+ * uni-app 官方扩展插件及插件市场（https://ext.dcloud.net.cn）上很多三方插件均使用了这些样式变量
+ * 如果你是插件开发者，建议你使用scss预处理，并在插件代码中直接使用这些变量（无需 import 这个文件），方便用户通过搭积木的方式开发整体风格一致的App
+ *
+ */
+/**
+ * 如果你是App开发者（插件使用者），你可以通过修改这些变量来定制自己的插件主题，实现自定义主题功能
+ *
+ * 如果你的项目同样使用了scss预处理，你也可以直接在你的 scss 代码中使用如下变量，同时无需 import 这个文件
+ */
+/* 颜色变量 */
+/* 行为相关颜色 */
+/* 文字基本颜色 */
+/* 背景颜色 */
+/* 边框颜色 */
+/* 尺寸变量 */
+/* 文字尺寸 */
+/* 图片尺寸 */
+/* Border Radius */
+/* 水平间距 */
+/* 垂直间距 */
+/* 透明度 */
+/* 文章场景相关 */
+body {
+  background-color: #f8f9fc;
+}
+.message-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* 顶部导航 */
+.header {
+  background: linear-gradient(135deg, #4a6bff, #2e54ff);
+  height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.title {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* 搜索框 */
+.search-box {
+  padding: 10px 15px;
+  background-color: #ffffff;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+.search-input {
+  height: 36px;
+  background-color: #f2f3f7;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  padding: 0 15px;
+}
+.search-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  opacity: 0.6;
+}
+.search-input uni-input {
+  flex: 1;
+  height: 36px;
+  font-size: 14px;
+  color: #333;
+}
+
+/* 消息列表 */
+.message-list {
+  flex: 1;
+  padding: 8px 0;
+}
+.message-item {
+  display: flex;
+  padding: 15px 20px;
+  background-color: #ffffff;
+  margin: 5px 12px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  position: relative;
+}
+.message-item-hover {
+  background-color: #f2f3f7;
+}
+
+/* 头像区域 */
+.avatar-area {
+  position: relative;
+  margin-right: 12px;
+}
+.avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 25px;
+  background-color: #f0f0f0;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  background-color: #ff4b4b;
+  color: white;
+  font-size: 11px;
+  font-weight: bold;
+  border-radius: 9px;
+  padding: 0 5px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 2px rgba(255, 75, 75, 0.3);
+}
+
+/* 内容区域 */
+.content-area {
+  flex: 1;
+  overflow: hidden;
+}
+.message-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.username {
+  font-size: 16px;
+  color: #333333;
+  font-weight: 600;
+}
+.time {
+  font-size: 12px;
+  color: #999999;
+}
+.course-label {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.course-icon {
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  opacity: 0.8;
+}
+.course-name {
+  font-size: 12px;
+  color: #4a6bff;
+  background-color: rgba(74, 107, 255, 0.1);
+  padding: 2px 8px;
+  border-radius: 10px;
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.message-preview {
+  width: 100%;
+}
+.message-text {
+  font-size: 14px;
+  color: #666666;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+.unread {
+  color: #333333;
+  font-weight: 500;
+}
+
+/* 加载更多 */
+.load-more {
+  text-align: center;
+  padding: 15px 0;
+}
+.load-more-text {
+  font-size: 12px;
+  color: #999999;
+}
+
+/* 加载中状态 */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 50px 0;
+}
+.loading-icon {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 15px;
+}
+.loading-text {
+  font-size: 14px;
+  color: #999999;
+}
+
+/* 错误状态 */
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 50px 20px;
+}
+.error-icon {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 15px;
+}
+.error-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333333;
+  margin-bottom: 8px;
+}
+.error-message {
+  font-size: 14px;
+  color: #999999;
+  text-align: center;
+  margin-bottom: 20px;
+}
+.error-btn {
+  background-color: #4a6bff;
+  color: white;
+  font-size: 14px;
+  padding: 8px 20px;
+  border-radius: 20px;
+  box-shadow: 0 2px 5px rgba(74, 107, 255, 0.3);
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+}
+.empty-icon {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 20px;
+}
+.empty-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333333;
+  margin-bottom: 10px;
+}
+.empty-desc {
+  font-size: 14px;
+  color: #999999;
+  margin-bottom: 25px;
+}
+.action-button {
+  background: linear-gradient(135deg, #4a6bff, #2e54ff);
+  padding: 12px 30px;
+  border-radius: 25px;
+  box-shadow: 0 4px 10px rgba(74, 107, 255, 0.25);
+}
+.button-text {
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+}

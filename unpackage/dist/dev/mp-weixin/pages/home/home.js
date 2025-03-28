@@ -1,8 +1,20 @@
 "use strict";
 const common_vendor = require("../../common/vendor.js");
+const common_assets = require("../../common/assets.js");
 const _sfc_main = {
   __name: "home",
   setup(__props) {
+    const avatar = common_vendor.ref("");
+    const searchInput = common_vendor.ref("");
+    const token = common_vendor.index.getStorageSync("token");
+    common_vendor.onLoad(() => {
+      if (!token) {
+        common_vendor.index.redirectTo({ url: "pages/launch/launch" });
+        return;
+      }
+      common_vendor.index.__f__("log", "at pages/home/home.vue:110", common_vendor.index.getStorageSync("userInfo"));
+      avatar.value = common_vendor.index.getStorageSync("userInfo").avatar;
+    });
     const recommendedSkills = common_vendor.ref([
       {
         image: "https://images.unsplash.com/photo-1587620962725-abab7fe55159?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
@@ -87,9 +99,25 @@ const _sfc_main = {
         price: 25
       }
     ]);
+    function goToSkillDetail(skill) {
+      common_vendor.index.navigateTo({
+        url: `/pages/item/item?id=${encodeURIComponent(skill.id || "1")}&image=${encodeURIComponent(skill.image)}&title=${encodeURIComponent(skill.title)}&description=${encodeURIComponent(skill.description)}&type=${skill.type}&userImage=${encodeURIComponent(skill.userImage)}&userName=${encodeURIComponent(skill.userName)}&price=${skill.price}`
+      });
+    }
+    function goToSearch() {
+      common_vendor.index.navigateTo({
+        url: `/pages/search/search?query=${encodeURIComponent(searchInput.value)}`
+      });
+    }
     return (_ctx, _cache) => {
       return {
-        a: common_vendor.f(recommendedSkills.value, (skill, index, i0) => {
+        a: avatar.value,
+        b: common_assets._imports_0$1,
+        c: common_assets._imports_0$2,
+        d: searchInput.value,
+        e: common_vendor.o(($event) => searchInput.value = $event.detail.value),
+        f: common_vendor.o(goToSearch),
+        g: common_vendor.f(recommendedSkills.value, (skill, index, i0) => {
           return {
             a: skill.image,
             b: skill.title,
@@ -100,10 +128,11 @@ const _sfc_main = {
             g: skill.userImage,
             h: common_vendor.t(skill.userName),
             i: common_vendor.t(skill.price),
-            j: index
+            j: index,
+            k: common_vendor.o(($event) => goToSkillDetail(skill), index)
           };
         }),
-        b: common_vendor.f(popularSkills.value, (skill, index, i0) => {
+        h: common_vendor.f(popularSkills.value, (skill, index, i0) => {
           return {
             a: skill.image,
             b: skill.title,
@@ -114,7 +143,8 @@ const _sfc_main = {
             g: skill.userImage,
             h: common_vendor.t(skill.userName),
             i: common_vendor.t(skill.price),
-            j: index
+            j: index,
+            k: common_vendor.o(($event) => goToSkillDetail(skill), index)
           };
         })
       };

@@ -24,21 +24,14 @@
       <view class="search-section">
         <view class="search-box">
           <image class="search-ai-icon" src="/static/icons/搜索_填充.png"></image>
-          <input type="text" v-model="searchInput" placeholder="搜索你感兴趣的技能或者用户" />
+          <input 
+            type="text" 
+            v-model="searchInput" 
+            placeholder="搜索你感兴趣的技能或者用户" 
+            @confirm="goToSearch" 
+          />
           <button class="search-btn" @click="goToSearch">搜索</button>
         </view>
-      </view>
-
-      <!-- 技能分类标签 -->
-      <view class="skill-tags">
-        <view class="skill-tag active">全部</view>
-        <view class="skill-tag">编程开发</view>
-        <view class="skill-tag">设计创意</view>
-        <view class="skill-tag">语言学习</view>
-        <view class="skill-tag">音乐艺术</view>
-        <view class="skill-tag">运动健身</view>
-        <view class="skill-tag">职场技能</view>
-        <view class="skill-tag">生活技巧</view>
       </view>
 
       <!-- 推荐技能 -->
@@ -95,11 +88,162 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onMounted, ref, onUnmounted } from 'vue';
+import { onLoad, onShow } from '@dcloudio/uni-app';
+import { getAllCourses } from '@/api/course.js';
+
 const avatar=ref('');
 const searchInput = ref('');
 const token = uni.getStorageSync('token')
+const CategoriesList = ref([])
+const recommendedSkills = ref([]);
+const popularSkills = ref([]);
+
+// 更新用户头像
+const updateAvatar = () => {
+  const userInfo = uni.getStorageSync('userInfo');
+  if (userInfo && userInfo.avatarUrl) {
+    avatar.value = userInfo.avatarUrl;
+  }
+};
+
+// 获取课程数据
+const fetchCourses = async () => {
+  try {
+    const res = await getAllCourses();
+    if (res && res.code === 1 && res.data) {
+      const courses = res.data;
+      
+      // 过滤能教的课程作为推荐
+      recommendedSkills.value = courses
+        .filter(course => course.type === 1)
+        .map(course => ({
+          id: course.id,
+          image: course.imageUrl || 'https://images.unsplash.com/photo-1587620962725-abab7fe55159',
+          title: course.courseName,
+          description: course.description,
+          type: course.type === 1 ? 'teach' : 'learn',
+          typeText: course.type === 1 ? '我能教' : '想学习',
+          userImage: course.avatarUrl,
+          userName: course.userName,
+          price: course.skillcoinPrice
+        }));
+
+      // 过滤想学的课程作为热门
+      popularSkills.value = courses
+        .filter(course => course.type === 0)
+        .map(course => ({
+          id: course.id,
+          image: course.imageUrl || 'https://images.unsplash.com/photo-1551033406-611cf9a28f67',
+          title: course.courseName,
+          description: course.description,
+          type: course.type === 0 ? 'learn' : 'teach',
+          typeText: course.type === 0 ? '想学习' : '我能教',
+          userImage: course.avatarUrl,
+          userName: course.userName,
+          price: course.skillcoinPrice
+        }));
+    } else {
+      console.error('获取课程列表失败', res);
+      // 如果API调用失败，使用模拟数据
+      useDefaultData();
+    }
+  } catch (error) {
+    console.error('获取课程列表请求失败', error);
+    // 请求失败时使用模拟数据
+    useDefaultData();
+  }
+};
+
+// 使用默认模拟数据
+const useDefaultData = () => {
+  recommendedSkills.value = [
+    {
+      image: 'https://images.unsplash.com/photo-1587620962725-abab7fe55159?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+      title: 'Vue.js前端开发入门到精通',
+      description: '3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。',
+      type: 'teach',
+      typeText: '我能教',
+      userImage: 'https://randomuser.me/api/portraits/men/42.jpg',
+      userName: '张开发',
+      price: 20
+    },
+    {
+      image: 'https://images.unsplash.com/photo-1549213783-8284d0336c4f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+      title: '民谣吉他弹唱教学',
+      description: '5年吉他教学经验，可教授基础指法、和弦转换、节奏型，一个月让你能够自弹自唱。',
+      type: 'teach',
+      typeText: '我能教',
+      userImage: 'https://randomuser.me/api/portraits/women/42.jpg',
+      userName: '李音乐',
+      price: 15
+    },
+    {
+      image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+      title: '商务英语口语提升',
+      description: '即将进入外企工作，希望能提升商务英语口语能力，特别是会议发言和谈判技巧。',
+      type: 'learn',
+      typeText: '想学习',
+      userImage: 'https://randomuser.me/api/portraits/women/22.jpg',
+      userName: '王职场',
+      price: 25
+    },
+    {
+      image: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+      title: 'Python数据分析与可视化',
+      description: '数据分析师，精通Pandas、Numpy、Matplotlib等库，可教授从数据清洗到可视化全流程。',
+      type: 'teach',
+      typeText: '我能教',
+      userImage: 'https://randomuser.me/api/portraits/men/32.jpg',
+      userName: '赵数据',
+      price: 30
+    }
+  ];
+
+  popularSkills.value = [
+    {
+      image: 'https://images.unsplash.com/photo-1551033406-611cf9a28f67?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+      title: '手机摄影入门技巧',
+      description: '想学习如何用手机拍出好看的照片，包括构图、光线运用和后期修图等基础知识。',
+      type: 'learn',
+      typeText: '想学习',
+      userImage: 'https://randomuser.me/api/portraits/men/62.jpg',
+      userName: '陈同学',
+      price: 10
+    },
+    {
+      image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+      title: 'Java后端开发基础',
+      description: '计算机专业大二学生，想学习Java后端开发，希望能找到有实际项目经验的老师指导。',
+      type: 'learn',
+      typeText: '想学习',
+      userImage: 'https://randomuser.me/api/portraits/women/62.jpg',
+      userName: '林同学',
+      price: 20
+    },
+    {
+      image: 'https://images.unsplash.com/photo-1483058712412-4245e9b90334?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+      title: '数字插画设计入门',
+      description: '对插画设计很感兴趣，想学习Procreate或PS进行创作，希望能有系统的指导。',
+      type: 'learn',
+      typeText: '想学习',
+      userImage: 'https://randomuser.me/api/portraits/women/32.jpg',
+      userName: '黄同学',
+      price: 15
+    },
+    {
+      image: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+      title: '居家健身计划指导',
+      description: '想学习科学的居家健身方法，希望能有专业教练指导制定适合自己的健身计划。',
+      type: 'learn',
+      typeText: '想学习',
+      userImage: 'https://randomuser.me/api/portraits/men/22.jpg',
+      userName: '刘同学',
+      price: 25
+    }
+  ];
+};
+
 // 页面加载生命周期
 onLoad(() => {
   // 添加鉴权判断
@@ -107,97 +251,28 @@ onLoad(() => {
     uni.redirectTo({ url: 'pages/launch/launch' })
     return
   }
-  console.log(uni.getStorageSync('userInfo'))
-  avatar.value = uni.getStorageSync('userInfo').avatar
+  updateAvatar();
+  
+  // 监听用户信息更新事件
+  uni.$on('userInfoUpdated', (newUserInfo) => {
+    console.log('Home页面接收到用户信息更新事件', newUserInfo);
+    updateAvatar();
+  });
+  
+  // 获取课程数据
+  fetchCourses();
 })
 
+// 页面显示时刷新数据
+onShow(() => {
+  updateAvatar();
+  fetchCourses();
+})
 
-
-const recommendedSkills = ref([
-  {
-    image: 'https://images.unsplash.com/photo-1587620962725-abab7fe55159?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: 'Vue.js前端开发入门到精通',
-    description: '3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。',
-    type: 'teach',
-    typeText: '我能教',
-    userImage: 'https://randomuser.me/api/portraits/men/42.jpg',
-    userName: '张开发',
-    price: 20
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1549213783-8284d0336c4f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: '民谣吉他弹唱教学',
-    description: '5年吉他教学经验，可教授基础指法、和弦转换、节奏型，一个月让你能够自弹自唱。',
-    type: 'teach',
-    typeText: '我能教',
-    userImage: 'https://randomuser.me/api/portraits/women/42.jpg',
-    userName: '李音乐',
-    price: 15
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: '商务英语口语提升',
-    description: '即将进入外企工作，希望能提升商务英语口语能力，特别是会议发言和谈判技巧。',
-    type: 'learn',
-    typeText: '想学习',
-    userImage: 'https://randomuser.me/api/portraits/women/22.jpg',
-    userName: '王职场',
-    price: 25
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: 'Python数据分析与可视化',
-    description: '数据分析师，精通Pandas、Numpy、Matplotlib等库，可教授从数据清洗到可视化全流程。',
-    type: 'teach',
-    typeText: '我能教',
-    userImage: 'https://randomuser.me/api/portraits/men/32.jpg',
-    userName: '赵数据',
-    price: 30
-  }
-]);
-
-const popularSkills = ref([
-  {
-    image: 'https://images.unsplash.com/photo-1551033406-611cf9a28f67?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: '手机摄影入门技巧',
-    description: '想学习如何用手机拍出好看的照片，包括构图、光线运用和后期修图等基础知识。',
-    type: 'learn',
-    typeText: '想学习',
-    userImage: 'https://randomuser.me/api/portraits/men/62.jpg',
-    userName: '陈同学',
-    price: 10
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: 'Java后端开发基础',
-    description: '计算机专业大二学生，想学习Java后端开发，希望能找到有实际项目经验的老师指导。',
-    type: 'learn',
-    typeText: '想学习',
-    userImage: 'https://randomuser.me/api/portraits/women/62.jpg',
-    userName: '林同学',
-    price: 20
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1483058712412-4245e9b90334?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: '数字插画设计入门',
-    description: '对插画设计很感兴趣，想学习Procreate或PS进行创作，希望能有系统的指导。',
-    type: 'learn',
-    typeText: '想学习',
-    userImage: 'https://randomuser.me/api/portraits/women/32.jpg',
-    userName: '黄同学',
-    price: 15
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: '居家健身计划指导',
-    description: '想学习科学的居家健身方法，希望能有专业教练指导制定适合自己的健身计划。',
-    type: 'learn',
-    typeText: '想学习',
-    userImage: 'https://randomuser.me/api/portraits/men/22.jpg',
-    userName: '刘同学',
-    price: 25
-  }
-]);
+// 页面卸载时移除事件监听
+onUnmounted(() => {
+  uni.$off('userInfoUpdated');
+})
 
 // 跳转到技能详情页面
 function goToSkillDetail(skill) {
@@ -208,6 +283,15 @@ function goToSkillDetail(skill) {
 
 // 跳转到搜索页面
 function goToSearch() {
+  if (!searchInput.value.trim()) {
+    uni.showToast({
+      title: '请输入搜索内容',
+      icon: 'none'
+    });
+    return;
+  }
+  
+  console.log('Searching for:', searchInput.value);
   uni.navigateTo({
     url: `/pages/search/search?query=${encodeURIComponent(searchInput.value)}`
   });
