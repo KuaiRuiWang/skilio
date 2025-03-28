@@ -1,3 +1,7 @@
+import config from '@/config/index.js'
+
+const BASE_URL = config.baseUrl.replace('/wxUser', '') // 移除/wxUser前缀
+
 /**
  * 调用AI接口获取消息
  * @param {Object} data - 请求参数
@@ -8,7 +12,7 @@
 export function getAIMessage(data) {
   return new Promise((resolve, reject) => {
     uni.request({
-      url: 'http://localhost:8080/ai/getMessage',
+      url: `${BASE_URL}/ai/getMessage`,
       method: 'POST',
       data: {
         userInput: data.userInput,

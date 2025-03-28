@@ -1,0 +1,226 @@
+
+/* 样式代码与原HTML中的CSS类似，适当调整为uni-app的样式 */
+.container[data-v-07e72d3c] {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 15px;
+}
+.navbar[data-v-07e72d3c] {
+  background-color: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 10px 15px;
+}
+.navbar-content[data-v-07e72d3c] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.logo[data-v-07e72d3c] {
+  font-size: 24px;
+  font-weight: bold;
+  color: #4a6bff;
+}
+.highlight[data-v-07e72d3c] {
+  color: #ff6b4a;
+}
+.user-actions[data-v-07e72d3c] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.skill-coin[data-v-07e72d3c] {
+  background-color: #ffe9d6;
+  color: #ff6b4a;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-weight: bold;
+  font-size: 14px;
+}
+.avatar[data-v-07e72d3c] {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  
+  overflow: hidden;
+  cursor: pointer;
+}
+.avatar uni-image[data-v-07e72d3c] {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.settings-link[data-v-07e72d3c] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background-color: #f0f3ff;
+  color: #4a6bff;
+  border-radius: 50%;
+  text-decoration: none;
+  transition: all 0.3s;
+}
+.settings-link[data-v-07e72d3c]:hover {
+  background-color: #4a6bff;
+  color: white;
+}
+.main-content[data-v-07e72d3c] {
+  margin-top: 80px;
+  padding-bottom: 70px;
+}
+.search-section[data-v-07e72d3c] {
+  margin: 15px 0 25px;
+  padding: 0 5px;
+}
+.search-box[data-v-07e72d3c] {
+  display: flex;
+  align-items: center;
+  background: #f5f7fa;
+  border-radius: 8px;
+  padding: 0 15px;
+  height: 45px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+.search-ai-icon[data-v-07e72d3c] {
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+  border-radius: 50%;
+}
+.search-box uni-input[data-v-07e72d3c] {
+  flex: 1;
+  height: 100%;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  color: #333;
+}
+.search-btn[data-v-07e72d3c] {
+  background: #4a6bff;
+  color: white;
+  border: none;
+  height: 32px;
+  padding: 0 15px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.skill-tags[data-v-07e72d3c] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+.skill-tag[data-v-07e72d3c] {
+  background-color: #eef1ff;
+  color: #4a6bff;
+  padding: 8px 15px;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.skill-tag[data-v-07e72d3c]:hover, .skill-tag.active[data-v-07e72d3c] {
+  background-color: #4a6bff;
+  color: white;
+}
+.section-title[data-v-07e72d3c] {
+  font-size: 20px;
+  margin: 30px 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.section-title uni-navigator[data-v-07e72d3c] {
+  font-size: 14px;
+  color: #4a6bff;
+  text-decoration: none;
+}
+.skill-cards[data-v-07e72d3c] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+.skill-card[data-v-07e72d3c] {
+  background-color: white;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+  transition: transform 0.3s, box-shadow 0.3s;
+  cursor: pointer;
+}
+.skill-card[data-v-07e72d3c]:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+.card-image[data-v-07e72d3c] {
+  height: 160px;
+  background-color: #eee;
+  overflow: hidden;
+}
+.card-image uni-image[data-v-07e72d3c] {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card-content[data-v-07e72d3c] {
+  padding: 15px;
+}
+.card-type[data-v-07e72d3c] {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 15px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.type-teach[data-v-07e72d3c] {
+  background-color: #e6f7ff;
+  color: #1890ff;
+}
+.type-learn[data-v-07e72d3c] {
+  background-color: #f6ffed;
+  color: #52c41a;
+}
+.card-title[data-v-07e72d3c] {
+  font-size: 18px;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.card-description[data-v-07e72d3c] {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 15px;
+  display: -webkit-box;
+  
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-footer[data-v-07e72d3c] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #f0f0f0;
+  padding-top: 10px;
+  font-size: 13px;
+}
+.user-info[data-v-07e72d3c] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.user-info uni-image[data-v-07e72d3c] {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.skill-price[data-v-07e72d3c] {
+  color: #ff6b4a;
+  font-weight: bold;
+}

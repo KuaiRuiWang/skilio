@@ -3,7 +3,19 @@
     "pages/launch/launch",
     "pages/home/home",
     "pages/my/my",
-    "pages/message/message"
+    "pages/message/message",
+    "pages/chat/chat",
+    "pages/matching/matching",
+    "pages/release/release",
+    "pages/ai/ai",
+    "pages/leaderboard/leaderboard",
+    "pages/item/item",
+    "pages/profile/profile",
+    "pages/settings/settings",
+    "pages/achievements/achievements",
+    "pages/wallet/wallet",
+    "pages/search/search",
+    "pages/booking_transaction/booking_transaction"
   ],
   "window": {
     "navigationBarTextStyle": "black",
@@ -21,13 +33,25 @@
         "text": "主页"
       },
       {
+        "pagePath": "pages/release/release",
+        "iconPath": "/static/release/releaseIcon.png",
+        "selectedIconPath": "/static/release/releaseSelectedIcon.png",
+        "text": "发布"
+      },
+      {
         "pagePath": "pages/message/message",
         "iconPath": "/static/message/messageIcon.png",
         "selectedIconPath": "/static/message/messageSelectedIocn.png",
         "text": "消息"
       },
       {
-        "pagePath": "pages/my/my",
+        "pagePath": "pages/leaderboard/leaderboard",
+        "iconPath": "/static/leaderboard/leaderboardIcon.png",
+        "selectedIconPath": "/static/leaderboard/leaderboardSelectedIcon.png",
+        "text": "排行榜"
+      },
+      {
+        "pagePath": "pages/profile/profile",
         "iconPath": "/static/my/myIcon.png",
         "selectedIconPath": "/static/my/mySelectedIcon.png",
         "text": "我的"

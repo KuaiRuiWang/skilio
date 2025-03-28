@@ -19,9 +19,20 @@ export const getUserInfo = (forceRefresh = false) => {
     url: baseURL + '/getUserInfo',
     method: 'GET'
   }).then(response => {
-    // 将最新的用户信息存入本地缓存
-    uni.setStorageSync('userInfo', response.data);
-    return response.data;
+    if (response && response.data) {
+      // 将最新的用户信息存入本地缓存
+      uni.setStorageSync('userInfo', response.data);
+      return response.data;
+    } else {
+      throw new Error('获取用户信息失败');
+    }
+  }).catch(error => {
+    console.error('获取用户信息失败:', error);
+    // 如果请求失败但有缓存，返回缓存数据
+    if (cachedUserInfo) {
+      return cachedUserInfo;
+    }
+    throw error;
   });
 };
 

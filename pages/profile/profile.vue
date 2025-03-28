@@ -3,35 +3,35 @@
     <!-- 个人信息卡片 -->
     <view class="profile-header">
       <view class="profile-avatar">
-        <image :src="userInfo.avatar || 'https://randomuser.me/api/portraits/men/32.jpg'" mode="aspectFill"></image>
+        <image :src="userInfo.avatar || '/static/profile/user.png'" mode="aspectFill"></image>
       </view>
       <view class="profile-info">
-        <text class="profile-name">{{ userInfo.name || '张三' }}</text>
-        <text class="profile-bio">{{ userInfo.bio || '北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。' }}</text>
+        <text class="profile-name">{{ userInfo.name || '未命名' }}</text>
+        <text class="profile-bio">{{ userInfo.bio || '无' }}</text>
         <view class="profile-stats">
           <view class="stat-item">
             <image class="icon-image" src="/static/icons/time_b.png"></image>
-            <text class="stat-value">{{ userInfo.teachHours || 12 }}</text>
+            <text class="stat-value">{{ userInfo.teachHours || 0 }}</text>
             <text class="stat-label">教授时长</text>
           </view>
           <view class="stat-item">
             <image class="icon-image" src="/static/icons/累计学习时长.png"></image>
-            <text class="stat-value">{{ userInfo.learnHours || 8 }}</text>
+            <text class="stat-value">{{ userInfo.learnHours || 0 }}</text>
             <text class="stat-label">学习时长</text>
           </view>
           <view class="stat-item">
             <image class="icon-image" src="/static/icons/技能分.png"></image>
-            <text class="stat-value">{{ userInfo.skillsCount || 5 }}</text>
+            <text class="stat-value">{{ userInfo.skillsCount || 0 }}</text>
             <text class="stat-label">技能数</text>
           </view>
           <view class="stat-item">
             <image class="icon-image" src="/static/icons/评分.png"></image>
-            <text class="stat-value">{{ userInfo.rating || 4.8 }}</text>
+            <text class="stat-value">{{ userInfo.rating || 0 }}</text>
             <text class="stat-label">评分</text>
           </view>
         </view>
         <view class="profile-actions">
-          <button class="btn btn-primary" @click="navigateTo('/pages/settings/settings?tab=profile-settings')">
+          <button class="btn btn-primary" @click="navigateTo('/pages/settings/settings')">
             <image class="icon-image" style="margin-right: 20rpx;" src="/static/icons/编辑资料.png"></image>
             <text>编辑资料</text>
           </button>
@@ -47,10 +47,10 @@
     <view class="skill-coin-card">
       <view class="coin-header">
         <text class="coin-title">
-          <text class="iconfont icon-coin"></text>
+          <image class="icon-image" src="/static/profile/skilio.png"></image>
           我的技能币
         </text>
-        <text class="coin-balance">{{ userInfo.coins || 120 }}</text>
+        <text class="coin-balance">{{ userInfo.coins || 0 }}</text>
       </view>
       <view class="coin-actions">
         <view class="coin-btn" @click="navigateTo('/pages/wallet/wallet')">
@@ -178,16 +178,17 @@
 import { ref, reactive, onMounted } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 
+
 // 用户信息
 const userInfo = reactive({
-  name: '张三',
-  bio: '北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。',
-  avatar: 'http://8.134.185.186:9000/skilio/image/2025-03-17/e451e815-3b4c-466a-8a38-80fc94d1544b.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio_twTcAx%2F20250317%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250317T023103Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=64d10831595b44eeb178c5313699e6a20f7bebf3ddcf9104f208a6a53d14afbc',
-  teachHours: 12,
-  learnHours: 8,
-  skillsCount: 5,
-  rating: 4.8,
-  coins: 120
+  name: '张三',    //姓名
+  bio: '', //个人简介
+  avatar: '', //头像
+  teachHours: 0,  // 教学时长
+  learnHours: 0,  // 学习时长
+  skillsCount: 0, // 技能数
+  rating: 0,  //评分
+  coins: 0 //技能币
 });
 
 // 成就列表
@@ -334,10 +335,19 @@ const navigateToLeaderboard = () => {
   });
 };
 
+const loadUserData = () =>{
+  const newUserInfo = uni.getStorageSync('userInfo'); // 获取存储的 userInfo 对象
+  const { name, avatar } = newUserInfo; // 解构 name 和 avatar
+  userInfo.avatar=avatar
+  userInfo.name=name
+  console.log(userInfo)
+  
+}
+
 // 生命周期钩子
 onMounted(() => {
   // 这里可以加载用户数据
-  // loadUserData();
+   loadUserData();
 });
 </script>
 

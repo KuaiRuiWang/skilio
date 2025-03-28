@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "发布",
+  "usingComponents": {
+    "uni-data-select": "../../node-modules/@dcloudio/uni-ui/lib/uni-data-select/uni-data-select",
+    "uni-section": "../../node-modules/@dcloudio/uni-ui/lib/uni-section/uni-section"
+  }
+}

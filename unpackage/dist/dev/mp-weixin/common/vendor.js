@@ -6914,9 +6914,9 @@ function initOnError() {
   };
 }
 function initRuntimeSocketService() {
-  const hosts = "10.174.13.91,192.168.150.1,192.168.101.1,127.0.0.1";
+  const hosts = "169.254.222.14,192.168.101.1,10.175.42.223,127.0.0.1";
   const port = "8090";
-  const id = "mp-weixin_2oPjOM";
+  const id = "mp-weixin_QHwLlr";
   const lazy = typeof swan !== "undefined";
   let restoreError = lazy ? () => {
   } : initOnError();
@@ -8721,6 +8721,78 @@ const pages = [
     style: {
       navigationBarTitleText: "消息"
     }
+  },
+  {
+    path: "pages/chat/chat",
+    style: {
+      navigationBarTitleText: "消息"
+    }
+  },
+  {
+    path: "pages/matching/matching",
+    style: {
+      navigationBarTitleText: "匹配"
+    }
+  },
+  {
+    path: "pages/release/release",
+    style: {
+      navigationBarTitleText: "发布"
+    }
+  },
+  {
+    path: "pages/ai/ai",
+    style: {
+      navigationBarTitleText: "智慧AI"
+    }
+  },
+  {
+    path: "pages/leaderboard/leaderboard",
+    style: {
+      navigationBarTitleText: "排行榜"
+    }
+  },
+  {
+    path: "pages/item/item",
+    style: {
+      navigationBarTitleText: "技能项"
+    }
+  },
+  {
+    path: "pages/profile/profile",
+    style: {
+      navigationBarTitleText: "个人资料"
+    }
+  },
+  {
+    path: "pages/settings/settings",
+    style: {
+      navigationBarTitleText: "设置"
+    }
+  },
+  {
+    path: "pages/achievements/achievements",
+    style: {
+      navigationBarTitleText: "成就"
+    }
+  },
+  {
+    path: "pages/wallet/wallet",
+    style: {
+      navigationBarTitleText: "钱包"
+    }
+  },
+  {
+    path: "pages/search/search",
+    style: {
+      navigationBarTitleText: "搜索"
+    }
+  },
+  {
+    path: "pages/booking_transaction/booking_transaction",
+    style: {
+      navigationBarTitleText: "预约"
+    }
   }
 ];
 const globalStyle = {
@@ -8740,13 +8812,25 @@ const tabBar = {
       text: "主页"
     },
     {
+      pagePath: "pages/release/release",
+      iconPath: "/static/release/releaseIcon.png",
+      selectedIconPath: "/static/release/releaseSelectedIcon.png",
+      text: "发布"
+    },
+    {
       pagePath: "pages/message/message",
       iconPath: "/static/message/messageIcon.png",
       selectedIconPath: "/static/message/messageSelectedIocn.png",
       text: "消息"
     },
     {
-      pagePath: "pages/my/my",
+      pagePath: "pages/leaderboard/leaderboard",
+      iconPath: "/static/leaderboard/leaderboardIcon.png",
+      selectedIconPath: "/static/leaderboard/leaderboardSelectedIcon.png",
+      text: "排行榜"
+    },
+    {
+      pagePath: "pages/profile/profile",
       iconPath: "/static/my/myIcon.png",
       selectedIconPath: "/static/my/mySelectedIcon.png",
       text: "我的"
@@ -11723,9 +11807,12 @@ exports.fontData = fontData;
 exports.friendlyDate = friendlyDate;
 exports.index = index;
 exports.n = n$1;
+exports.nextTick$1 = nextTick$1;
 exports.o = o$1;
 exports.onLoad = onLoad;
+exports.onMounted = onMounted;
 exports.p = p$1;
+exports.reactive = reactive;
 exports.ref = ref;
 exports.resolveComponent = resolveComponent;
 exports.s = s$1;

@@ -1,10 +1,9 @@
 // utils/request.js
-// 后端地址
+import config from '@/config/index.js'
+
 //const baseURL = 'https://117.68.10.96:38350/wxUser'; 
 
-//const baseURL = 'http://localhost:8080/wxUser';
- 
-const baseURL = getApp().globalData.baseUrl; 
+//const baseURL = getApp().globalData.baseUrl; 
 
 const request = (options) => {
   // 从本地存储中获取 token
@@ -20,7 +19,7 @@ const request = (options) => {
   // 返回一个 Promise
   return new Promise((resolve, reject) => {
     uni.request({
-      url: baseURL + options.url, // 拼接完整请求地址
+      url: config.baseUrl + options.url, // 拼接完整请求地址
       method: options.method || 'GET', // 默认 GET 请求
       data: options.data || {}, // 请求参数
       header: header, // 请求头

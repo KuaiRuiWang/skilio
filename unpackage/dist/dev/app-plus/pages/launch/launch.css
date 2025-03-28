@@ -1,0 +1,119 @@
+
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100vh;
+  background: linear-gradient(180deg, #e0f7fa 0%, #ffffff 100%);
+}
+.header {
+  margin-top: 3.125rem;
+  text-align: center;
+}
+.logo {
+  width: 5.625rem;
+  height: 5.625rem;
+  margin-bottom: 0.9375rem;
+}
+.slogan {
+  display: block;
+  font-size: 1.0625rem;
+  color: #1e88e5;
+  margin-bottom: 1.5625rem;
+}
+.skill-icons {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+}
+.icon {
+  width: 2.1875rem;
+  height: 2.1875rem;
+}
+.login-btn {
+  position: fixed;
+  bottom: 2.5rem;
+  width: 75%;
+  height: 2.65625rem;
+  line-height: 2.65625rem;
+  border-radius: 1.32813rem;
+  background: #009688;
+  color: white;
+  font-size: 0.9375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.2);
+}
+.wx-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: 0.625rem;
+}
+
+/* 加载遮罩层样式 */
+.loading-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+.loading-content {
+  background: white;
+  padding: 1.25rem;
+  border-radius: 0.625rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.loading-spinner {
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 0.1875rem solid #f3f3f3;
+  border-top: 0.1875rem solid #009688;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 0.625rem;
+}
+.loading-text {
+  font-size: 0.875rem;
+  color: #333;
+}
+@keyframes spin {
+0% { transform: rotate(0deg);
+}
+100% { transform: rotate(360deg);
+}
+}
+
+/* 禁用按钮样式 */
+.login-btn[disabled] {
+  opacity: 0.7;
+  background: #cccccc;
+}
+
+/* 安卓端登录表单样式 */
+.login-form {
+  width: 75%;
+  margin-top: 1.5625rem;
+}
+.input {
+  width: 100%;
+  height: 2.65625rem;
+  line-height: 2.65625rem;
+  padding: 0 0.9375rem;
+  margin-bottom: 0.9375rem;
+  border-radius: 1.32813rem;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.1);
+}
+.input:focus {
+  outline: none;
+  box-shadow: 0 0.0625rem 0.25rem rgba(0, 0, 0, 0.2);
+}

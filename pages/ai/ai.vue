@@ -25,7 +25,12 @@
           :class="message.isUser ? 'user-message' : 'ai-message'"
         >
           <view class="avatar" :class="message.isUser ? 'user-avatar' : 'ai-avatar'">
-            <image :src="message.isUser ? userAvatar : aiAvatar" @error="handleImageError(message)"></image>
+            <image 
+              :src="message.isUser ? userAvatar : aiAvatar" 
+              @error="handleImageError(message)"
+              mode="aspectFill"
+              lazy-load
+            ></image>
           </view>
           <view class="message-content">
             <text class="message-text">{{ message.content }}</text>
@@ -67,7 +72,7 @@ const inputMessage = ref('');
 const scrollTop = ref(0);
 
 // 头像
-const userAvatar = ref('/static/user-avatar.png');
+const userAvatar = ref('/static/profile/user.png');
 const aiAvatar = ref('/static/icons/aislogo.png');
 
 // 输入框引用
@@ -162,17 +167,35 @@ const loadMoreMessages = () => {
 const handleImageError = (message) => {
   // 如果头像加载失败，使用默认图标
   if (message.isUser) {
-    userAvatar.value = '/static/default-user.png'; // 默认用户头像
+    userAvatar.value = '/static/profile/user.png';
   } else {
-    aiAvatar.value = '/static/default-ai.png'; // 默认AI头像
+    aiAvatar.value = '/static/icons/aislogo.png';
   }
 };
+
+// 监听键盘高度变化
+const keyboardHeight = ref(0);
+uni.onKeyboardHeightChange((res) => {
+  keyboardHeight.value = res.height;
+});
 
 onMounted(() => {
   // 初始化时滚动到底部
   scrollToBottom();
   // 初始化时聚焦输入框
   focusOnInput();
+  
+  // 监听页面显示
+  uni.onAppShow(() => {
+    // 页面显示时重新聚焦输入框
+    focusOnInput();
+  });
+  
+  // 监听页面隐藏
+  uni.onAppHide(() => {
+    // 页面隐藏时失去焦点
+    inputFocus.value = false;
+  });
 });
 </script>
 
@@ -185,7 +208,7 @@ onMounted(() => {
   position: relative;
   
   .header {
-    height: 90rpx;
+    height: 88rpx;
     background-color: white;
     display: flex;
     align-items: center;
@@ -195,9 +218,10 @@ onMounted(() => {
     position: sticky;
     top: 0;
     z-index: 10;
+    padding-top: env(safe-area-inset-top);
     
     .title {
-      font-size: 36rpx;
+      font-size: 32rpx;
       font-weight: bold;
       
       .skil {
@@ -219,6 +243,7 @@ onMounted(() => {
     padding: 20rpx;
     box-sizing: border-box;
     overflow-y: auto;
+    padding-bottom: calc(120rpx + env(safe-area-inset-bottom));
     
     .message-list {
       display: flex;
@@ -233,9 +258,9 @@ onMounted(() => {
         padding: 0 10rpx;
         
         .avatar {
-          min-width: 80rpx;
-          width: 80rpx;
-          height: 80rpx;
+          min-width: 70rpx;
+          width: 70rpx;
+          height: 70rpx;
           border-radius: 50%;
           overflow: hidden;
           box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.1);
@@ -243,20 +268,23 @@ onMounted(() => {
           display: flex;
           align-items: center;
           justify-content: center;
+          background-color: #f5f5f5;
           
           image {
             width: 100%;
             height: 100%;
+            object-fit: cover;
+            display: block;
           }
           
           text {
-            font-size: 32rpx;
+            font-size: 28rpx;
             font-weight: bold;
           }
         }
         
         .user-avatar {
-          background-color: #4a6bff;
+          background-color: white;
           
           text {
             color: white;
@@ -264,15 +292,13 @@ onMounted(() => {
         }
         
         .ai-avatar {
-          
-          
           text {
             color: white;
           }
         }
         
         .message-content {
-          max-width: 65%;
+          max-width: 70%;
           padding: 20rpx;
           border-radius: 10rpx;
           margin: 0 20rpx;
@@ -281,7 +307,8 @@ onMounted(() => {
           
           .message-text {
             font-size: 28rpx;
-            line-height: 1.5;
+            line-height: 1.6;
+            white-space: pre-wrap;
           }
         }
       }
@@ -319,29 +346,32 @@ onMounted(() => {
     position: sticky;
     bottom: 0;
     z-index: 10;
+    padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
     
     .message-input {
       flex: 1;
-      height: 80rpx;
+      height: 72rpx;
       background-color: #f5f5f5;
-      border-radius: 40rpx;
+      border-radius: 36rpx;
       padding: 0 30rpx;
       font-size: 28rpx;
       border: 1rpx solid #e8e8e8;
+      margin-bottom: env(safe-area-inset-bottom);
     }
     
     .send-button {
       width: 120rpx;
-      height: 80rpx;
+      height: 72rpx;
       background: linear-gradient(135deg, #4a6bff 0%, #5e7cff 100%);
       color: #ffffff;
-      border-radius: 40rpx;
+      border-radius: 36rpx;
       margin-left: 20rpx;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 28rpx;
       box-shadow: 0 4rpx 10rpx rgba(74, 107, 255, 0.2);
+      margin-bottom: env(safe-area-inset-bottom);
     }
   }
 }
