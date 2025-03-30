@@ -64,6 +64,8 @@ import { ref, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
+import { login } from '../api/auth'
+import type { userLoginDTO } from '../api/auth'
 
 defineOptions({
   name: 'LoginPage'
@@ -113,28 +115,45 @@ const handleLogin = async () => {
   loading.value = true
 
   try {
-    // 模拟API登录请求
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    // 假设登录成功
-    const userData = {
-      id: 1,
-      username: loginForm.username,
-      avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
+    // 根据输入内容判断是用户名还是手机号
+    const loginData: userLoginDTO = {
+      password: loginForm.password
     }
-    const token = 'mock-token-' + Math.random().toString(36).substr(2)
 
-    // 使用Pinia存储用户信息和token
-    userStore.setToken(token)
-    userStore.setUser(userData)
+    // 判断输入的是用户名还是手机号
+    if (/^\d+$/.test(loginForm.username)) {
+      // 如果全是数字，视为手机号
+      loginData.phone = loginForm.username
+    } else {
+      // 否则视为用户名
+      loginData.username = loginForm.username
+    }
 
-    ElMessage.success('登录成功')
+    // 调用登录API
+    const result = await login(loginData)
 
-    // 如果有重定向地址，则跳转到该地址
-    const redirectPath = route.query.redirect as string
-    router.push(redirectPath || '/')
-  } catch (error) {
-    ElMessage.error('登录失败，请检查账号和密码')
+    if (result.code === 1) {
+      // 登录成功
+      const { id, name, token } = result.data
+
+      // 使用Pinia存储用户信息和token
+      userStore.setToken(token)
+      userStore.setUser({
+        id,
+        username: name
+      })
+
+      ElMessage.success('登录成功')
+
+      // 如果有重定向地址，则跳转到该地址
+      const redirectPath = route.query.redirect as string
+      router.push(redirectPath || '/')
+    } else {
+      // 登录失败
+      ElMessage.error(result.msg || '登录失败，请检查账号和密码')
+    }
+  } catch (error: any) {
+    ElMessage.error(error.message || '登录失败，请检查账号和密码')
     console.error('登录错误:', error)
   } finally {
     loading.value = false
