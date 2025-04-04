@@ -12,19 +12,11 @@
           <div class="profile-stats">
             <div class="stat-item">
               <div class="stat-value">12</div>
-              <div class="stat-label">教授时长</div>
+              <div class="stat-label">已教课程</div>
             </div>
             <div class="stat-item">
               <div class="stat-value">8</div>
-              <div class="stat-label">学习时长</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value">5</div>
-              <div class="stat-label">技能数</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value">4.8</div>
-              <div class="stat-label">评分</div>
+              <div class="stat-label">已学课程</div>
             </div>
           </div>
           <div class="profile-actions">
@@ -74,10 +66,6 @@
           <div class="stats-item">
             <div class="stats-value">5/20</div>
             <div class="stats-label">已解锁成就</div>
-          </div>
-          <div class="stats-item">
-            <div class="stats-value">3</div>
-            <div class="stats-label">成就等级</div>
           </div>
           <div class="stats-item">
             <div class="stats-value achievement-coins">130</div>
@@ -159,7 +147,6 @@
               <p class="skill-description">{{ skill.description }}</p>
               <div class="skill-footer">
                 <div class="skill-price">{{ skill.price }}</div>
-                <div class="skill-matches">{{ skill.matches }}</div>
               </div>
             </div>
           </div>
@@ -176,7 +163,6 @@
               <p class="skill-description">{{ skill.description }}</p>
               <div class="skill-footer">
                 <div class="skill-price">{{ skill.price }}</div>
-                <div class="skill-matches">{{ skill.matches }}</div>
               </div>
             </div>
           </div>
@@ -195,7 +181,6 @@
               <p class="skill-description">{{ skill.description }}</p>
               <div class="skill-footer">
                 <div class="skill-price">{{ skill.price }}</div>
-                <div class="skill-matches">{{ skill.matches }}</div>
               </div>
             </div>
           </div>
@@ -308,22 +293,19 @@ const teachSkills = [
   {
     title: 'Vue.js前端开发入门到精通',
     description: '3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。',
-    price: '20币/小时',
-    matches: '5人想学',
+    price: '20技能币',
     status: '已发布'
   },
   {
     title: 'UI设计基础与实战',
     description: '熟悉Figma、Sketch等设计工具，可教授界面设计原则、交互设计和原型制作，有实际项目经验。',
-    price: '25币/小时',
-    matches: '3人想学',
+    price: '25技能币',
     status: '已发布'
   },
   {
     title: 'Python数据分析入门',
     description: '可教授Python基础、Pandas数据处理、Matplotlib数据可视化等内容，适合数据分析初学者。',
-    price: '15币/小时',
-    matches: '-',
+    price: '15技能币',
     status: '草稿'
   }
 ]
@@ -333,15 +315,13 @@ const learnSkills = [
   {
     title: '吉他弹唱入门',
     description: '想学习基础的吉他弹唱技巧，希望能够自弹自唱简单的民谣歌曲，完全零基础。',
-    price: '15币/小时',
-    matches: '2人能教',
+    price: '15技能币',
     status: '已发布'
   },
   {
     title: '摄影构图与后期',
     description: '想学习摄影的基本构图技巧和Lightroom后期处理，提升照片质量，有一定基础。',
-    price: '20币/小时',
-    matches: '4人能教',
+    price: '20技能币',
     status: '已发布'
   }
 ]
@@ -352,16 +332,14 @@ const historySkills = [
     type: 'teach',
     title: 'HTML/CSS基础教学',
     description: '教授了网页开发的基础知识，包括HTML标签、CSS样式和简单的页面布局。',
-    price: '15币/小时',
-    matches: '4.9分评价',
+    price: '15技能币',
     status: '已完成'
   },
   {
     type: 'learn',
     title: 'Java基础编程',
     description: '学习了Java语言基础、面向对象编程概念和简单的算法实现。',
-    price: '20币/小时',
-    matches: '4.7分评价',
+    price: '20技能币',
     status: '已完成'
   }
 ]
@@ -816,10 +794,6 @@ const logout = () => {
 .skill-price {
   color: #ff6b4a;
   font-weight: bold;
-}
-
-.skill-matches {
-  color: #4a6bff;
 }
 
 /* 充值和提现模态框样式 */

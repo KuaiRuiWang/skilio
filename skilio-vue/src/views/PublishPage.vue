@@ -36,16 +36,6 @@
               <el-option v-for="item in categories" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </div>
-          <div class="form-group">
-            <label class="form-label">技能标签</label>
-            <el-input v-model="tagInput" placeholder="输入标签并按回车添加" @keyup.enter="addTag('teach')" />
-            <div class="tags-container">
-              <el-tag v-for="(tag, index) in teachForm.tags" :key="index" class="tag selected" closable
-                @close="removeTag('teach', index)">
-                {{ tag }}
-              </el-tag>
-            </div>
-          </div>
         </div>
 
         <div class="form-section">
@@ -59,30 +49,28 @@
             <el-input v-model="teachForm.description" type="textarea" :rows="4" placeholder="详细描述你的技能内容、教学方式、适合人群等"
               class="form-textarea" />
           </div>
-          <div class="form-group">
-            <label class="form-label">你的经验与资质</label>
-            <el-input v-model="teachForm.experience" type="textarea" :rows="4" placeholder="描述你在这个领域的经验、资质或成就"
-              class="form-textarea" />
-          </div>
         </div>
 
         <div class="form-section">
           <h3>
             <el-icon>
               <Picture />
-            </el-icon> 技能展示
+            </el-icon> 课程封面
           </h3>
           <div class="form-group">
-            <label class="form-label">上传图片</label>
-            <el-upload class="upload-container" action="#" :auto-upload="false" :on-change="handleFileChange"
-              :on-remove="handleFileRemove" :file-list="teachForm.fileList" list-type="picture-card" :limit="5"
-              multiple>
-              <el-icon class="upload-icon">
-                <Plus />
-              </el-icon>
-              <div class="upload-text">点击或拖拽上传图片</div>
-              <div class="upload-hint">支持 JPG、PNG 格式，最多上传 5 张</div>
-            </el-upload>
+            <div class="cover-upload">
+              <el-upload class="upload-container" action="/api/upload" :show-file-list="false"
+                :on-success="handleCoverSuccess" :before-upload="beforeCoverUpload" :on-error="handleCoverError">
+                <div v-if="!coverUrl" class="upload-placeholder">
+                  <el-icon class="upload-icon">
+                    <Plus />
+                  </el-icon>
+                  <div class="upload-text">点击上传课程封面图</div>
+                  <div class="upload-tip">支持 JPG、PNG 格式，建议尺寸 800x600px</div>
+                </div>
+                <img v-else :src="coverUrl" class="cover-preview">
+              </el-upload>
+            </div>
           </div>
         </div>
 
@@ -93,30 +81,12 @@
             </el-icon> 价格设置
           </h3>
           <div class="form-group">
-            <label class="form-label">每小时价格<span>*</span></label>
+            <label class="form-label">总价格<span>*</span></label>
             <div class="price-input">
-              <el-input-number v-model="teachForm.price" :min="1" :max="1000" />
-              <div class="price-unit">技能币/小时</div>
+              <el-input-number v-model="teachForm.price" :min="1" :max="10000" />
+              <div class="price-unit">技能币</div>
             </div>
             <div class="form-hint">合理的价格更容易获得匹配</div>
-          </div>
-        </div>
-
-        <div class="form-section">
-          <h3>
-            <el-icon>
-              <Calendar />
-            </el-icon> 可教授时间
-          </h3>
-          <div class="form-group">
-            <label class="form-label">可教授时段<span>*</span></label>
-            <div class="tags-container">
-              <el-tag v-for="(time, index) in availableTimes" :key="index"
-                :class="['tag', teachForm.availableTimes.includes(time) ? 'selected' : '']"
-                @click="toggleTimeTag('teach', time)">
-                {{ time }}
-              </el-tag>
-            </div>
           </div>
         </div>
 
@@ -145,16 +115,6 @@
               <el-option v-for="item in categories" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </div>
-          <div class="form-group">
-            <label class="form-label">技能标签</label>
-            <el-input v-model="tagInput" placeholder="输入标签并按回车添加" @keyup.enter="addTag('learn')" />
-            <div class="tags-container">
-              <el-tag v-for="(tag, index) in learnForm.tags" :key="index" class="tag selected" closable
-                @close="removeTag('learn', index)">
-                {{ tag }}
-              </el-tag>
-            </div>
-          </div>
         </div>
 
         <div class="form-section">
@@ -168,11 +128,6 @@
             <el-input v-model="learnForm.description" type="textarea" :rows="4" placeholder="详细描述你想学习的内容、目标、当前基础等"
               class="form-textarea" />
           </div>
-          <div class="form-group">
-            <label class="form-label">对老师的期望</label>
-            <el-input v-model="learnForm.expectations" type="textarea" :rows="4" placeholder="描述你对老师的期望，如教学经验、风格等"
-              class="form-textarea" />
-          </div>
         </div>
 
         <div class="form-section">
@@ -182,30 +137,12 @@
             </el-icon> 价格设置
           </h3>
           <div class="form-group">
-            <label class="form-label">每小时价格<span>*</span></label>
+            <label class="form-label">总价格<span>*</span></label>
             <div class="price-input">
-              <el-input-number v-model="learnForm.price" :min="1" :max="1000" />
-              <div class="price-unit">技能币/小时</div>
+              <el-input-number v-model="learnForm.price" :min="1" :max="10000" />
+              <div class="price-unit">技能币</div>
             </div>
             <div class="form-hint">合理的价格更容易获得匹配</div>
-          </div>
-        </div>
-
-        <div class="form-section">
-          <h3>
-            <el-icon>
-              <Calendar />
-            </el-icon> 可学习时间
-          </h3>
-          <div class="form-group">
-            <label class="form-label">可学习时段<span>*</span></label>
-            <div class="tags-container">
-              <el-tag v-for="(time, index) in availableTimes" :key="index"
-                :class="['tag', learnForm.availableTimes.includes(time) ? 'selected' : '']"
-                @click="toggleTimeTag('learn', time)">
-                {{ time }}
-              </el-tag>
-            </div>
           </div>
         </div>
 
@@ -222,7 +159,7 @@
 import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
-  InfoFilled, Document, Picture, Money, Calendar, Plus
+  InfoFilled, Document, Picture, Money, Plus
 } from '@element-plus/icons-vue'
 
 defineOptions({
@@ -231,12 +168,6 @@ defineOptions({
 
 // 发布类型
 const publishType = ref('teach')
-
-// 标签输入
-const tagInput = ref('')
-
-// 可选时间段
-const availableTimes = ['工作日白天', '工作日晚上', '周末全天']
 
 // 技能分类
 const categories = [
@@ -253,62 +184,19 @@ const categories = [
 const teachForm = reactive({
   title: '',
   category: '',
-  tags: ['前端开发', 'Vue.js', 'JavaScript'],
   description: '',
-  experience: '',
-  fileList: [],
   price: 20,
-  availableTimes: ['工作日晚上', '周末全天']
 })
 
 // 想学习表单数据
 const learnForm = reactive({
   title: '',
   category: '',
-  tags: ['吉他', '民谣', '弹唱'],
   description: '',
-  expectations: '',
   price: 15,
-  availableTimes: ['工作日晚上', '周末全天']
 })
 
-// 添加标签
-const addTag = (formType: 'teach' | 'learn') => {
-  if (tagInput.value.trim()) {
-    const form = formType === 'teach' ? teachForm : learnForm
-    if (!form.tags.includes(tagInput.value.trim())) {
-      form.tags.push(tagInput.value.trim())
-    }
-    tagInput.value = ''
-  }
-}
-
-// 移除标签
-const removeTag = (formType: 'teach' | 'learn', index: number) => {
-  const form = formType === 'teach' ? teachForm : learnForm
-  form.tags.splice(index, 1)
-}
-
-// 切换时间标签
-const toggleTimeTag = (formType: 'teach' | 'learn', time: string) => {
-  const form = formType === 'teach' ? teachForm : learnForm
-  const index = form.availableTimes.indexOf(time)
-  if (index === -1) {
-    form.availableTimes.push(time)
-  } else {
-    form.availableTimes.splice(index, 1)
-  }
-}
-
-// 处理文件变更
-const handleFileChange = (file: any) => {
-  console.log('File changed:', file)
-}
-
-// 处理文件移除
-const handleFileRemove = (file: any) => {
-  console.log('File removed:', file)
-}
+const coverUrl = ref('')
 
 // 保存为草稿
 const saveAsDraft = (formType: 'teach' | 'learn') => {
@@ -337,13 +225,35 @@ const publishSkill = (formType: 'teach' | 'learn') => {
     return
   }
 
-  if (form.availableTimes.length === 0) {
-    ElMessage.error('请选择可用时间')
-    return
-  }
-
   console.log('发布技能:', form)
   ElMessage.success('发布成功！')
+}
+
+// 上传前验证
+const beforeCoverUpload = (file: File) => {
+  const isImage = file.type === 'image/jpeg' || file.type === 'image/png'
+  const isLt5M = file.size / 1024 / 1024 < 5
+
+  if (!isImage) {
+    ElMessage.error('封面图片只能是 JPG 或 PNG 格式!')
+    return false
+  }
+  if (!isLt5M) {
+    ElMessage.error('封面图片大小不能超过 5MB!')
+    return false
+  }
+  return true
+}
+
+// 上传成功回调
+const handleCoverSuccess = (res: any) => {
+  coverUrl.value = res.url
+  ElMessage.success('封面上传成功')
+}
+
+// 上传失败回调
+const handleCoverError = () => {
+  ElMessage.error('封面上传失败，请重试')
 }
 </script>
 
@@ -459,28 +369,6 @@ const publishSkill = (formType: 'teach' | 'learn') => {
   margin-top: 5px;
 }
 
-/* 标签选择 */
-.tags-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.tag {
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.tag:hover {
-  background-color: #dce4ff;
-}
-
-.tag.selected {
-  background-color: #4a6bff;
-  color: white;
-}
-
 /* 图片上传 */
 .upload-container {
   border: 2px dashed #ddd;
@@ -563,5 +451,31 @@ const publishSkill = (formType: 'teach' | 'learn') => {
   .form-actions .el-button {
     width: 100%;
   }
+}
+
+.cover-upload {
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.upload-placeholder {
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.cover-preview {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+:deep(.el-upload) {
+  width: 100%;
+}
+
+:deep(.el-upload-dragger) {
+  width: 100%;
+  height: auto;
 }
 </style>

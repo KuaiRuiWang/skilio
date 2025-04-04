@@ -14,9 +14,10 @@ import { ref } from 'vue'
 import SearchSection from '../components/SearchSection.vue'
 import SkillTags from '../components/SkillTags.vue'
 import SkillCardSection from '../components/SkillCardSection.vue'
+import type { Skill } from '../components/SkillCard.vue'
 
 // Mock data for skills
-const recommendedSkills = ref([
+const recommendedSkills = ref<Skill[]>([
   {
     id: 1,
     type: 'teach',
@@ -25,7 +26,7 @@ const recommendedSkills = ref([
     imageUrl: 'https://images.unsplash.com/photo-1587620962725-abab7fe55159?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '张开发',
     userAvatar: 'https://randomuser.me/api/portraits/men/42.jpg',
-    price: '20币/小时'
+    price: 20
   },
   {
     id: 2,
@@ -35,7 +36,7 @@ const recommendedSkills = ref([
     imageUrl: 'https://images.unsplash.com/photo-1549213783-8284d0336c4f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '李音乐',
     userAvatar: 'https://randomuser.me/api/portraits/women/42.jpg',
-    price: '15币/小时'
+    price: 15
   },
   {
     id: 3,
@@ -45,7 +46,7 @@ const recommendedSkills = ref([
     imageUrl: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '王职场',
     userAvatar: 'https://randomuser.me/api/portraits/women/22.jpg',
-    price: '25币/小时'
+    price: 25
   },
   {
     id: 4,
@@ -55,11 +56,11 @@ const recommendedSkills = ref([
     imageUrl: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '赵数据',
     userAvatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    price: '30币/小时'
+    price: 30
   }
 ])
 
-const popularLearningSkills = ref([
+const popularLearningSkills = ref<Skill[]>([
   {
     id: 5,
     type: 'learn',
@@ -68,7 +69,7 @@ const popularLearningSkills = ref([
     imageUrl: 'https://images.unsplash.com/photo-1551033406-611cf9a28f67?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '陈同学',
     userAvatar: 'https://randomuser.me/api/portraits/men/62.jpg',
-    price: '10币/小时'
+    price: 10
   },
   {
     id: 6,
@@ -78,7 +79,7 @@ const popularLearningSkills = ref([
     imageUrl: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '林同学',
     userAvatar: 'https://randomuser.me/api/portraits/women/62.jpg',
-    price: '20币/小时'
+    price: 20
   },
   {
     id: 7,
@@ -88,7 +89,7 @@ const popularLearningSkills = ref([
     imageUrl: 'https://images.unsplash.com/photo-1483058712412-4245e9b90334?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '黄同学',
     userAvatar: 'https://randomuser.me/api/portraits/women/32.jpg',
-    price: '15币/小时'
+    price: 15
   },
   {
     id: 8,
@@ -98,7 +99,7 @@ const popularLearningSkills = ref([
     imageUrl: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '刘同学',
     userAvatar: 'https://randomuser.me/api/portraits/men/22.jpg',
-    price: '25币/小时'
+    price: 25
   }
 ])
 </script>

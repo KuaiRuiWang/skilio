@@ -19,10 +19,6 @@
               <div class="stats-label">已解锁成就</div>
             </div>
             <div class="stats-item">
-              <div class="stats-value">{{ achievementLevel }}</div>
-              <div class="stats-label">成就等级</div>
-            </div>
-            <div class="stats-item">
               <div class="stats-value reward-value">{{ totalRewards }}</div>
               <div class="stats-label">累计奖励技能币</div>
             </div>
@@ -114,9 +110,7 @@ import {
   Star,
   User,
   Reading,
-  ChatLineRound,
   Calendar,
-  Medal,
   Opportunity,
   Collection,
   School,
@@ -165,17 +159,6 @@ const achievements = ref([
     completedDate: '2023-09-25'
   },
   {
-    id: 4,
-    title: '热心评价',
-    description: '给 5 个技能交换评分',
-    icon: ChatLineRound,
-    current: 5,
-    target: 5,
-    reward: 15,
-    completed: true,
-    completedDate: '2023-10-05'
-  },
-  {
     id: 5,
     title: '坚持不懈',
     description: '连续登录 7 天',
@@ -185,17 +168,6 @@ const achievements = ref([
     reward: 15,
     completed: true,
     completedDate: '2023-10-10'
-  },
-  {
-    id: 6,
-    title: '备受好评',
-    description: '获得 10 个五星评价',
-    icon: Medal,
-    current: 7,
-    target: 10,
-    reward: 50,
-    completed: false,
-    completedDate: null
   },
   {
     id: 7,
@@ -233,7 +205,7 @@ const achievements = ref([
   {
     id: 10,
     title: '超级导师',
-    description: '累计教授超过 50 小时',
+    description: '累计教授50名学员',
     icon: Lock,
     current: 12,
     target: 50,
@@ -244,7 +216,7 @@ const achievements = ref([
   {
     id: 11,
     title: '终身学习者',
-    description: '累计学习超过 100 小时',
+    description: '累计学习100门课程',
     icon: Lock,
     current: 8,
     target: 100,
@@ -290,17 +262,6 @@ const lockedAchievements = computed(() => {
 // 总成就数
 const totalAchievements = computed(() => {
   return achievements.value.length
-})
-
-// 成就等级
-const achievementLevel = computed(() => {
-  const completedCount = completedAchievements.value.length
-  if (completedCount >= 10) return 5
-  if (completedCount >= 8) return 4
-  if (completedCount >= 5) return 3
-  if (completedCount >= 3) return 2
-  if (completedCount >= 1) return 1
-  return 0
 })
 
 // 累计奖励

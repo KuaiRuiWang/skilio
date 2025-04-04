@@ -14,7 +14,7 @@
           <el-avatar :size="24" :src="skill.userAvatar"></el-avatar>
           <span>{{ skill.userName }}</span>
         </div>
-        <div class="skill-price">{{ skill.price }}</div>
+        <div class="skill-price">{{ skill.price }}技能币</div>
       </div>
     </div>
   </el-card>
@@ -29,7 +29,7 @@ export interface Skill {
   imageUrl: string
   userName: string
   userAvatar: string
-  price: string
+  price: number
 }
 
 import { defineComponent } from 'vue'

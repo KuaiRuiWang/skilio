@@ -22,33 +22,8 @@
         <!-- 基本信息区 -->
         <div class="skill-info">
           <h1 class="skill-title">{{ skill.title }}</h1>
-          <div class="skill-meta">
-            <div class="skill-meta-item">
-              <el-icon>
-                <Calendar />
-              </el-icon>
-              可约时间：{{ skill.availableTimes.join('，') }}
-            </div>
-            <div class="skill-meta-item">
-              <el-icon>
-                <User />
-              </el-icon>
-              {{ skill.type === 'teach' ? `${skill.interestedCount}人想学` : `${skill.teacherCount}人能教` }}
-            </div>
-            <div class="skill-meta-item">
-              <el-icon>
-                <Star />
-              </el-icon>
-              评分：{{ skill.rating }} ({{ skill.reviewCount }}条评价)
-            </div>
-          </div>
           <div class="skill-price">
-            {{ skill.price }} <small>技能币/小时</small>
-          </div>
-          <div class="skill-tags">
-            <el-tag v-for="(tag, index) in skill.tags" :key="index" class="skill-tag">
-              {{ tag }}
-            </el-tag>
+            {{ skill.price }} <small>技能币</small>
           </div>
         </div>
 
@@ -57,15 +32,9 @@
           <h3 class="section-title">
             <el-icon>
               <Document />
-            </el-icon> 技能描述
+            </el-icon> 技能课程描述
           </h3>
           <div class="description-text" v-html="skill.description"></div>
-
-          <h3 class="section-title">
-            <el-icon>
-              <Trophy />
-            </el-icon> 我的经验与资质
-          </h3>
           <div class="description-text" v-html="skill.experience"></div>
         </div>
 
@@ -75,36 +44,11 @@
           <div class="teacher-details">
             <h3 class="teacher-name">{{ skill.teacher.name }}</h3>
             <p class="teacher-bio">{{ skill.teacher.bio }}</p>
-            <div class="teacher-stats">
-              <div>教授时长：<span>{{ skill.teacher.teachingHours }}小时</span></div>
-              <div>学生数：<span>{{ skill.teacher.studentCount }}人</span></div>
-              <div>平均评分：<span>{{ skill.teacher.rating }}</span></div>
-            </div>
           </div>
           <div class="teacher-actions">
-            <el-button type="primary" @click="goToBooking">立即预约</el-button>
-            <el-button @click="viewTeacherProfile">查看主页</el-button>
+            <el-button type="primary" size="large" class="action-btn" @click="goToBooking">立即学习</el-button>
+            <el-button size="large" class="action-btn" @click="viewTeacherProfile">查看主页</el-button>
           </div>
-        </div>
-
-        <!-- 预约部分 -->
-        <div class="booking-section" id="booking-section">
-          <h3 class="section-title">
-            <el-icon>
-              <Calendar />
-            </el-icon> 选择预约时间
-          </h3>
-          <div class="available-time">
-            <div class="time-slots">
-              <div v-for="(slot, index) in timeSlots" :key="index"
-                :class="['time-slot', selectedTimeSlot === index ? 'selected' : '']" @click="selectTimeSlot(index)">
-                {{ slot }}
-              </div>
-            </div>
-          </div>
-          <el-button type="primary" class="btn-large" @click="confirmBooking">
-            确认预约 (消费{{ skill.price }}技能币)
-          </el-button>
         </div>
       </el-card>
 
@@ -122,11 +66,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SkillCard from '../components/SkillCard.vue'
 import {
-  Calendar, User, Star, Document, Trophy,
+  Document,
 } from '@element-plus/icons-vue'
 
 defineOptions({
@@ -142,23 +86,11 @@ interface RelatedSkill {
   imageUrl: string
   userName: string
   userAvatar: string
-  price: string
+  price: number
 }
 
 const route = useRoute()
 const router = useRouter()
-const selectedTimeSlot = ref(3) // 默认选中第四个时间槽
-
-// 时间槽
-const timeSlots = [
-  '周一 19:00-21:00',
-  '周二 19:00-21:00',
-  '周三 19:00-21:00',
-  '周六 14:00-16:00',
-  '周六 16:00-18:00',
-  '周日 10:00-12:00',
-  '周日 14:00-16:00'
-]
 
 // 技能分类
 const categories = [
@@ -187,8 +119,6 @@ const skill = reactive({
   availableTimes: ['工作日晚上', '周末全天'],
   interestedCount: 5,
   teacherCount: 3,
-  rating: 4.9,
-  reviewCount: 15,
   price: 20,
   tags: ['前端开发', 'Vue.js', 'JavaScript', '组件化开发', '零基础入门'],
   description: `
@@ -215,11 +145,8 @@ const skill = reactive({
   teacher: {
     id: 42,
     name: '张开发',
-    bio: '前端开发工程师 | 3年经验 | 热爱分享技术',
-    avatar: 'https://randomuser.me/api/portraits/men/42.jpg',
-    teachingHours: 36,
-    studentCount: 15,
-    rating: 4.9
+    bio: '热爱分享技术，专注前端开发3年',
+    avatar: 'https://randomuser.me/api/portraits/men/42.jpg'
   }
 })
 
@@ -233,7 +160,7 @@ const relatedSkills: RelatedSkill[] = [
     imageUrl: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '李全栈',
     userAvatar: 'https://randomuser.me/api/portraits/men/45.jpg',
-    price: '25币/小时'
+    price: 25
   },
   {
     id: 11,
@@ -243,7 +170,7 @@ const relatedSkills: RelatedSkill[] = [
     imageUrl: 'https://images.unsplash.com/photo-1581276879432-15e50529f34b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '张React',
     userAvatar: 'https://randomuser.me/api/portraits/women/45.jpg',
-    price: '22币/小时'
+    price: 22
   },
   {
     id: 12,
@@ -253,24 +180,13 @@ const relatedSkills: RelatedSkill[] = [
     imageUrl: 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
     userName: '刘设计',
     userAvatar: 'https://randomuser.me/api/portraits/women/30.jpg',
-    price: '18币/小时'
+    price: 18
   }
 ]
-
-// 选择时间槽
-const selectTimeSlot = (index: number) => {
-  selectedTimeSlot.value = index
-}
 
 // 查看教师主页
 const viewTeacherProfile = () => {
   router.push(`/profile?userId=${skill.teacher.id}`)
-}
-
-// 确认预约
-const confirmBooking = () => {
-  // 跳转到预约页面
-  goToBooking()
 }
 
 // 跳转到预约页面
@@ -325,11 +241,11 @@ onMounted(() => {
 
     // 更新教师信息
     const teachers = [
-      { id: 42, name: '张开发', bio: '前端开发工程师 | 3年经验 | 热爱分享技术', avatar: 'men/42', teachingHours: 36, studentCount: 15, rating: 4.9 },
-      { id: 45, name: '李全栈', bio: '全栈开发工程师 | 5年经验 | 热爱分享技术', avatar: 'men/45', teachingHours: 48, studentCount: 20, rating: 4.8 },
-      { id: 30, name: '刘设计', bio: 'UI/UX设计师 | 4年经验 | 热爱分享技术', avatar: 'women/30', teachingHours: 42, studentCount: 18, rating: 4.7 },
-      { id: 22, name: '王数据', bio: '数据分析师 | 3年经验 | 热爱分享技术', avatar: 'men/22', teachingHours: 30, studentCount: 12, rating: 4.9 },
-      { id: 32, name: '赵摄影', bio: '摄影师 | 6年经验 | 热爱分享技术', avatar: 'men/32', teachingHours: 54, studentCount: 25, rating: 4.8 }
+      { id: 42, name: '张开发', bio: '热爱分享技术，专注前端开发3年', avatar: 'men/42' },
+      { id: 45, name: '李全栈', bio: '全栈开发者，热衷技术创新', avatar: 'men/45' },
+      { id: 30, name: '刘设计', bio: 'UI设计师，追求极致用户体验', avatar: 'women/30' },
+      { id: 22, name: '王数据', bio: '数据分析专家，擅长数据可视化', avatar: 'men/22' },
+      { id: 32, name: '赵摄影', bio: '专业摄影师，记录美好瞬间', avatar: 'men/32' }
     ]
 
     const teacherIndex = (skillId - 1) % teachers.length
@@ -339,10 +255,7 @@ onMounted(() => {
       id: teacher.id,
       name: teacher.name,
       bio: teacher.bio,
-      avatar: `https://randomuser.me/api/portraits/${teacher.avatar}.jpg`,
-      teachingHours: teacher.teachingHours,
-      studentCount: teacher.studentCount,
-      rating: teacher.rating
+      avatar: `https://randomuser.me/api/portraits/${teacher.avatar}.jpg`
     }
   }
 })
@@ -408,25 +321,6 @@ onMounted(() => {
   color: #333;
 }
 
-.skill-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  margin-bottom: 20px;
-  color: #666;
-  font-size: 14px;
-}
-
-.skill-meta-item {
-  display: flex;
-  align-items: center;
-}
-
-.skill-meta-item .el-icon {
-  margin-right: 6px;
-  color: #4a6bff;
-}
-
 .skill-price {
   font-size: 24px;
   color: #ff6b4a;
@@ -437,18 +331,6 @@ onMounted(() => {
 .skill-price small {
   font-size: 16px;
   font-weight: normal;
-}
-
-.skill-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.skill-tag {
-  background-color: #eef1ff;
-  color: #4a6bff;
-  border: none;
 }
 
 /* 技能详细描述 */
@@ -499,67 +381,28 @@ onMounted(() => {
 .teacher-name {
   font-size: 18px;
   font-weight: 600;
-  margin-bottom: 5px;
+  margin-bottom: 10px;
 }
 
 .teacher-bio {
   color: #666;
   font-size: 14px;
-  margin-bottom: 10px;
-}
-
-.teacher-stats {
-  display: flex;
-  gap: 15px;
-  font-size: 14px;
-  color: #666;
-}
-
-.teacher-stats span {
-  color: #4a6bff;
-  font-weight: 500;
+  line-height: 1.6;
 }
 
 .teacher-actions {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-direction: row;
+  gap: 15px;
+  margin-left: auto;
 }
 
-/* 预约部分 */
-.booking-section {
-  padding: 25px;
-}
-
-.time-slots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 15px;
-  margin-bottom: 20px;
-}
-
-.time-slot {
-  background-color: #eef1ff;
-  color: #4a6bff;
-  padding: 8px 15px;
+.action-btn {
+  min-width: 120px;
+  font-size: 15px;
   border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.3s;
-  text-align: center;
-}
-
-.time-slot:hover,
-.time-slot.selected {
-  background-color: #4a6bff;
-  color: white;
-}
-
-.btn-large {
-  width: 100%;
-  padding: 14px 30px;
-  font-size: 16px;
+  padding: 12px 24px;
+  height: auto;
 }
 
 /* 相关技能推荐 */
@@ -606,6 +449,12 @@ onMounted(() => {
   .teacher-actions {
     width: 100%;
     margin-top: 10px;
+    justify-content: center;
+  }
+
+  .action-btn {
+    flex: 1;
+    max-width: 200px;
   }
 }
 </style>

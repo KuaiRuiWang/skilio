@@ -11,100 +11,13 @@
       <div class="booking-card">
         <!-- 步骤指示器 -->
         <el-steps :active="currentStep" finish-status="success" class="steps-indicator">
-          <el-step title="选择时间"></el-step>
           <el-step title="确认信息"></el-step>
           <el-step title="支付订单"></el-step>
           <el-step title="完成预约"></el-step>
         </el-steps>
 
-        <!-- 步骤1：选择时间 -->
+        <!-- 步骤1：确认信息 -->
         <div v-if="currentStep === 0">
-          <div class="form-section">
-            <h3>
-              <el-icon>
-                <Calendar />
-              </el-icon>
-              选择日期
-            </h3>
-            <div class="date-selector">
-              <div v-for="(date, index) in availableDates" :key="index" class="date-item"
-                :class="{ 'selected': selectedDate === date.value }" @click="selectDate(date.value)">
-                <div class="date-day">{{ date.day }}</div>
-                <div class="date-weekday">{{ date.weekday }}</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-section">
-            <h3>
-              <el-icon>
-                <Clock />
-              </el-icon>
-              选择时间段
-            </h3>
-            <div class="time-selector">
-              <div v-for="(time, index) in availableTimes" :key="index" class="time-item" :class="{
-                'selected': selectedTime === time.value,
-                'disabled': time.disabled
-              }" @click="time.disabled ? null : selectTime(time.value)">
-                {{ time.label }}
-              </div>
-            </div>
-          </div>
-
-          <div class="form-section">
-            <h3>
-              <el-icon>
-                <User />
-              </el-icon>
-              老师信息
-            </h3>
-            <div class="teacher-card">
-              <el-avatar :size="60" :src="teacher.avatar" class="teacher-avatar"></el-avatar>
-              <div class="teacher-info">
-                <div class="teacher-name">{{ teacher.name }}</div>
-                <div class="teacher-bio">{{ teacher.bio }}</div>
-                <div class="teacher-stats">
-                  <div class="teacher-stat">
-                    <el-icon>
-                      <Star />
-                    </el-icon> {{ teacher.rating }}分
-                  </div>
-                  <div class="teacher-stat">
-                    <el-icon>
-                      <User />
-                    </el-icon> {{ teacher.students }}名学员
-                  </div>
-                  <div class="teacher-stat">
-                    <el-icon>
-                      <Clock />
-                    </el-icon> {{ teacher.hours }}小时教学
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-section">
-            <h3>
-              <el-icon>
-                <ChatDotRound />
-              </el-icon>
-              留言给老师（选填）
-            </h3>
-            <div class="form-group">
-              <el-input v-model="message" type="textarea" :rows="3" placeholder="有什么想提前告知老师的，可以在这里留言..."></el-input>
-            </div>
-          </div>
-
-          <div class="form-actions">
-            <el-button class="btn-outline" @click="goBack">返回</el-button>
-            <el-button type="primary" class="btn-primary" @click="nextStep">下一步</el-button>
-          </div>
-        </div>
-
-        <!-- 步骤2：确认信息 -->
-        <div v-if="currentStep === 1">
           <div class="form-section">
             <h3>
               <el-icon>
@@ -121,18 +34,6 @@
                 <div class="summary-label">授课老师</div>
                 <div class="summary-value">{{ teacher.name }}</div>
               </div>
-              <div class="summary-item">
-                <div class="summary-label">授课时间</div>
-                <div class="summary-value">{{ formatBookingTime() }}</div>
-              </div>
-              <div class="summary-item">
-                <div class="summary-label">课程时长</div>
-                <div class="summary-value">1小时</div>
-              </div>
-              <div class="summary-item">
-                <div class="summary-label">授课方式</div>
-                <div class="summary-value">线上授课（视频会议）</div>
-              </div>
             </div>
           </div>
 
@@ -144,46 +45,21 @@
               费用信息
             </h3>
             <div class="payment-summary">
-              <div class="payment-item">
-                <div class="label">课程费用</div>
-                <div class="value">{{ price }}币 × 1小时</div>
-              </div>
-              <div class="payment-item">
-                <div class="label">平台服务费</div>
-                <div class="value">{{ serviceFee }}币</div>
-              </div>
-              <div class="payment-item">
-                <div class="label">优惠券</div>
-                <div class="value">-{{ discount }}币</div>
-              </div>
               <div class="payment-total">
                 <div class="label">总计</div>
-                <div class="amount">{{ totalAmount }}币</div>
+                <div class="amount">{{ price }}币</div>
               </div>
-            </div>
-          </div>
-
-          <div class="form-section">
-            <h3>
-              <el-icon>
-                <Ticket />
-              </el-icon>
-              使用优惠券
-            </h3>
-            <div class="coupon-selector">
-              <el-input v-model="couponCode" placeholder="输入优惠券码"></el-input>
-              <el-button @click="applyCoupon">应用</el-button>
             </div>
           </div>
 
           <div class="form-actions">
-            <el-button class="btn-outline" @click="prevStep">上一步</el-button>
+            <el-button class="btn-outline" @click="goBack">返回</el-button>
             <el-button type="primary" class="btn-primary" @click="nextStep">下一步</el-button>
           </div>
         </div>
 
-        <!-- 步骤3：支付订单 -->
-        <div v-if="currentStep === 2">
+        <!-- 步骤2：支付订单 -->
+        <div v-if="currentStep === 1">
           <div class="form-section">
             <h3>
               <el-icon>
@@ -238,7 +114,7 @@
             <div class="payment-summary">
               <div class="payment-total">
                 <div class="label">应付金额</div>
-                <div class="amount">{{ totalAmount }}币</div>
+                <div class="amount">{{ price }}币</div>
               </div>
             </div>
           </div>
@@ -249,8 +125,8 @@
           </div>
         </div>
 
-        <!-- 步骤4：完成预约 -->
-        <div v-if="currentStep === 3">
+        <!-- 步骤3：完成预约 -->
+        <div v-if="currentStep === 2">
           <div class="confirmation-card">
             <el-icon class="confirmation-icon">
               <CircleCheckFilled />
@@ -258,7 +134,6 @@
             <div class="confirmation-title">预约成功！</div>
             <div class="confirmation-message">
               你已成功预约 {{ skillTitle }} 课程<br>
-              上课时间：{{ formatBookingTime() }}<br>
               老师将在课前与你取得联系
             </div>
             <div class="form-actions" style="justify-content: center;">
@@ -273,18 +148,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
-  Calendar,
-  Clock,
-  User,
-  Star,
-  ChatDotRound,
   InfoFilled,
   Coin,
-  Ticket,
   Wallet,
   Lock,
   Document,
@@ -305,53 +174,16 @@ const currentStep = ref(0)
 const skillId = ref(route.query.id as string || '1')
 const skillTitle = ref(decodeURIComponent(route.query.title as string || 'Vue.js前端开发入门到精通'))
 
-// 日期和时间选择
-const today = new Date()
-const availableDates = ref([
-  { day: today.getDate(), weekday: '今天', value: today.toISOString().split('T')[0] },
-  { day: today.getDate() + 1, weekday: '明天', value: new Date(today.setDate(today.getDate() + 1)).toISOString().split('T')[0] },
-  { day: today.getDate() + 1, weekday: '周三', value: new Date(today.setDate(today.getDate() + 1)).toISOString().split('T')[0] },
-  { day: today.getDate() + 1, weekday: '周四', value: new Date(today.setDate(today.getDate() + 1)).toISOString().split('T')[0] },
-  { day: today.getDate() + 1, weekday: '周五', value: new Date(today.setDate(today.getDate() + 1)).toISOString().split('T')[0] },
-  { day: today.getDate() + 1, weekday: '周六', value: new Date(today.setDate(today.getDate() + 1)).toISOString().split('T')[0] },
-  { day: today.getDate() + 1, weekday: '周日', value: new Date(today.setDate(today.getDate() + 1)).toISOString().split('T')[0] }
-])
-
-const availableTimes = ref([
-  { label: '09:00-10:00', value: '09:00-10:00', disabled: true },
-  { label: '10:00-11:00', value: '10:00-11:00', disabled: true },
-  { label: '11:00-12:00', value: '11:00-12:00', disabled: false },
-  { label: '14:00-15:00', value: '14:00-15:00', disabled: false },
-  { label: '15:00-16:00', value: '15:00-16:00', disabled: false },
-  { label: '16:00-17:00', value: '16:00-17:00', disabled: false },
-  { label: '19:00-20:00', value: '19:00-20:00', disabled: false },
-  { label: '20:00-21:00', value: '20:00-21:00', disabled: false }
-])
-
-const selectedDate = ref(availableDates.value[2].value)
-const selectedTime = ref('15:00-16:00')
-const message = ref('')
-
 // 老师信息
 const teacher = ref({
   name: '张开发',
   avatar: 'https://randomuser.me/api/portraits/men/42.jpg',
-  bio: '3年前端开发经验，擅长Vue全家桶、组件化开发、状态管理',
-  rating: 4.9,
-  students: 12,
-  hours: 25
+  bio: '3年前端开发经验，擅长Vue全家桶、组件化开发、状态管理'
 })
 
 // 支付信息
 const prices = [20, 15, 25, 30, 10, 12, 18, 22]
 const price = ref(20)
-const serviceFee = ref(2)
-const discount = ref(0)
-const couponCode = ref('')
-
-const totalAmount = computed(() => {
-  return price.value + serviceFee.value - discount.value
-})
 
 // 支付方式
 const paymentMethods = ref([
@@ -361,51 +193,14 @@ const paymentMethods = ref([
 ])
 const selectedPaymentMethod = ref('coin')
 
-// 选择日期
-const selectDate = (date: string) => {
-  selectedDate.value = date
-}
-
-// 选择时间
-const selectTime = (time: string) => {
-  selectedTime.value = time
-}
-
 // 选择支付方式
 const selectPaymentMethod = (method: string) => {
   selectedPaymentMethod.value = method
 }
 
-// 应用优惠券
-const applyCoupon = () => {
-  if (couponCode.value.trim()) {
-    // 模拟优惠券验证
-    if (couponCode.value === 'FIRST10') {
-      discount.value = Math.min(10, price.value)
-      ElMessage.success('优惠券应用成功！')
-    } else {
-      ElMessage.error('无效的优惠券码')
-    }
-  }
-}
-
-// 格式化预约时间
-const formatBookingTime = () => {
-  const date = new Date(selectedDate.value)
-  const year = date.getFullYear()
-  const month = date.getMonth() + 1
-  const day = date.getDate()
-
-  // 获取星期几
-  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-  const weekday = weekdays[date.getDay()]
-
-  return `${year}年${month}月${day}日（${weekday}）${selectedTime.value}`
-}
-
 // 下一步
 const nextStep = () => {
-  if (currentStep.value < 3) {
+  if (currentStep.value < 2) {
     currentStep.value++
   }
 }
@@ -444,9 +239,6 @@ onMounted(() => {
   const skillIdNum = parseInt(skillId.value.toString().split('-')[0])
   const priceIndex = (skillIdNum - 1) % prices.length
   price.value = prices[priceIndex]
-
-  // 计算服务费 (10% 的课程费用)
-  serviceFee.value = Math.ceil(price.value * 0.1)
 })
 </script>
 
@@ -666,21 +458,6 @@ onMounted(() => {
 .payment-total .amount {
   color: #ff6b4a;
   font-size: 18px;
-}
-
-/* 优惠券选择 */
-.coupon-selector {
-  display: flex;
-  margin-top: 10px;
-}
-
-.coupon-selector .el-input {
-  flex: 1;
-}
-
-.coupon-selector .el-button {
-  margin-left: -1px;
-  border-radius: 0 4px 4px 0;
 }
 
 /* 支付方式 */

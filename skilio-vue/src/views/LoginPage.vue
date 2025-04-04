@@ -177,7 +177,7 @@ const socialLogin = (platform: string) => {
 }
 
 .container {
-  max-width: 400px;
+  max-width: 900px;
   width: 100%;
   padding: 0 15px;
 }
@@ -185,7 +185,7 @@ const socialLogin = (platform: string) => {
 .login-card {
   background-color: white;
   border-radius: 10px;
-  padding: 30px;
+  padding: 60px 80px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
 }
 
@@ -195,7 +195,7 @@ const socialLogin = (platform: string) => {
 }
 
 .logo {
-  font-size: 32px;
+  font-size: 36px;
   font-weight: bold;
   color: #4a6bff;
   text-decoration: none;
@@ -206,21 +206,21 @@ const socialLogin = (platform: string) => {
 }
 
 .login-title {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
-  margin-bottom: 20px;
+  margin-bottom: 30px;
   text-align: center;
   color: #333;
 }
 
 .form-group {
-  margin-bottom: 20px;
+  margin-bottom: 25px;
 }
 
 .form-label {
   display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
+  margin-bottom: 10px;
+  font-size: 16px;
   color: #555;
 }
 
@@ -241,13 +241,23 @@ const socialLogin = (platform: string) => {
   text-decoration: underline;
 }
 
+:deep(.el-input__wrapper) {
+  padding: 4px 15px;
+  height: 50px;
+}
+
+:deep(.el-input__inner) {
+  font-size: 16px;
+}
+
 .btn {
   display: block;
   width: 100%;
-  padding: 12px 20px;
-  font-size: 16px;
+  padding: 14px 20px;
+  font-size: 18px;
   font-weight: 500;
-  margin-bottom: 20px;
+  margin-bottom: 25px;
+  height: 55px;
 }
 
 .btn-secondary {
@@ -301,12 +311,12 @@ const socialLogin = (platform: string) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
+  width: 55px;
+  height: 55px;
   border-radius: 50%;
   border: 1px solid #eee;
   color: #666;
-  font-size: 20px;
+  font-size: 24px;
   transition: all 0.3s;
   text-decoration: none;
 }
@@ -346,11 +356,28 @@ const socialLogin = (platform: string) => {
 
 @media (max-width: 768px) {
   .container {
+    max-width: 500px;
     padding: 0 20px;
   }
 
   .login-card {
     padding: 25px;
+  }
+
+  :deep(.el-input__wrapper) {
+    height: 40px;
+  }
+
+  .btn {
+    height: 45px;
+    font-size: 16px;
+    padding: 12px 20px;
+  }
+
+  .social-btn {
+    width: 46px;
+    height: 46px;
+    font-size: 20px;
   }
 }
 </style>

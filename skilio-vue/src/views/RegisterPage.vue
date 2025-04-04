@@ -56,8 +56,8 @@
           </div>
 
           <div class="form-group">
-            <label for="nickname" class="form-label">昵称</label>
-            <el-input v-model="phoneForm.nickname" id="nickname" placeholder="请设置您的昵称"
+            <label for="nickname" class="form-label">用户名</label>
+            <el-input v-model="phoneForm.nickname" id="nickname" placeholder="请设置您的用户名"
               :class="{ 'is-error': errors.nickname }" />
             <div v-if="errors.nickname" class="error-message">{{ errors.nickname }}</div>
           </div>
@@ -75,9 +75,23 @@
         <form v-if="activeTab === 'email'" @submit.prevent="handleEmailRegister">
           <div class="form-group">
             <label for="email" class="form-label">邮箱地址</label>
-            <el-input v-model="emailForm.email" id="email" placeholder="请输入邮箱地址"
-              :class="{ 'is-error': errors.email }" />
-            <div v-if="errors.email" class="error-message">{{ errors.email }}</div>
+            <div class="form-row">
+              <div class="form-group" style="flex: 2;">
+                <el-input v-model="emailForm.email" id="email" placeholder="请输入邮箱地址"
+                  :class="{ 'is-error': errors.email }" />
+                <div v-if="errors.email" class="error-message">{{ errors.email }}</div>
+              </div>
+              <el-button class="verif-code-btn" :disabled="emailCountDown > 0" @click="sendEmailVerificationCode">
+                {{ emailCountDown > 0 ? `${emailCountDown}秒后重新获取` : '发送验证码' }}
+              </el-button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="email-verif-code" class="form-label">验证码</label>
+            <el-input v-model="emailForm.code" id="email-verif-code" placeholder="请输入验证码"
+              :class="{ 'is-error': errors.emailCode }" />
+            <div v-if="errors.emailCode" class="error-message">{{ errors.emailCode }}</div>
           </div>
 
           <div class="form-group">
@@ -96,8 +110,8 @@
           </div>
 
           <div class="form-group">
-            <label for="email-nickname" class="form-label">昵称</label>
-            <el-input v-model="emailForm.nickname" id="email-nickname" placeholder="请设置您的昵称"
+            <label for="email-nickname" class="form-label">用户名</label>
+            <el-input v-model="emailForm.nickname" id="email-nickname" placeholder="请设置您的用户名"
               :class="{ 'is-error': errors.nickname }" />
             <div v-if="errors.nickname" class="error-message">{{ errors.nickname }}</div>
           </div>
@@ -148,6 +162,7 @@ const phoneForm = reactive({
 // 邮箱注册表单
 const emailForm = reactive({
   email: '',
+  code: '',
   password: '',
   confirmPassword: '',
   nickname: '',
@@ -159,10 +174,14 @@ const errors = reactive({
   phone: '',
   code: '',
   email: '',
+  emailCode: '',
   password: '',
   confirmPassword: '',
   nickname: ''
 })
+
+// 邮箱验证码倒计时
+const emailCountDown = ref(0)
 
 // 发送验证码
 const sendVerificationCode = () => {
@@ -185,6 +204,29 @@ const sendVerificationCode = () => {
 
   // 模拟发送验证码
   ElMessage.success(`验证码已发送至手机: ${phoneForm.phone}`)
+}
+
+// 发送邮箱验证码
+const sendEmailVerificationCode = () => {
+  // 验证邮箱
+  if (!emailForm.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailForm.email)) {
+    errors.email = '请输入有效的邮箱地址'
+    return
+  }
+
+  errors.email = ''
+
+  // 开始倒计时
+  emailCountDown.value = 60
+  const timer = setInterval(() => {
+    emailCountDown.value--
+    if (emailCountDown.value <= 0) {
+      clearInterval(timer)
+    }
+  }, 1000)
+
+  // 模拟发送验证码
+  ElMessage.success(`验证码已发送至邮箱: ${emailForm.email}`)
 }
 
 // 验证表单
@@ -222,7 +264,7 @@ const validatePhoneForm = () => {
 
   // 验证昵称
   if (!phoneForm.nickname.trim()) {
-    errors.nickname = '请输入昵称'
+    errors.nickname = '请输入用户名'
     isValid = false
   }
 
@@ -250,6 +292,12 @@ const validateEmailForm = () => {
     isValid = false
   }
 
+  // 验证验证码
+  if (!emailForm.code) {
+    errors.emailCode = '请输入验证码'
+    isValid = false
+  }
+
   // 验证密码
   if (!emailForm.password || !/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,20}$/.test(emailForm.password)) {
     errors.password = '密码需包含字母和数字，长度8-20位'
@@ -264,7 +312,7 @@ const validateEmailForm = () => {
 
   // 验证昵称
   if (!emailForm.nickname.trim()) {
-    errors.nickname = '请输入昵称'
+    errors.nickname = '请输入用户名'
     isValid = false
   }
 
@@ -329,7 +377,7 @@ const handleEmailRegister = async () => {
 }
 
 .container {
-  max-width: 500px;
+  max-width: 900px;
   width: 100%;
   padding: 30px 15px;
 }
@@ -337,7 +385,7 @@ const handleEmailRegister = async () => {
 .register-card {
   background-color: white;
   border-radius: 10px;
-  padding: 30px;
+  padding: 60px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
 }
 
@@ -347,7 +395,7 @@ const handleEmailRegister = async () => {
 }
 
 .logo {
-  font-size: 32px;
+  font-size: 36px;
   font-weight: bold;
   color: #4a6bff;
   text-decoration: none;
@@ -358,9 +406,9 @@ const handleEmailRegister = async () => {
 }
 
 .register-title {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
-  margin-bottom: 20px;
+  margin-bottom: 30px;
   text-align: center;
   color: #333;
 }
@@ -368,14 +416,14 @@ const handleEmailRegister = async () => {
 .form-tabs {
   display: flex;
   border-bottom: 1px solid #eee;
-  margin-bottom: 25px;
+  margin-bottom: 35px;
 }
 
 .form-tab {
   flex: 1;
   text-align: center;
-  padding: 10px 0;
-  font-size: 16px;
+  padding: 15px 0;
+  font-size: 18px;
   color: #666;
   cursor: pointer;
   transition: all 0.3s;
@@ -387,13 +435,13 @@ const handleEmailRegister = async () => {
 }
 
 .form-group {
-  margin-bottom: 20px;
+  margin-bottom: 25px;
 }
 
 .form-label {
   display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
+  margin-bottom: 10px;
+  font-size: 16px;
   color: #555;
 }
 
@@ -408,10 +456,19 @@ const handleEmailRegister = async () => {
   gap: 15px;
 }
 
+:deep(.el-input__wrapper) {
+  padding: 4px 15px;
+  height: 50px;
+}
+
+:deep(.el-input__inner) {
+  font-size: 16px;
+}
+
 .verif-code-btn {
-  height: 46px;
-  padding: 0 15px;
-  white-space: nowrap;
+  height: 50px;
+  padding: 0 25px;
+  font-size: 16px;
 }
 
 .agreement {
@@ -434,10 +491,11 @@ const handleEmailRegister = async () => {
 .btn {
   display: block;
   width: 100%;
-  padding: 12px 20px;
-  font-size: 16px;
+  padding: 14px 20px;
+  font-size: 18px;
   font-weight: 500;
-  margin-bottom: 20px;
+  margin-bottom: 25px;
+  height: 55px;
 }
 
 .btn-secondary {
@@ -490,6 +548,7 @@ const handleEmailRegister = async () => {
 
 @media (max-width: 768px) {
   .container {
+    max-width: 500px;
     padding: 0 20px;
   }
 
@@ -497,9 +556,30 @@ const handleEmailRegister = async () => {
     padding: 25px;
   }
 
+  :deep(.el-input__wrapper) {
+    height: 40px;
+  }
+
+  .verif-code-btn {
+    height: 40px;
+    padding: 0 15px;
+    font-size: 14px;
+  }
+
+  .btn {
+    height: 45px;
+    font-size: 16px;
+    padding: 12px 20px;
+  }
+
   .form-row {
     flex-direction: column;
     gap: 10px;
+  }
+
+  .form-tab {
+    padding: 10px 0;
+    font-size: 16px;
   }
 }
 </style>

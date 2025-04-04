@@ -28,10 +28,10 @@
                 </div>
                 <div class="user-detail">
                   <div class="user-name">{{ user.name }}</div>
-                  <div class="user-level">教学等级：{{ user.level }}</div>
                 </div>
               </div>
-              <div class="score">{{ user.score }} 课时</div>
+              <div class="score">{{ user.score }}<div class="score-desc">教授课程数</div>
+              </div>
             </div>
           </div>
         </div>
@@ -48,50 +48,10 @@
                 </div>
                 <div class="user-detail">
                   <div class="user-name">{{ user.name }}</div>
-                  <div class="user-level">学习等级：{{ user.level }}</div>
                 </div>
               </div>
-              <div class="score">{{ user.score }} 课时</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 评分排行榜 -->
-        <div v-show="activeTab === 'rating'" class="leaderboard-content">
-          <div class="leaderboard-list">
-            <div v-for="(user, index) in ratingRanking" :key="user.id"
-              :class="['leaderboard-item', user.isMe ? 'my-rank' : '']">
-              <div :class="['rank', getRankClass(index + 1)]">{{ index + 1 }}</div>
-              <div class="user-info">
-                <div class="user-avatar">
-                  <el-avatar :src="user.avatar" :size="50"></el-avatar>
-                </div>
-                <div class="user-detail">
-                  <div class="user-name">{{ user.name }}</div>
-                  <div class="user-level">平均评分：{{ user.score }}</div>
-                </div>
+              <div class="score">{{ user.score }}<div class="score-desc">学习课程数</div>
               </div>
-              <div class="score">{{ user.score }} 分</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 技能数排行榜 -->
-        <div v-show="activeTab === 'skills'" class="leaderboard-content">
-          <div class="leaderboard-list">
-            <div v-for="(user, index) in skillsRanking" :key="user.id"
-              :class="['leaderboard-item', user.isMe ? 'my-rank' : '']">
-              <div :class="['rank', getRankClass(index + 1)]">{{ index + 1 }}</div>
-              <div class="user-info">
-                <div class="user-avatar">
-                  <el-avatar :src="user.avatar" :size="50"></el-avatar>
-                </div>
-                <div class="user-detail">
-                  <div class="user-name">{{ user.name }}</div>
-                  <div class="user-level">{{ user.level }}</div>
-                </div>
-              </div>
-              <div class="score">{{ user.score }} 技能</div>
             </div>
           </div>
         </div>
@@ -108,10 +68,10 @@
                 </div>
                 <div class="user-detail">
                   <div class="user-name">{{ user.name }}</div>
-                  <div class="user-level">{{ user.level }}</div>
                 </div>
               </div>
-              <div class="score">{{ user.score }} 币</div>
+              <div class="score">{{ user.score }}<div class="score-desc">技能币数</div>
+              </div>
             </div>
           </div>
         </div>
@@ -134,8 +94,6 @@ const activeTab = ref('teaching')
 const tabs = [
   { id: 'teaching', name: '教学排行' },
   { id: 'learning', name: '学习排行' },
-  { id: 'rating', name: '评分排行' },
-  { id: 'skills', name: '技能数排行' },
   { id: 'coins', name: '技能币排行' }
 ]
 
@@ -160,7 +118,8 @@ const teachingRanking = [
     avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
     level: 'Lv.8',
     score: 238,
-    isMe: false
+    isMe: false,
+    teachingCount: 12
   },
   {
     id: 2,
@@ -168,7 +127,8 @@ const teachingRanking = [
     avatar: 'https://randomuser.me/api/portraits/men/22.jpg',
     level: 'Lv.7',
     score: 186,
-    isMe: false
+    isMe: false,
+    teachingCount: 10
   },
   {
     id: 3,
@@ -176,7 +136,8 @@ const teachingRanking = [
     avatar: 'https://randomuser.me/api/portraits/women/29.jpg',
     level: 'Lv.6',
     score: 153,
-    isMe: false
+    isMe: false,
+    teachingCount: 8
   },
   {
     id: 4,
@@ -184,7 +145,8 @@ const teachingRanking = [
     avatar: 'https://randomuser.me/api/portraits/men/76.jpg',
     level: 'Lv.6',
     score: 142,
-    isMe: false
+    isMe: false,
+    teachingCount: 7
   },
   {
     id: 5,
@@ -192,7 +154,8 @@ const teachingRanking = [
     avatar: 'https://randomuser.me/api/portraits/women/12.jpg',
     level: 'Lv.5',
     score: 128,
-    isMe: false
+    isMe: false,
+    teachingCount: 6
   },
   {
     id: 6,
@@ -200,7 +163,8 @@ const teachingRanking = [
     avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
     level: 'Lv.3',
     score: 37,
-    isMe: true
+    isMe: true,
+    teachingCount: 2
   }
 ]
 
@@ -210,7 +174,6 @@ const learningRanking = [
     id: 1,
     name: '陈学者',
     avatar: 'https://randomuser.me/api/portraits/men/28.jpg',
-    level: 'Lv.9',
     score: 312,
     isMe: false
   },
@@ -218,7 +181,6 @@ const learningRanking = [
     id: 2,
     name: '李勤奋',
     avatar: 'https://randomuser.me/api/portraits/women/28.jpg',
-    level: 'Lv.8',
     score: 287,
     isMe: false
   },
@@ -226,7 +188,6 @@ const learningRanking = [
     id: 3,
     name: '王好学',
     avatar: 'https://randomuser.me/api/portraits/men/29.jpg',
-    level: 'Lv.7',
     score: 245,
     isMe: false
   },
@@ -234,64 +195,7 @@ const learningRanking = [
     id: 4,
     name: '我',
     avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    level: 'Lv.4',
     score: 76,
-    isMe: true
-  }
-]
-
-// 评分排行榜数据
-const ratingRanking = [
-  {
-    id: 1,
-    name: '周优质',
-    avatar: 'https://randomuser.me/api/portraits/women/33.jpg',
-    level: '平均评分：4.98',
-    score: 4.98,
-    isMe: false
-  },
-  {
-    id: 2,
-    name: '李专业',
-    avatar: 'https://randomuser.me/api/portraits/men/33.jpg',
-    level: '平均评分：4.95',
-    score: 4.95,
-    isMe: false
-  },
-  {
-    id: 3,
-    name: '我',
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    level: '平均评分：4.8',
-    score: 4.8,
-    isMe: true
-  }
-]
-
-// 技能数排行榜数据
-const skillsRanking = [
-  {
-    id: 1,
-    name: '吴多才',
-    avatar: 'https://randomuser.me/api/portraits/men/45.jpg',
-    level: '技能大师',
-    score: 32,
-    isMe: false
-  },
-  {
-    id: 2,
-    name: '张全能',
-    avatar: 'https://randomuser.me/api/portraits/men/46.jpg',
-    level: '技能专家',
-    score: 28,
-    isMe: false
-  },
-  {
-    id: 3,
-    name: '我',
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    level: '技能爱好者',
-    score: 5,
     isMe: true
   }
 ]
@@ -300,26 +204,26 @@ const skillsRanking = [
 const coinsRanking = [
   {
     id: 1,
-    name: '钱富豪',
-    avatar: 'https://randomuser.me/api/portraits/men/88.jpg',
-    level: '技能币大亨',
-    score: 2580,
+    name: '赵富豪',
+    avatar: 'https://randomuser.me/api/portraits/men/42.jpg',
+    score: 1000,
+    completedCount: 20,
     isMe: false
   },
   {
     id: 2,
-    name: '王财主',
-    avatar: 'https://randomuser.me/api/portraits/men/89.jpg',
-    level: '技能币富翁',
-    score: 1850,
+    name: '钱多多',
+    avatar: 'https://randomuser.me/api/portraits/women/45.jpg',
+    score: 800,
+    completedCount: 15,
     isMe: false
   },
   {
     id: 3,
     name: '我',
     avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    level: '技能币积累者',
-    score: 120,
+    score: 500,
+    completedCount: 8,
     isMe: true
   }
 ]
@@ -350,10 +254,11 @@ const coinsRanking = [
   margin-bottom: 20px;
   border-bottom: 1px solid #eee;
   padding-bottom: 10px;
+  justify-content: center;
 }
 
 .leaderboard-tab {
-  padding: 8px 15px;
+  padding: 8px 25px;
   border-radius: 20px;
   cursor: pointer;
   font-size: 14px;
@@ -445,6 +350,14 @@ const coinsRanking = [
   color: #666;
 }
 
+/* 分数说明文字 */
+.score-desc {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+  text-align: center;
+}
+
 .score {
   font-size: 18px;
   font-weight: 600;
@@ -452,6 +365,9 @@ const coinsRanking = [
   margin-left: auto;
   padding-left: 15px;
   border-left: 1px solid #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 /* 我的排名 */
@@ -470,5 +386,21 @@ const coinsRanking = [
   .page-title h1 {
     font-size: 24px;
   }
+}
+
+.user-stats {
+  font-size: 14px;
+  color: #666;
+  margin-top: 4px;
+}
+
+.stat-item {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 12px;
+}
+
+.stat-item:last-child {
+  margin-right: 0;
 }
 </style>

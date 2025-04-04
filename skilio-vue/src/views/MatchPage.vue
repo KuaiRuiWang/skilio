@@ -41,9 +41,6 @@
                 </el-icon> {{ match.matchScore }}% 匹配
               </div>
               <h3 class="match-skill">{{ match.skillTitle }}</h3>
-              <div class="match-skill-tags">
-                <span v-for="(tag, index) in match.tags" :key="index" class="match-tag">{{ tag }}</span>
-              </div>
             </div>
             <div class="match-user">
               <el-avatar :size="50" :src="match.userAvatar" class="user-avatar"></el-avatar>
@@ -96,11 +93,8 @@ const activeFilter = ref('all')
 const filters = [
   { label: '全部', value: 'all' },
   { label: '匹配度优先', value: 'match' },
-  { label: '评分优先', value: 'rating' },
   { label: '价格低到高', value: 'price_asc' },
-  { label: '价格高到低', value: 'price_desc' },
-  { label: '线上课程', value: 'online' },
-  { label: '线下面授', value: 'offline' }
+  { label: '价格高到低', value: 'price_desc' }
 ]
 
 // 匹配数据
@@ -109,7 +103,7 @@ const matches = ref([
     id: 1,
     type: 'teach',
     skillTitle: 'Vue.js前端开发入门到精通',
-    tags: ['前端开发', 'Vue.js', '零基础入门'],
+    category: 'programming',
     userName: '陈小明',
     userAvatar: 'https://randomuser.me/api/portraits/women/33.jpg',
     userBio: '计算机专业大二学生，对前端开发很感兴趣，希望能系统学习Vue.js框架',
@@ -120,7 +114,7 @@ const matches = ref([
     id: 2,
     type: 'teach',
     skillTitle: 'Vue.js前端开发入门到精通',
-    tags: ['前端开发', 'Vue.js', '组件化开发'],
+    category: 'programming',
     userName: '王前端',
     userAvatar: 'https://randomuser.me/api/portraits/men/52.jpg',
     userBio: '已有HTML/CSS/JS基础，想深入学习Vue框架，希望能学习到项目实战经验',
@@ -131,7 +125,7 @@ const matches = ref([
     id: 3,
     type: 'teach',
     skillTitle: 'UI设计基础与实战',
-    tags: ['UI设计', 'Figma', '界面设计'],
+    category: 'design',
     userName: '李设计',
     userAvatar: 'https://randomuser.me/api/portraits/women/55.jpg',
     userBio: '产品经理，想学习基础UI设计知识，提升产品原型制作能力',
@@ -142,7 +136,7 @@ const matches = ref([
     id: 4,
     type: 'learn',
     skillTitle: '吉他弹唱入门',
-    tags: ['吉他', '民谣', '弹唱'],
+    category: 'music',
     userName: '吴老师',
     userAvatar: 'https://randomuser.me/api/portraits/men/88.jpg',
     userBio: '音乐学院毕业，有5年吉他教学经验，擅长从零基础教学',
@@ -153,7 +147,7 @@ const matches = ref([
     id: 5,
     type: 'learn',
     skillTitle: '摄影构图与后期',
-    tags: ['摄影', '构图', 'Lightroom'],
+    category: 'photography',
     userName: '张摄影',
     userAvatar: 'https://randomuser.me/api/portraits/women/76.jpg',
     userBio: '专业摄影师，擅长人像和风景摄影，有丰富的教学经验',
@@ -178,9 +172,6 @@ const filteredMatches = computed(() => {
     result = [...result].sort((a, b) => a.price - b.price)
   } else if (activeFilter.value === 'price_desc') {
     result = [...result].sort((a, b) => b.price - a.price)
-  } else if (activeFilter.value === 'offline') {
-    // 模拟线下面授筛选（这里假设没有线下面授的匹配）
-    result = []
   }
 
   return result
@@ -408,21 +399,6 @@ onMounted(() => {
   font-weight: 600;
   margin-bottom: 10px;
   color: #333;
-}
-
-.match-skill-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 15px;
-}
-
-.match-tag {
-  background-color: #f0f0f0;
-  color: #666;
-  padding: 3px 8px;
-  border-radius: 15px;
-  font-size: 12px;
 }
 
 .match-user {
