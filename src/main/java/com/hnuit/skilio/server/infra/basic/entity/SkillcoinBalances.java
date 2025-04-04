@@ -29,7 +29,6 @@ public class SkillcoinBalances implements Serializable {
     /**
      * 主键ID，唯一标识一条余额记录
      */
-    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
     /**

@@ -120,7 +120,7 @@ public class UserController {
         
         // 安卓端登录
         User user = userDomainService.androidLogin(androidLoginDTO);
-        log.info("安卓端用户登录成功{}", user);
+        //log.info("安卓端用户登录成功{}", user);
         
         // 生成jwt令牌
         HashMap<String, Object> claims = new HashMap<>();

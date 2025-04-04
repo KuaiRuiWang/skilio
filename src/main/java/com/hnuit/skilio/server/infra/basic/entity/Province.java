@@ -25,7 +25,6 @@ public class Province implements Serializable {
     /**
      * 省份ID，主键
      */
-    @TableId(value = "id", type = IdType.AUTO)
     private Integer id;
     
     /**

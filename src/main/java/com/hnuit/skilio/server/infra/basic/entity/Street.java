@@ -25,7 +25,6 @@ public class Street implements Serializable {
     /**
      * 街道ID，主键
      */
-    @TableId(value = "id", type = IdType.AUTO)
     private Integer id;
     
     /**

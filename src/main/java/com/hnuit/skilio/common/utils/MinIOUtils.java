@@ -5,6 +5,7 @@ import io.minio.messages.Bucket;
 import io.minio.messages.DeleteObject;
 import io.minio.messages.Item;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -28,7 +29,6 @@ public class MinIOUtils {
     private static String secretKey;
     private static Integer imgSize;
     private static Integer fileSize;
-
 
     private static final String SEPARATOR = "/";
 
@@ -55,7 +55,7 @@ public class MinIOUtils {
                 minioClient = MinioClient
                         .builder()
                         .endpoint(endpoint)
-                        .credentials(accessKey, secretKey)
+                        .credentials(accessKey,secretKey)
                         .build();
                 createBucket(bucketName);
                 log.info("创建完毕 MinioClient...");

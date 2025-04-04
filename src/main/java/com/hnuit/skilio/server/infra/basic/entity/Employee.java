@@ -28,7 +28,6 @@ public class Employee implements Serializable {
     /**
      * 主键ID，自增
      */
-    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
     /**

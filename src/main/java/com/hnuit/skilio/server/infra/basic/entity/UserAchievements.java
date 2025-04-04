@@ -27,7 +27,6 @@ public class UserAchievements implements Serializable {
     /**
      * 用户成就ID
      */
-    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
     /**

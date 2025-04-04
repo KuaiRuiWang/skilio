@@ -29,7 +29,7 @@ public class Leaderboard implements Serializable {
     /**
      * 主键ID，唯一标识一条排行榜记录
      */
-    @TableId(value = "id", type = IdType.AUTO)
+
     private Long id;
 
     /**

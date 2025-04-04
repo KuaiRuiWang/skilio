@@ -28,7 +28,6 @@ public class ChatSessions implements Serializable {
     /**
      * 会话ID
      */
-    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
     /**

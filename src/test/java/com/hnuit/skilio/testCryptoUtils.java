@@ -31,7 +31,7 @@ public class testCryptoUtils {
     @Test
     public void testEncrypt3() {
         // 原始明文（要保护的数据）
-        String realPlaintext = "123456";
+        String realPlaintext = "minio_WSsMNG";
 
         // 加密密钥（需安全存储）
         String encryptionKey = "tuhvvL/gKWW06ALGKH10/i2xwHaa13W9d/4ti8B610M=";

@@ -29,7 +29,6 @@ public class SkillTeach implements Serializable {
     /**
      * 主键，自增
      */
-    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
     /**
