@@ -7,8 +7,8 @@ import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.common.utils.JwtUtil;
 import com.hnuit.skilio.pojo.dto.AndroidLoginDTO;
 import com.hnuit.skilio.pojo.dto.WxUserLoginDTO;
-import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.pojo.vo.WxUserLoginVO;
+import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserInfoDTO;
 import com.hnuit.skilio.server.web.wxUser.pojo.vo.UserInfoVO;
 import com.hnuit.skilio.server.web.wxUser.service.UserDomainService;
@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import java.util.HashMap;
-import java.util.prefs.BackingStoreException;
 
 @Slf4j
 @Tag(name = "微信用户管理", description = "微信用户相关接口")

@@ -7,6 +7,6 @@ import org.apache.ibatis.annotations.Mapper;
 /**
  * 区域Mapper接口
  */
-@Mapper
+
 public interface AreaMapper extends BaseMapper<Area> {
 } 

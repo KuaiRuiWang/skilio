@@ -7,6 +7,6 @@ import org.apache.ibatis.annotations.Mapper;
 /**
  * 城市Mapper接口
  */
-@Mapper
+
 public interface CityMapper extends BaseMapper<City> {
 } 

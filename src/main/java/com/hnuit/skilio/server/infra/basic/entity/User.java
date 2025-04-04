@@ -1,70 +1,118 @@
 package com.hnuit.skilio.server.infra.basic.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-import java.io.Serializable;
+import com.baomidou.mybatisplus.annotation.IdType;
 import java.time.LocalDateTime;
+import com.baomidou.mybatisplus.annotation.TableId;
+import java.io.Serializable;
+
+import lombok.*;
+import lombok.experimental.Accessors;
 
 /**
- * 用户实体类，对应数据库中的user表
+ * <p>
+ * 用户表（存储用户核心信息）
+ * </p>
+ *
+ * @author author
+ * @since 2025-04-04
  */
 @Data
+@EqualsAndHashCode(callSuper = false)
+@Accessors(chain = true)
 @TableName("user")
 @Builder
-@NoArgsConstructor
 @AllArgsConstructor
+@NoArgsConstructor
 public class User implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
     /**
-     * 用户ID 主键
+     * 主键ID
      */
+    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
+
     /**
-     * 用户的微信openid
+     * 微信开放ID
      */
     private String openid;
+
     /**
-     * 用户名
-     */
-    private String username;
-    /**
-     * 用户密码
-     */
-    private String password;
-    /**
-     * 用户姓名
+     * 真实姓名
      */
     private String name;
+
     /**
-     * 用户手机号
+     * 平台唯一昵称
+     */
+    private String username;
+
+    /**
+     * 加密手机号
      */
     private String phone;
+
     /**
-     * 用户邮箱
+     * 加密邮箱
      */
     private String email;
+
     /**
-     * 用户性别
+     * 加密密码
+     */
+    private String password;
+
+    /**
+     * 性别
      */
     private String sex;
+
     /**
-     * 用户身份证号
+     * 加密身份证号
      */
     private String idNumber;
+
     /**
-     * 用户头像URL
+     * 头像云存储路径
      */
-    private String avatar;
+    private String avatarUrl;
+
     /**
-     * 用户创建时间
+     * 简介内容
+     */
+    private String bio;
+
+    /**
+     * 地理位置
+     */
+    private String location;
+
+    /**
+     * 个人主页URL
+     */
+    private String personalUrl;
+
+    /**
+     * 账号状态
+     */
+    private String status;
+
+    /**
+     * 最后在线时间戳
+     */
+    private Long lastOnline;
+
+    /**
+     * 注册时间
      */
     private LocalDateTime createTime;
+
+    /**
+     * 最后更新时间
+     */
+    private LocalDateTime updateTime;
+
+
 }

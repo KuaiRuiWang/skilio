@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hnuit.skilio.server.infra.basic.mapper.SkillcoinRecordsMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.hnuit.skilio.server.infra.basic.entity.SkillcoinRecords">
+        <id column="id" property="id" />
+        <result column="account_id" property="accountId" />
+        <result column="transaction_type" property="transactionType" />
+        <result column="transaction_amount" property="transactionAmount" />
+        <result column="transaction_method" property="transactionMethod" />
+        <result column="transaction_time" property="transactionTime" />
+        <result column="transaction_description" property="transactionDescription" />
+    </resultMap>
+
+</mapper>

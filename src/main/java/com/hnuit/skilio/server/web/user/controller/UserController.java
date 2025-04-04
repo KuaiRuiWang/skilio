@@ -6,16 +6,14 @@ import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.common.utils.JwtUtil;
 import com.hnuit.skilio.pojo.dto.UserLoginDTO;
 import com.hnuit.skilio.pojo.dto.UserSignInDTO;
-import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.pojo.vo.UserLoginVO;
-import com.hnuit.skilio.server.infra.basic.service.UserService;
+import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.web.user.service.UserDomainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;

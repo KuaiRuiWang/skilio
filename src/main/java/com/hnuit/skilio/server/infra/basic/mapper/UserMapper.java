@@ -1,13 +1,16 @@
 package com.hnuit.skilio.server.infra.basic.mapper;
 
+import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
-import com.hnuit.skilio.server.infra.basic.entity.User;
-import org.apache.ibatis.annotations.Mapper;
-
 /**
- * 用户Mapper接口，用于操作用户表
+ * <p>
+ * 用户表（存储用户核心信息） Mapper 接口
+ * </p>
+ *
+ * @author author
+ * @since 2025-04-04
  */
-@Mapper
 public interface UserMapper extends BaseMapper<User> {
+
 }

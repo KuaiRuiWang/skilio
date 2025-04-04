@@ -1,9 +1,6 @@
 package com.hnuit.skilio.server.infra.basic.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.hnuit.skilio.pojo.dto.UserLoginDTO;
-import com.hnuit.skilio.pojo.dto.UserSignInDTO;
-import com.hnuit.skilio.pojo.dto.WxUserLoginDTO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 
 /**

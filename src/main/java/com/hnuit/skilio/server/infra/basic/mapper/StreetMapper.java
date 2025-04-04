@@ -7,6 +7,6 @@ import org.apache.ibatis.annotations.Mapper;
 /**
  * 街道Mapper接口
  */
-@Mapper
+
 public interface StreetMapper extends BaseMapper<Street> {
 } 
