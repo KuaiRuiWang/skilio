@@ -72,9 +72,7 @@ spring:
         # #连接池最大阻塞等待时间（使用负值表示没有限制）
         max-wait: -1ms
 
-
-
-mybatis--plus:
+mybatis-plus:
   #mapper配置文件
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.hnuit.skilio.server.infra.basic.entity
@@ -89,7 +87,6 @@ mybatis--plus:
     db-config:
       id-type: assign_id # id为雪花算法生成
       update-strategy: not_null # 更新策略：只更新非空字段
-
 
 skilio:
   jwt:
