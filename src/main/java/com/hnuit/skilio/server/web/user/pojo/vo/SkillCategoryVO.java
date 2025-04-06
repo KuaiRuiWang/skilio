@@ -10,7 +10,7 @@ public class SkillCategoryVO {
   /**
    * 分类ID
    */
-  private Integer id;
+  private Long id;
 
   /**
    * 分类名称
