@@ -23,5 +23,30 @@ public class MessageConstant {
     public static final String DISH_BE_RELATED_BY_SETMEAL = "当前菜品关联了套餐,不能删除";
     public static final String ORDER_STATUS_ERROR = "订单状态错误";
     public static final String ORDER_NOT_FOUND = "订单不存在";
-
+    
+    // 用户相关
+    public static final String USER_NOT_FOUND = "用户不存在";
+    public static final String OLD_PASSWORD_ERROR = "旧密码错误";
+    public static final String UPDATE_FAILED = "更新失败";
+    
+    // 验证码相关
+    public static final String VERIFICATION_CODE_NOT_FOUND = "验证码不存在";
+    public static final String VERIFICATION_CODE_EXPIRED = "验证码已过期";
+    public static final String VERIFICATION_CODE_ERROR = "验证码错误";
+    public static final String VERIFICATION_CODE_EMAIL_MISMATCH = "验证码邮箱不匹配";
+    
+    // 文件相关
+    public static final String ILLEGAL_FILE_TYPE = "非法文件类型";
+    public static final String ILLEGAL_VIDEO_FORMAT = "非法视频格式";
+    public static final String VIDEO_UPLOAD_FAILED = "视频上传失败";
+    public static final String GET_DATE_FAILED = "获取日期失败";
+    
+    // 邮件相关
+    public static final String EMAIL_SEND_FAILED = "邮件发送失败";
+    
+    // Bean操作相关
+    public static final String BEAN_COPY_FAILED = "属性拷贝失败";
+    
+    // 认证相关
+    public static final String TOKEN_INVALID = "token无效，请重新登录";
 }

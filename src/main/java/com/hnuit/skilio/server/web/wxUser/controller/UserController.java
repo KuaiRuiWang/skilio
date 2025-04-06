@@ -6,10 +6,14 @@ import com.hnuit.skilio.common.properties.JwtProperties;
 import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.common.utils.JwtUtil;
 import com.hnuit.skilio.pojo.dto.AndroidLoginDTO;
+import com.hnuit.skilio.pojo.dto.UserSignInDTO;
 import com.hnuit.skilio.pojo.dto.WxUserLoginDTO;
 import com.hnuit.skilio.pojo.vo.WxUserLoginVO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserInfoDTO;
+import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserPasswordDTO;
+import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserSignInByEmailDTO;
+import com.hnuit.skilio.server.web.wxUser.pojo.vo.UserDetailedInfoVO;
 import com.hnuit.skilio.server.web.wxUser.pojo.vo.UserInfoVO;
 import com.hnuit.skilio.server.web.wxUser.service.UserDomainService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,15 +52,7 @@ public class UserController {
         User user=userDomainService.wxLogin(wxUserLoginDTO);
         //log.info("微信用户登录成功{}", user);
         //生成jwt令牌
-        HashMap<String, Object> claims = new HashMap<>();
-        claims.put(JwtClaimsConstant.USER_ID,user.getId());
-        String jwt = JwtUtil.createJWT(jwtProperties.getWxSecretKey(), jwtProperties.getWxTtl(), claims);
-        // 封装VO
-        WxUserLoginVO wxUserLoginVO = WxUserLoginVO.builder()
-                .id(user.getId())
-                .openid(user.getOpenid())
-                .token(jwt)
-                .build();
+        WxUserLoginVO wxUserLoginVO = createWxUserLoginVO(user);
         log.info("微信用户登录成功返回{}", wxUserLoginVO);
         return Result.success(wxUserLoginVO);
     }
@@ -83,8 +79,6 @@ public class UserController {
         User user = userDomainService.getUserInfo(useId);
         UserInfoVO userInfoVO = new UserInfoVO();
         BeanUtils.copyProperties(user,userInfoVO);
-        userInfoVO.setId(user.getId().toString()); // 手动转换为字符串
-        log.info("微信用户信息：{}", userInfoVO);
         return Result.success(userInfoVO);
     }
 
@@ -101,6 +95,46 @@ public class UserController {
         return Result.success("更新成功");
     }
 
+    /**
+     * 更新用户信息
+     * @param user
+     * @return String
+     */
+    @Operation(summary = "更新用户信息", description = "更新信用户信息")
+    @PutMapping("/update")
+    public Result<String> update(@RequestBody User user){
+        user.setId(BaseContext.getCurrentId());
+        log.info("update用户信息：{}",user);
+        userDomainService.update(user);
+        return Result.success("更新成功");
+    }
+
+
+    /**
+     * 修改密码接口
+     * @param userPasswordDTO
+     * @return String
+     */
+    @Operation(summary = "修改密码接口", description = "修改密码接口")
+    @PostMapping("/updatePassword")
+    public Result<String> updatePassword(@RequestBody UserPasswordDTO userPasswordDTO){
+        userDomainService.updatePassword(userPasswordDTO);
+        return Result.success("修改成功");
+    }
+
+
+    @Operation(summary = "修改头像", description = "修改头像")
+    @PutMapping("/updateAvatar")
+    public Result<String> updateAvatar(@RequestBody String avatar){
+        log.info("修改头像{}", avatar);
+        userDomainService.updateAvatar(avatar);
+        return Result.success("修改成功");
+    }
+
+    /**
+     * 测试token
+     * @return String
+     */
     @GetMapping("/testToken")
     public Result<String> testToken(){
         return Result.success("Token可用通过认证");
@@ -120,21 +154,51 @@ public class UserController {
         
         // 安卓端登录
         User user = userDomainService.androidLogin(androidLoginDTO);
-        //log.info("安卓端用户登录成功{}", user);
+
+        // 生成jwt令牌
+        WxUserLoginVO wxUserLoginVO = createWxUserLoginVO(user);
+
+        log.info("安卓端用户登录成功返回{}", wxUserLoginVO);
+        return Result.success(wxUserLoginVO);
+    }
+
+    @Operation(summary = "获取用户详细信息", description = "获取用户详细信息")
+    @GetMapping("/getUseDetailedInfo")
+    public Result<UserDetailedInfoVO> getUseDetailedInfo(){
+        Long useId = BaseContext.getCurrentId();
+        UserDetailedInfoVO userDetailedInfoVO = userDomainService.getUseDetailedInfo(useId);
+        return Result.success(userDetailedInfoVO);
+    }
+
+
+    @Operation(summary = "移动端用户邮箱注册", description = "移动端用户邮箱注册")
+    @PostMapping("/signInByEmail")
+    public Result<WxUserLoginVO> signInByEmail(
+            @Parameter(name = "userSignInByEmailDTO", description = "移动端用户邮箱注册参数")
+            @RequestBody UserSignInByEmailDTO userSignInByEmailDTO) {
+        log.info("邮箱注册:{}", userSignInByEmailDTO);
+        User user = userDomainService.signInByEmail(userSignInByEmailDTO);
         
         // 生成jwt令牌
+        WxUserLoginVO wxUserLoginVO = createWxUserLoginVO(user);
+        log.info("邮箱注册成功返回:{}", wxUserLoginVO);
+        
+        return Result.success(wxUserLoginVO);
+    }
+
+
+
+
+    private WxUserLoginVO createWxUserLoginVO(User user) {
         HashMap<String, Object> claims = new HashMap<>();
         claims.put(JwtClaimsConstant.USER_ID, user.getId());
         String jwt = JwtUtil.createJWT(jwtProperties.getWxSecretKey(), jwtProperties.getWxTtl(), claims);
-        
+
         // 封装VO
-        WxUserLoginVO wxUserLoginVO = WxUserLoginVO.builder()
+        return WxUserLoginVO.builder()
                 .id(user.getId())
                 .openid(user.getOpenid())
                 .token(jwt)
                 .build();
-                
-        log.info("安卓端用户登录成功返回{}", wxUserLoginVO);
-        return Result.success(wxUserLoginVO);
     }
 }

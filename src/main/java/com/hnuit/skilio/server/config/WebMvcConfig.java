@@ -1,22 +1,17 @@
-package com.hnuit.skilio.server.infra.config;
+package com.hnuit.skilio.server.config;
 
-import com.hnuit.skilio.server.web.admin.interceptor.JwtTokenAdminInterceptor;
-import com.hnuit.skilio.server.web.user.interceptor.JwtTokenUseInterceptor;
-import com.hnuit.skilio.server.web.wxUser.interceptor.JwtTokenWxUseInterceptor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurationSupport;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import javax.annotation.Resource;
-
-@Slf4j
+/**
+ * Web MVC 配置类
+ */
 @Configuration
-public class WebMvcConfiguration implements WebMvcConfigurer {
-
-
+@Slf4j
+public class WebMvcConfig implements WebMvcConfigurer {
 
     /**
      * 设置静态资源映射
@@ -35,5 +30,4 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
         registry.addResourceHandler("/swagger-ui/**")
                 .addResourceLocations("classpath:/META-INF/resources/webjars/springdoc-openapi-ui/");
     }
-
-}
+} 

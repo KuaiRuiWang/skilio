@@ -22,6 +22,7 @@ public class InterceptorConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(jwtTokenWxUseInterceptor)
                 .addPathPatterns("/wxUser/**")
                 .excludePathPatterns("/wxUser/user/login",
+                        "/wxUser/user/signInByEmail",
                         "/wxUser/user/android-login",
                         "/v3/api-docs/**",
                         "/doc.html",

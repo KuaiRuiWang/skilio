@@ -71,6 +71,25 @@ spring:
         max-active: 8
         # #连接池最大阻塞等待时间（使用负值表示没有限制）
         max-wait: -1ms
+  mail:
+    host: ${skilio.mail.host}
+    username: ${skilio.mail.username}
+    password: ${skilio.mail.password}
+    default-encoding: UTF-8
+    protocol: ${skilio.mail.protocol}
+    port: ${skilio.mail.port}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          socketFactory:
+            class: javax.net.ssl.SSLSocketFactory
+            port: ${skilio.mail.port}
+          ssl:
+            enable: true
+          starttls:
+            enable: true
+            required: true
 
 
 

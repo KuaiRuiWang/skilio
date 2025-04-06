@@ -10,6 +10,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import com.hnuit.skilio.common.constant.MessageConstant;
+import com.hnuit.skilio.common.exception.FileException;
+
 @Service
 @Slf4j
 public class CommonServiceImpl implements CommonService {
@@ -36,7 +39,7 @@ public class CommonServiceImpl implements CommonService {
         try {
             // 1. 校验文件类型
             if (!isValidType(file.getContentType(), IMAGE_TYPE)) {
-                throw new RuntimeException("非法文件类型");
+                throw new FileException(MessageConstant.ILLEGAL_FILE_TYPE);
             }
 
             // 2. 构建存储路径
@@ -49,7 +52,7 @@ public class CommonServiceImpl implements CommonService {
             return MinIOUtils.getPresignedObjectUrl(MinIOUtils.bucketName, filePath);
         } catch (Exception e) {
             e.printStackTrace();
-            throw new RuntimeException("上传失败");
+            throw new FileException(MessageConstant.UPLOAD_FAILED);
         }
     }
 
@@ -58,7 +61,7 @@ public class CommonServiceImpl implements CommonService {
         try {
             // 1. 校验视频类型
             if (!isValidType(file.getContentType(), VIDEO_TYPE)) {
-                throw new RuntimeException("非法视频格式");
+                throw new FileException(MessageConstant.ILLEGAL_VIDEO_FORMAT);
             }
             // 2. 构建存储路径（使用video根目录）
             String filePath = buildFilePath(file.getOriginalFilename(), "video/");
@@ -68,7 +71,7 @@ public class CommonServiceImpl implements CommonService {
             return MinIOUtils.getPresignedObjectUrl(MinIOUtils.bucketName, filePath);
         } catch (Exception e) {
             e.printStackTrace();
-            throw new RuntimeException("视频上传失败: " + e.getMessage());
+            throw new FileException(MessageConstant.VIDEO_UPLOAD_FAILED + ": " + e.getMessage());
         }
     }
 
@@ -81,7 +84,7 @@ public class CommonServiceImpl implements CommonService {
             return new DateVO(monthValue, dayValue);
         } catch (Exception e) {
             e.printStackTrace();
-            throw new RuntimeException("获取日期失败");
+            throw new FileException(MessageConstant.GET_DATE_FAILED);
         }
     }
 
