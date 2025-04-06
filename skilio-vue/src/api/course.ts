@@ -6,7 +6,7 @@ import http from './http'
 
 // 技能分类类型定义
 export interface SkillCategory {
-  id: number
+  id: number        // 对应后端Long类型
   categoryName: string
   status: boolean
 }
