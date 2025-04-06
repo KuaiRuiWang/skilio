@@ -1,10 +1,13 @@
-package com.hnuit.skilio.server.handler;
+package com.hnuit.skilio.common.handler;
 
 import com.hnuit.skilio.common.constant.MessageConstant;
+import com.hnuit.skilio.common.exception.TokenInvalidException;
 import com.hnuit.skilio.common.exception.base.BaseException;
 import com.hnuit.skilio.common.result.Result;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.sql.SQLIntegrityConstraintViolationException;
@@ -20,6 +23,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler
     public Result exceptionHandler(BaseException ex){
         log.error("异常信息：{}", ex.getDefaultMessage());
+        return Result.error(ex.getDefaultMessage());
+    }
+
+    /**
+     * 处理Token无效异常
+     * @param ex
+     * @return
+     */
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public Result exceptionHandler(TokenInvalidException ex){
+        log.error("Token无效异常：{}", ex.getDefaultMessage());
         return Result.error(ex.getDefaultMessage());
     }
 

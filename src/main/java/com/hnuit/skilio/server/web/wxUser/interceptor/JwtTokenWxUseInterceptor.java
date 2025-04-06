@@ -1,13 +1,16 @@
 package com.hnuit.skilio.server.web.wxUser.interceptor;
 
 import com.hnuit.skilio.common.constant.JwtClaimsConstant;
+import com.hnuit.skilio.common.constant.MessageConstant;
 import com.hnuit.skilio.common.context.BaseContext;
+import com.hnuit.skilio.common.exception.TokenInvalidException;
 import com.hnuit.skilio.common.properties.JwtProperties;
 import com.hnuit.skilio.common.utils.JwtUtil;
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -23,8 +26,6 @@ public class JwtTokenWxUseInterceptor implements HandlerInterceptor {
 
     @Autowired
     private JwtProperties jwtProperties;
-
-
 
     /**
      * 校验jwt
@@ -47,6 +48,12 @@ public class JwtTokenWxUseInterceptor implements HandlerInterceptor {
 
         //1、从请求头中获取令牌
         String token = request.getHeader(jwtProperties.getWxTokenName());
+        log.info("获取请求的url：{}", request.getRequestURI());
+        //校验token是否为空
+        if (!StringUtils.hasLength(token)) {
+            log.info("Token为空");
+            throw new TokenInvalidException(MessageConstant.TOKEN_INVALID);
+        }
 
         //2、校验令牌
         try {
@@ -59,9 +66,9 @@ public class JwtTokenWxUseInterceptor implements HandlerInterceptor {
             //3、通过，放行
             return true;
         } catch (Exception ex) {
-            //4、不通过，响应401状态码
-            response.setStatus(401);
-            return false;
+            //4、不通过，抛出自定义异常
+            log.error("Token校验失败: {}", ex.getMessage());
+            throw new TokenInvalidException(MessageConstant.TOKEN_INVALID);
         }
     }
 }

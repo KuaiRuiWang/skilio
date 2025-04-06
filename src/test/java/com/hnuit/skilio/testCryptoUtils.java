@@ -20,18 +20,23 @@ public class testCryptoUtils {
 
     @Test
     public void testEncrypt2() {
-       String plaintext = "tuhvvL/gKWW06ALGKH10/i2xwHaa13W9d/4ti8B610M=";
-       String password = "123456";
-       String encrypt = PasswordEncryption.encrypt(plaintext, password);
-       System.out.println("encrypt = " + encrypt);
-       String decrypt = PasswordEncryption.decrypt(plaintext, encrypt);
-       System.out.println("decrypt = " + decrypt);
+
+
+        // 加密密钥（需安全存储）
+        String encryptionKey = "tuhvvL/gKWW06ALGKH10/i2xwHaa13W9d/4ti8B610M=";
+
+        // 解密字段
+        String ciphertext = "gxUpQblNFez8bu54wmyx8C3QjdRubrrTM54SXziXh4BcQ9CtN6zLLl/uJNujeJDW";
+
+        // 正确解密流程
+        String decryptedText = PasswordEncryption.decrypt(ciphertext, encryptionKey);
+        System.out.println("解密结果: " + decryptedText); // 应与realPlaintext一致
     }
 
     @Test
     public void testEncrypt3() {
         // 原始明文（要保护的数据）
-        String realPlaintext = "minio_WSsMNG";
+        String realPlaintext = "133496";
 
         // 加密密钥（需安全存储）
         String encryptionKey = "tuhvvL/gKWW06ALGKH10/i2xwHaa13W9d/4ti8B610M=";
