@@ -1,22 +1,54 @@
 <template>
   <div class="skill-tags">
-    <el-tag v-for="(tag, index) in tags" :key="index" :class="{ active: activeTagIndex === index }"
-      @click="setActiveTag(index)" class="skill-tag" :effect="activeTagIndex === index ? 'dark' : 'plain'">
-      {{ tag }}
+    <el-tag v-for="category in categories" :key="category.id" :class="{ active: activeCategoryId === category.id }"
+      @click="setActiveCategory(category.id)" class="skill-tag"
+      :effect="activeCategoryId === category.id ? 'dark' : 'plain'">
+      {{ category.categoryName }}
     </el-tag>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import { listCategories } from '../api/course'
+import type { SkillCategory } from '../api/course'
 
-const tags = ref(['全部', '编程开发', '设计创意', '语言学习', '音乐艺术', '运动健身', '职场技能', '生活技巧'])
-const activeTagIndex = ref(0)
+// 分类列表数据
+const categories = ref<SkillCategory[]>([])
+// 当前选中的分类ID
+const activeCategoryId = ref<number | null>(null)
 
-const setActiveTag = (index: number) => {
-  activeTagIndex.value = index
-  // 添加筛选逻辑
+// 设置选中的分类
+const setActiveCategory = (categoryId: number) => {
+  activeCategoryId.value = categoryId
+  // 触发父组件的事件，通知分类变化
+  emit('categoryChange', categoryId)
 }
+
+// 定义组件事件
+const emit = defineEmits<{
+  (e: 'categoryChange', categoryId: number): void
+}>()
+
+// 获取分类数据
+const fetchCategories = async () => {
+  try {
+    const categoryList = await listCategories()
+    // 只显示状态为启用的分类
+    categories.value = categoryList.filter(category => category.status)
+    // 默认选中第一个分类
+    if (categories.value.length > 0 && !activeCategoryId.value) {
+      setActiveCategory(categories.value[0].id)
+    }
+  } catch (error) {
+    console.error('获取分类数据失败:', error)
+  }
+}
+
+// 页面加载时获取数据
+onMounted(() => {
+  fetchCategories()
+})
 </script>
 
 <style scoped>
