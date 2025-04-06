@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Download, Plus, Search, View, ArrowUp, ArrowDown, Money, Wallet, Check, Close } from '@element-plus/icons-vue';
-import * as echarts from 'echarts';
 
 // 定义财务记录接口
 interface FinanceRecord {
@@ -39,9 +38,6 @@ const financeStats = reactive({
   pendingWithdraw: 8,
   pendingWithdrawAmount: 4250
 });
-
-// 当前选中的选项卡
-const activeTab = ref('deposit');
 
 // 分页数据
 const pagination = reactive({
@@ -298,11 +294,6 @@ const submitAdjustment = (formEl: any) => {
         ElMessage.success('账户调整成功');
         adjustmentDialogVisible.value = false;
         adjustmentLoading.value = false;
-        
-        // 如果当前在调整选项卡，就切换到调整选项卡
-        if (activeTab.value !== 'adjustment') {
-          activeTab.value = 'adjustment';
-        }
       }, 1000);
     }
   });
@@ -351,13 +342,6 @@ const rejectWithdraw = (record: FinanceRecord) => {
       ElMessage.warning('提现请求已拒绝');
     }
   }, 800);
-};
-
-// 切换选项卡
-const switchTab = (tab: any) => {
-  // 重置分页
-  pagination.currentPage = 1;
-  // 这里应该重新加载对应类型的数据
 };
 
 // 应用筛选条件
@@ -437,142 +421,6 @@ const getAmountClass = (record: FinanceRecord) => {
 // 表格加载状态
 const tableLoading = ref(false);
 
-// 图表引用和数据
-const incomeChartRef = ref<HTMLElement | null>(null);
-const depositChartRef = ref<HTMLElement | null>(null);
-let incomeChart: echarts.ECharts | null = null;
-let depositChart: echarts.ECharts | null = null;
-
-// 设置时间范围
-const timeRange = ref('month');
-
-// 图表数据
-const chartData = reactive({
-  income: {
-    months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
-    values: [12500, 13200, 14100, 13800, 14500, 15200, 15800, 15280, 16100, 17200, 18100, 19500]
-  },
-  deposit: {
-    days: Array.from({ length: 30 }, (_, i) => `${i + 1}日`),
-    values: Array.from({ length: 30 }, () => Math.floor(Math.random() * 1000 + 500))
-  }
-});
-
-// 初始化图表
-const initCharts = () => {
-  if (incomeChartRef.value) {
-    incomeChart = echarts.init(incomeChartRef.value);
-    const option = {
-      title: {
-        text: '平台月度收入趋势',
-        left: 'center'
-      },
-      tooltip: {
-        trigger: 'axis',
-        formatter: '{b}: {c} 元'
-      },
-      xAxis: {
-        type: 'category',
-        data: chartData.income.months
-      },
-      yAxis: {
-        type: 'value',
-        axisLabel: {
-          formatter: '{value} 元'
-        }
-      },
-      series: [
-        {
-          data: chartData.income.values,
-          type: 'line',
-          smooth: true,
-          lineStyle: {
-            width: 3,
-            color: '#409EFF'
-          },
-          areaStyle: {
-            color: {
-              type: 'linear',
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
-              colorStops: [
-                {
-                  offset: 0,
-                  color: 'rgba(64, 158, 255, 0.8)'
-                },
-                {
-                  offset: 1,
-                  color: 'rgba(64, 158, 255, 0.1)'
-                }
-              ]
-            }
-          }
-        }
-      ]
-    };
-    incomeChart.setOption(option);
-  }
-  
-  if (depositChartRef.value) {
-    depositChart = echarts.init(depositChartRef.value);
-    const option = {
-      title: {
-        text: '本月每日充值金额',
-        left: 'center'
-      },
-      tooltip: {
-        trigger: 'axis',
-        formatter: '{b}: {c} 元'
-      },
-      xAxis: {
-        type: 'category',
-        data: chartData.deposit.days
-      },
-      yAxis: {
-        type: 'value',
-        axisLabel: {
-          formatter: '{value} 元'
-        }
-      },
-      series: [
-        {
-          data: chartData.deposit.values,
-          type: 'bar',
-          barWidth: '60%',
-          itemStyle: {
-            color: {
-              type: 'linear',
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
-              colorStops: [
-                {
-                  offset: 0,
-                  color: '#67C23A'
-                },
-                {
-                  offset: 1,
-                  color: '#95D475'
-                }
-              ]
-            }
-          }
-        }
-      ]
-    };
-    depositChart.setOption(option);
-  }
-};
-
-// 处理窗口大小变化
-const handleResize = () => {
-  incomeChart?.resize();
-  depositChart?.resize();
-};
-
 // 获取交易类型显示
 const getTypeDisplay = (type: string) => {
   switch (type) {
@@ -588,11 +436,6 @@ const getTypeDisplay = (type: string) => {
       return { name: '未知', class: '', icon: 'Info' };
   }
 };
-
-onMounted(() => {
-  initCharts();
-  window.addEventListener('resize', handleResize);
-});
 </script>
 
 <template>
@@ -602,7 +445,6 @@ onMounted(() => {
       <div class="page-title">财务管理</div>
       <div class="page-actions">
         <el-button :icon="Download" @click="exportFinanceData">导出数据</el-button>
-        <el-button type="primary" :icon="Plus" @click="addAdjustment">手动调整</el-button>
       </div>
     </div>
     
@@ -662,96 +504,11 @@ onMounted(() => {
       </el-row>
     </div>
     
-    <!-- 标签页 -->
-    <div class="finance-tabs">
-      <el-tabs v-model="activeTab" @tab-click="switchTab">
-        <el-tab-pane label="充值记录" name="deposit"></el-tab-pane>
-        <el-tab-pane label="提现记录" name="withdraw"></el-tab-pane>
-        <el-tab-pane label="平台收入" name="income"></el-tab-pane>
-        <el-tab-pane label="账户调整" name="adjustment"></el-tab-pane>
-        <el-tab-pane label="财务统计" name="statistics"></el-tab-pane>
-      </el-tabs>
-    </div>
-    
-    <!-- 图表区域 (仅在财务统计选项卡显示) -->
-    <div v-if="activeTab === 'statistics'" class="finance-charts">
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-card class="chart-card" shadow="hover">
-            <div ref="incomeChartRef" class="chart-container"></div>
-          </el-card>
-        </el-col>
-      </el-row>
-      
-      <el-row :gutter="20" style="margin-top: 20px;">
-        <el-col :span="24">
-          <el-card class="chart-card" shadow="hover">
-            <div ref="depositChartRef" class="chart-container"></div>
-          </el-card>
-        </el-col>
-      </el-row>
-      
-      <el-row :gutter="20" style="margin-top: 20px;">
-        <el-col :span="12">
-          <el-card class="stat-card" shadow="hover">
-            <template #header>
-              <div class="stat-header">
-                <span>收入统计</span>
-                <el-select v-model="timeRange" placeholder="选择时间范围" size="small" style="width: 120px;">
-                  <el-option label="今日" value="today"></el-option>
-                  <el-option label="本周" value="week"></el-option>
-                  <el-option label="本月" value="month"></el-option>
-                  <el-option label="本年" value="year"></el-option>
-                </el-select>
-              </div>
-            </template>
-            <el-descriptions :column="1" border>
-              <el-descriptions-item label="总收入">¥{{ financeStats.monthlyIncome.toLocaleString() }}</el-descriptions-item>
-              <el-descriptions-item label="平台抽成">¥{{ Math.round(financeStats.monthlyIncome * 0.1).toLocaleString() }}</el-descriptions-item>
-              <el-descriptions-item label="交易笔数">{{ Math.round(financeStats.monthlyIncome / 50) }}笔</el-descriptions-item>
-              <el-descriptions-item label="平均单笔">¥{{ Math.round(financeStats.monthlyIncome / (financeStats.monthlyIncome / 50)).toLocaleString() }}</el-descriptions-item>
-            </el-descriptions>
-          </el-card>
-        </el-col>
-        
-        <el-col :span="12">
-          <el-card class="stat-card" shadow="hover">
-            <template #header>
-              <div class="stat-header">
-                <span>充值统计</span>
-                <el-select v-model="timeRange" placeholder="选择时间范围" size="small" style="width: 120px;">
-                  <el-option label="今日" value="today"></el-option>
-                  <el-option label="本周" value="week"></el-option>
-                  <el-option label="本月" value="month"></el-option>
-                  <el-option label="本年" value="year"></el-option>
-                </el-select>
-              </div>
-            </template>
-            <el-descriptions :column="1" border>
-              <el-descriptions-item label="充值总额">¥{{ financeStats.monthlyDeposit.toLocaleString() }}</el-descriptions-item>
-              <el-descriptions-item label="充值人数">{{ Math.round(financeStats.monthlyDeposit / 200) }}人</el-descriptions-item>
-              <el-descriptions-item label="充值次数">{{ Math.round(financeStats.monthlyDeposit / 100) }}次</el-descriptions-item>
-              <el-descriptions-item label="平均充值">¥{{ Math.round(financeStats.monthlyDeposit / (financeStats.monthlyDeposit / 200)).toLocaleString() }}</el-descriptions-item>
-            </el-descriptions>
-          </el-card>
-        </el-col>
-      </el-row>
-    </div>
-    
-    <!-- 筛选栏 (在财务统计选项卡不显示) -->
-    <div v-if="activeTab !== 'statistics'" class="filter-section">
+    <!-- 筛选栏 -->
+    <div class="filter-section">
       <el-row :gutter="20">
         <el-col :span="16">
           <el-form :inline="true" class="filter-form">
-            <el-form-item label="状态">
-              <el-select v-model="filters.status" placeholder="选择状态" style="width: 120px">
-                <el-option label="全部" value="all"></el-option>
-                <el-option label="已完成" value="completed"></el-option>
-                <el-option label="处理中" value="pending"></el-option>
-                <el-option label="失败" value="failed"></el-option>
-              </el-select>
-            </el-form-item>
-            
             <el-form-item label="时间">
               <el-select v-model="filters.timeRange" placeholder="选择时间范围" style="width: 120px">
                 <el-option label="全部时间" value="all"></el-option>
@@ -857,20 +614,6 @@ onMounted(() => {
         <el-table-column prop="paymentMethod" label="支付方式" min-width="120"></el-table-column>
         
         <el-table-column prop="timestamp" label="时间" min-width="150" sortable></el-table-column>
-        
-        <el-table-column label="状态" min-width="100">
-          <template #default="scope">
-            <el-tag
-              :type="scope.row.status === 'completed' ? 'success' : scope.row.status === 'pending' ? 'warning' : 'danger'"
-              :class="['finance-status', getStatusClass(scope.row.status)]"
-            >
-              {{ 
-                scope.row.status === 'completed' ? '已完成' : 
-                scope.row.status === 'pending' ? '处理中' : '失败' 
-              }}
-            </el-tag>
-          </template>
-        </el-table-column>
         
         <el-table-column label="操作" min-width="180" fixed="right">
           <template #default="scope">
@@ -983,29 +726,14 @@ onMounted(() => {
               </span>
             </el-descriptions-item>
             <el-descriptions-item label="支付方式">{{ currentRecord.paymentMethod }}</el-descriptions-item>
-            <el-descriptions-item label="第三方订单号" v-if="currentRecord.details?.thirdPartyOrderId">
-              {{ currentRecord.details.thirdPartyOrderId }}
-            </el-descriptions-item>
-            <el-descriptions-item label="币值兑换" v-if="currentRecord.details?.coinValue">
-              {{ currentRecord.details.coinValue }}个Skilio币
-            </el-descriptions-item>
             <el-descriptions-item label="调整原因" v-if="currentRecord.details?.reason">
               {{ currentRecord.details.reason }}
             </el-descriptions-item>
           </el-descriptions>
         </div>
         
-        <div class="detail-section">
-          <div class="section-title">用户信息</div>
-          <el-descriptions :column="1" border>
-            <el-descriptions-item label="用户名">{{ currentRecord.user.name }}</el-descriptions-item>
-            <el-descriptions-item label="用户ID">{{ currentRecord.user.id }}</el-descriptions-item>
-            <el-descriptions-item label="邮箱">{{ currentRecord.user.email }}</el-descriptions-item>
-          </el-descriptions>
-        </div>
-        
         <div class="detail-section" v-if="currentRecord.details?.note">
-          <div class="section-title">备注</div>
+          <div class="section-title">描述</div>
           <div class="detail-note">{{ currentRecord.details.note }}</div>
         </div>
       </div>
@@ -1101,7 +829,7 @@ onMounted(() => {
           </el-select>
         </el-form-item>
         
-        <el-form-item label="备注说明">
+        <el-form-item label="描述说明">
           <el-input 
             v-model="adjustmentForm.note" 
             type="textarea" 
@@ -1189,10 +917,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.finance-tabs {
-  margin-bottom: 20px;
 }
 
 .filter-section {
@@ -1403,29 +1127,6 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-.finance-charts {
-  margin-bottom: 20px;
-}
-
-.chart-card {
-  margin-bottom: 20px;
-}
-
-.chart-container {
-  height: 400px;
-  width: 100%;
-}
-
-.stat-card {
-  height: 100%;
-}
-
-.stat-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
 .transaction-type {
   display: flex;
   align-items: center;
@@ -1475,10 +1176,6 @@ onMounted(() => {
   
   .finance-overview .el-col {
     margin-bottom: 10px;
-  }
-  
-  .chart-container {
-    height: 300px;
   }
 }
 </style> 

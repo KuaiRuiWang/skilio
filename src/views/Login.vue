@@ -1,9 +1,19 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { User, Lock, Key } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+import { useAdminStore } from '../stores/admin';
 
 const router = useRouter();
+const adminStore = useAdminStore();
+
+// 检查是否已登录，如果已登录则直接跳转到首页
+onMounted(() => {
+  if (adminStore.restoreAdminInfo()) {
+    router.push('/admin/dashboard');
+  }
+});
 
 // 表单数据
 const loginForm = reactive({
@@ -37,17 +47,40 @@ const handleLogin = async () => {
     
     loading.value = true;
     
-    // 这里应该发送登录请求
-    // Mock的登录请求
-    setTimeout(() => {
-      loading.value = false;
+    try {
+      // 调用登录接口
+      await adminStore.loginAdmin(loginForm.username, loginForm.password);
+      
+      // 登录成功提示
+      ElMessage.success('登录成功');
+      
+      // 如果勾选了"记住我"，可以在这里进行相关处理
+      if (loginForm.remember) {
+        localStorage.setItem('remember_username', loginForm.username);
+      } else {
+        localStorage.removeItem('remember_username');
+      }
+      
       // 登录成功后跳转到首页
-      router.push('/dashboard');
-    }, 1000);
+      router.push('/admin/dashboard');
+    } catch (error: any) {
+      ElMessage.error(error.message || '登录失败，请检查用户名和密码');
+    } finally {
+      loading.value = false;
+    }
   } catch (error) {
     console.error('验证失败', error);
   }
 };
+
+// 从本地存储中恢复用户名（如果之前勾选了"记住我"）
+onMounted(() => {
+  const rememberedUsername = localStorage.getItem('remember_username');
+  if (rememberedUsername) {
+    loginForm.username = rememberedUsername;
+    loginForm.remember = true;
+  }
+});
 </script>
 
 <template>
@@ -98,6 +131,7 @@ const handleLogin = async () => {
                 size="large"
                 show-password
                 prefix-icon
+                @keyup.enter="handleLogin"
               >
                 <template #prefix>
                   <el-icon><Key /></el-icon>
@@ -107,7 +141,7 @@ const handleLogin = async () => {
             
             <div class="form-options">
               <el-checkbox v-model="loginForm.remember">记住我</el-checkbox>
-              <el-link type="primary" :underline="false">忘记密码?</el-link>
+              <a href="javascript:void(0)" class="forgot-link">忘记密码？</a>
             </div>
             
             <el-form-item>
@@ -123,7 +157,7 @@ const handleLogin = async () => {
           </el-form>
           
           <div class="login-footer">
-            <p>需要帮助? <el-link type="primary" :underline="false">联系管理员</el-link></p>
+            <p class="copyright">© 2024 Skilio. 版权所有</p>
           </div>
         </div>
       </div>
@@ -239,16 +273,37 @@ const handleLogin = async () => {
   margin-bottom: 20px;
 }
 
+.forgot-link {
+  color: #4a6bff;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
 .login-button {
   width: 100%;
   height: 50px;
   font-size: 16px;
   border-radius: 8px;
+  background-color: #4a6bff;
+  border-color: #4a6bff;
+}
+
+.login-button:hover {
+  background-color: #3a5bef;
+  border-color: #3a5bef;
 }
 
 .login-footer {
   text-align: center;
-  margin-top: 40px;
+  margin-top: 20px;
+}
+
+.copyright {
+  font-size: 12px;
   color: #999;
 }
 
@@ -262,27 +317,12 @@ const handleLogin = async () => {
   }
   
   .login-left {
-    flex: none;
-    padding: 20px;
-    height: 30%;
+    display: none;
   }
   
   .login-right {
-    flex: none;
-    height: 70%;
-    padding: 20px;
-  }
-  
-  .brand-logo {
-    margin-bottom: 20px;
-  }
-  
-  .welcome-text {
-    margin-bottom: 20px;
-  }
-  
-  .login-image {
-    display: none;
+    width: 100%;
+    padding: 40px 20px;
   }
 }
 </style> 

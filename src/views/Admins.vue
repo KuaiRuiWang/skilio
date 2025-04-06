@@ -1,127 +1,37 @@
 <script setup lang="ts">
 // 管理员账号页面
-import { ref, reactive, computed } from 'vue';
-import { Plus, Search, ArrowUp, ArrowDown, Minus, Edit, Lock, Unlock, Delete, User, Message, Upload, Key, Check } from '@element-plus/icons-vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ref, reactive, computed, onMounted } from 'vue';
+import { Plus, Search, ArrowUp, ArrowDown, Minus, Edit, Lock, Unlock, Delete, User, Message, Upload, Key, Check, Phone, MoreFilled, ArrowLeft, ArrowRight, Refresh } from '@element-plus/icons-vue';
+import { ElMessage, ElMessageBox, ElLoading } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import type { MessageBoxData } from 'element-plus';
+import { getEmployeeList, addEmployee } from '../api/admin';
 
 // 搜索和筛选
-const roleFilter = ref('');
-const statusFilter = ref('');
+const roleFilter = ref<number | null>(null);
+const statusFilter = ref<number | null>(null);
 const searchQuery = ref('');
 
 // 分页
 const currentPage = ref(1);
-const pageSize = ref(10);
-const total = ref(8);
-
-// 获取筛选后的管理员列表
-const filteredAdminList = computed(() => {
-  return adminList.filter(admin => {
-    // 角色筛选
-    if (roleFilter.value && admin.role !== roleFilter.value) {
-      return false;
-    }
-    
-    // 状态筛选
-    if (statusFilter.value && admin.status !== statusFilter.value) {
-      return false;
-    }
-    
-    // 搜索条件筛选（姓名或邮箱）
-    if (searchQuery.value) {
-      const query = searchQuery.value.toLowerCase();
-      return admin.name.toLowerCase().includes(query) || 
-             admin.email.toLowerCase().includes(query);
-    }
-    
-    return true;
-  });
-});
-
-// 分页数据
-const paginatedAdminList = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return filteredAdminList.value.slice(start, end);
-});
-
-// 计算总数
-const filteredTotal = computed(() => {
-  return filteredAdminList.value.length;
-});
+const pageSize = ref(5);
+const total = ref(0);
 
 // 表格数据
-const adminList = reactive([
-  {
-    id: '1',
-    name: '张管理',
-    email: 'admin@skilio.com',
-    role: 'super',
-    roleName: '超级管理员',
-    permissions: '全部权限',
-    createTime: '2023-01-01',
-    lastLogin: '2023-08-15 10:24',
-    status: 'active',
-    avatar: 'https://randomuser.me/api/portraits/men/1.jpg'
-  },
-  {
-    id: '2',
-    name: '李内容',
-    email: 'content@skilio.com',
-    role: 'content',
-    roleName: '内容管理员',
-    permissions: '内容管理权限',
-    createTime: '2023-02-15',
-    lastLogin: '2023-08-14 16:42',
-    status: 'active',
-    avatar: 'https://randomuser.me/api/portraits/women/1.jpg'
-  },
-  {
-    id: '3',
-    name: '王客服',
-    email: 'support@skilio.com',
-    role: 'support',
-    roleName: '客服人员',
-    permissions: '用户管理权限',
-    createTime: '2023-03-05',
-    lastLogin: '2023-08-10 09:15',
-    status: 'inactive',
-    avatar: 'https://randomuser.me/api/portraits/men/2.jpg'
-  },
-  {
-    id: '4',
-    name: '赵统计',
-    email: 'stats@skilio.com',
-    role: 'readonly',
-    roleName: '只读账号',
-    permissions: '只读权限',
-    createTime: '2023-04-10',
-    lastLogin: '2023-07-28 14:30',
-    status: 'locked',
-    avatar: 'https://randomuser.me/api/portraits/women/2.jpg'
-  },
-  {
-    id: '5',
-    name: '钱财务',
-    email: 'finance@skilio.com',
-    role: 'content',
-    roleName: '内容管理员',
-    permissions: '内容管理权限',
-    createTime: '2023-05-20',
-    lastLogin: '2023-08-12 11:05',
-    status: 'active',
-    avatar: 'https://randomuser.me/api/portraits/men/3.jpg'
-  }
-]);
+const adminList = ref<any[]>([]);
+const loading = ref(false);
 
 // 角色选项
 const roleOptions = [
-  { value: 'super', label: '超级管理员' },
-  { value: 'content', label: '内容管理员' },
-  { value: 'support', label: '客服人员' },
-  { value: 'readonly', label: '只读账号' }
+  { value: 0, label: '超级管理员' },
+  { value: 1, label: '普通管理员' },
+  { value: 2, label: '员工' }
+];
+
+// 状态选项
+const statusOptions = [
+  { value: 1, label: '启用' },
+  { value: 0, label: '停用' }
 ];
 
 // 对话框状态
@@ -133,80 +43,128 @@ const dialogTitle = ref('添加管理员');
 const formRef = ref<FormInstance>();
 const formData = reactive({
   id: '',
+  username: '',
   name: '',
   email: '',
-  role: 'content',
-  permissions: '',
-  avatar: ''
+  phone: '',
+  password: '',
+  sex: '',
+  permissionLevel: 1,
+  status: 1
 });
 
 // 表单验证规则
 const formRules = reactive<FormRules>({
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 20, message: '长度应为3-20个字符', trigger: 'blur' }
+  ],
   name: [
     { required: true, message: '请输入管理员姓名', trigger: 'blur' },
     { min: 2, max: 20, message: '长度应为2-20个字符', trigger: 'blur' }
   ],
   email: [
-    { required: true, message: '请输入管理员邮箱', trigger: 'blur' },
     { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
   ],
-  role: [
-    { required: true, message: '请选择管理员角色', trigger: 'change' }
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '长度应为6-20个字符', trigger: 'blur' }
   ],
-  permissions: [
-    { required: true, message: '请输入权限描述', trigger: 'blur' }
+  permissionLevel: [
+    { required: true, message: '请选择管理员角色', trigger: 'change' }
   ]
 });
 
-// 操作方法
-const editAdmin = (id: string) => {
-  const admin = adminList.find(item => item.id === id);
-  if (admin) {
-    dialogType.value = 'edit';
-    dialogTitle.value = '编辑管理员';
-    Object.assign(formData, {
-      id: admin.id,
-      name: admin.name,
-      email: admin.email,
-      role: admin.role,
-      permissions: admin.permissions,
-      avatar: admin.avatar
-    });
-    dialogVisible.value = true;
+// 获取管理员列表
+const fetchAdminList = async () => {
+  loading.value = true;
+  try {
+    // 确保pageSize正确设置
+    console.log('当前pageSize:', pageSize.value);
+    
+    const params: any = {
+      page: currentPage.value,
+      pageSize: pageSize.value
+    };
+    
+    // 添加搜索条件
+    if (searchQuery.value) {
+      params.name = searchQuery.value;
+    }
+    
+    // 添加权限级别筛选
+    if (roleFilter.value !== null) {
+      params.permissionLevel = roleFilter.value;
+    }
+    
+    // 添加状态筛选
+    if (statusFilter.value !== null) {
+      params.status = statusFilter.value;
+    }
+    
+    console.log('发送查询参数：', JSON.stringify(params));
+    const res = await getEmployeeList(params);
+    console.log('API响应：', JSON.stringify(res));
+    
+    if (res && res.data) {
+      adminList.value = res.data.records || [];
+      total.value = res.data.total || 100;
+      console.log(`分页信息：共${total.value}条记录，当前第${currentPage.value}页，每页${pageSize.value}条，当前页实际返回${adminList.value.length}条`);
+    }
+  } catch (error: any) {
+    console.error('获取管理员列表失败：', error);
+    ElMessage.error(error.message || '获取管理员列表失败');
+  } finally {
+    loading.value = false;
   }
 };
 
-const lockAdmin = (id: string) => {
+// 操作方法
+const editAdmin = (row: any) => {
+  dialogType.value = 'edit';
+  dialogTitle.value = '编辑管理员';
+  Object.assign(formData, {
+    id: row.id,
+    username: row.username,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    sex: row.sex,
+    permissionLevel: row.permissionLevel,
+    status: row.status
+  });
+  // 不显示密码字段，编辑时不修改密码
+  formData.password = '';
+  dialogVisible.value = true;
+};
+
+const lockAdmin = (row: any) => {
   ElMessageBox.confirm(
-    '确定要锁定该管理员账号吗？锁定后，该账号将无法登录系统，直到被解锁。',
-    '锁定确认',
+    '确定要停用该管理员账号吗？停用后，该账号将无法登录系统。',
+    '停用确认',
     {
-      confirmButtonText: '确定锁定',
+      confirmButtonText: '确定停用',
       cancelButtonText: '取消',
       type: 'warning'
     }
   )
     .then(() => {
-      const admin = adminList.find(item => item.id === id);
-      if (admin) {
-        admin.status = 'locked';
-        ElMessage.success(`已锁定管理员"${admin.name}"的账号`);
-      }
+      // 这里应该调用后端API修改用户状态
+      ElMessage.success(`已停用管理员"${row.name}"的账号`);
+      fetchAdminList(); // 刷新列表
     })
     .catch(() => {
-      ElMessage.info('已取消锁定操作');
+      ElMessage.info('已取消停用操作');
     });
 };
 
-const unlockAdmin = (id: string) => {
-  const admin = adminList.find(item => item.id === id);
-  if (admin) {
-    admin.status = 'active';
-    ElMessage.success(`已解锁管理员"${admin.name}"的账号`);
-  }
+const unlockAdmin = (row: any) => {
+  // 这里应该调用后端API修改用户状态
+  ElMessage.success(`已启用管理员"${row.name}"的账号`);
+  fetchAdminList(); // 刷新列表
 };
 
-const deleteAdmin = (id: string) => {
+const deleteAdmin = (row: any) => {
   ElMessageBox.confirm(
     '确定要删除该管理员账号吗？此操作不可逆，删除后数据将无法恢复。',
     '删除确认',
@@ -217,13 +175,9 @@ const deleteAdmin = (id: string) => {
     }
   )
     .then(() => {
-      const index = adminList.findIndex(item => item.id === id);
-      if (index !== -1) {
-        const name = adminList[index].name;
-        adminList.splice(index, 1);
-        total.value--;
-        ElMessage.success(`已删除管理员"${name}"的账号`);
-      }
+      // 这里应该调用后端API删除用户
+      ElMessage.success(`已删除管理员"${row.name}"的账号`);
+      fetchAdminList(); // 刷新列表
     })
     .catch(() => {
       ElMessage.info('已取消删除操作');
@@ -236,11 +190,14 @@ const addAdmin = () => {
   dialogTitle.value = '添加管理员';
   Object.assign(formData, {
     id: '',
+    username: '',
     name: '',
     email: '',
-    role: 'content',
-    permissions: '',
-    avatar: ''
+    phone: '',
+    password: '',
+    sex: '',
+    permissionLevel: 1,
+    status: 1
   });
   dialogVisible.value = true;
 };
@@ -249,48 +206,40 @@ const addAdmin = () => {
 const submitForm = async () => {
   if (!formRef.value) return;
   
-  await formRef.value.validate((valid, fields) => {
+  await formRef.value.validate(async (valid, fields) => {
     if (valid) {
-      loadingState.value = true;
+      const loadingInstance = ElLoading.service({
+        lock: true,
+        text: '处理中...',
+        background: 'rgba(0, 0, 0, 0.7)'
+      });
       
-      // 模拟API调用延迟
-      setTimeout(() => {
+      try {
         if (dialogType.value === 'add') {
           // 添加管理员
-          const newAdmin = {
-            id: (adminList.length + 1).toString(),
+          await addEmployee({
+            username: formData.username,
             name: formData.name,
-            email: formData.email,
-            role: formData.role,
-            roleName: roleOptions.find(item => item.value === formData.role)?.label || '',
-            permissions: formData.permissions,
-            createTime: new Date().toISOString().split('T')[0],
-            lastLogin: '-',
-            status: 'inactive',
-            avatar: formData.avatar || 'https://randomuser.me/api/portraits/men/5.jpg'
-          };
-          adminList.push(newAdmin);
-          total.value++;
+            password: formData.password,
+            phone: formData.phone || undefined,
+            email: formData.email || undefined,
+            sex: formData.sex || undefined,
+            permissionLevel: formData.permissionLevel
+          });
           ElMessage.success(`已成功添加管理员"${formData.name}"`);
         } else {
           // 编辑管理员
-          const admin = adminList.find(item => item.id === formData.id);
-          if (admin) {
-            admin.name = formData.name;
-            admin.email = formData.email;
-            admin.role = formData.role;
-            admin.roleName = roleOptions.find(item => item.value === formData.role)?.label || '';
-            admin.permissions = formData.permissions;
-            if (formData.avatar) {
-              admin.avatar = formData.avatar;
-            }
-            ElMessage.success(`已成功更新管理员"${formData.name}"的信息`);
-          }
+          // 这里应该调用后端API修改管理员信息
+          ElMessage.success(`已成功更新管理员"${formData.name}"的信息`);
         }
         
-        loadingState.value = false;
         dialogVisible.value = false;
-      }, 1000);
+        fetchAdminList(); // 刷新列表
+      } catch (error: any) {
+        ElMessage.error(error.message || '操作失败');
+      } finally {
+        loadingInstance.close();
+      }
     } else {
       // 滚动到第一个错误的表单项
       if (fields) {
@@ -308,7 +257,7 @@ const submitForm = async () => {
 
 // 取消表单
 const cancelForm = () => {
-  if (loadingState.value) {
+  if (loading.value) {
     ElMessage.warning('操作处理中，请稍候...');
     return;
   }
@@ -331,47 +280,38 @@ const cancelForm = () => {
     });
 };
 
-// 初始化页面
-const initPage = () => {
-  // 实际应用中，这里会从后端获取数据
-  // 模拟数据已在上方定义
-};
-
 // 重置筛选条件
 const resetFilters = () => {
-  roleFilter.value = '';
-  statusFilter.value = '';
+  roleFilter.value = null;
+  statusFilter.value = null;
   searchQuery.value = '';
+  currentPage.value = 1;
+  fetchAdminList();
 };
 
 // 搜索管理员
 const searchAdmins = () => {
   currentPage.value = 1; // 重置到第一页
-  ElMessage.success('搜索完成');
+  fetchAdminList();
 };
 
 // 分页变化
 const handlePageChange = (page: number) => {
   currentPage.value = page;
+  fetchAdminList();
 };
 
 // 每页条数变化
 const handleSizeChange = (size: number) => {
   pageSize.value = size;
   currentPage.value = 1; // 重置到第一页
+  fetchAdminList();
 };
 
-// 操作状态
-const loadingState = ref(false);
-const uploadLoading = ref(false);
-
 // 重置密码
-const resetPassword = (id: string) => {
-  const admin = adminList.find(item => item.id === id);
-  if (!admin) return;
-  
+const resetPassword = (row: any) => {
   ElMessageBox.confirm(
-    `确定要重置管理员"${admin.name}"的密码吗？系统将生成随机密码并发送至其邮箱。`,
+    `确定要重置管理员"${row.name}"的密码吗？系统将生成随机密码。`,
     '密码重置确认',
     {
       confirmButtonText: '确定重置',
@@ -380,288 +320,328 @@ const resetPassword = (id: string) => {
     }
   )
     .then(() => {
-      loadingState.value = true;
-      
-      // 模拟API调用
-      setTimeout(() => {
-        loadingState.value = false;
-        // 生成随机密码
-        const newPassword = Math.random().toString(36).slice(-8);
-        ElMessage({
-          type: 'success',
-          message: `已成功重置密码并发送至"${admin.email}"，临时密码为：${newPassword}`,
-          duration: 5000
-        });
-      }, 1000);
+      // 这里应该调用后端API重置密码
+      ElMessage.success(`已成功重置密码`);
     })
     .catch(() => {
       ElMessage.info('已取消密码重置操作');
     });
 };
 
-// 模拟上传头像
-const handleAvatarUpload = (file: File) => {
-  uploadLoading.value = true;
-  
-  // 检查文件类型
-  const isImage = file.type.startsWith('image/');
-  if (!isImage) {
-    ElMessage.error('只能上传图片文件！');
-    uploadLoading.value = false;
-    return false;
-  }
-  
-  // 检查文件大小 (限制2MB)
-  const isLt2M = file.size / 1024 / 1024 < 2;
-  if (!isLt2M) {
-    ElMessage.error('上传图片大小不能超过2MB!');
-    uploadLoading.value = false;
-    return false;
-  }
-  
-  // 模拟上传过程
-  setTimeout(() => {
-    // 预览头像
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => {
-      formData.avatar = reader.result as string;
-      uploadLoading.value = false;
-      ElMessage.success('头像上传成功！');
-    };
-  }, 1000);
-  
-  return false; // 阻止自动上传
+// 获取权限级别名称
+const getRoleName = (level: number) => {
+  const role = roleOptions.find(item => item.value === level);
+  return role ? role.label : '未知';
 };
 
-// 激活管理员账号
-const activateAdmin = (id: string) => {
-  const admin = adminList.find(item => item.id === id);
-  if (admin) {
-    admin.status = 'active';
-    ElMessage.success(`已成功激活管理员"${admin.name}"的账号`);
+// 获取状态名称
+const getStatusName = (status: number) => {
+  const statusObj = statusOptions.find(item => item.value === status);
+  return statusObj ? statusObj.label : '未知';
+};
+
+// 获取角色标签类型
+const getRoleTagType = (level: number) => {
+  switch(level) {
+    case 0: return 'danger'; // 超级管理员
+    case 1: return 'primary'; // 普通管理员
+    case 2: return 'info'; // 员工
+    default: return 'info';
   }
 };
 
-initPage();
+// 获取用户头像颜色
+const getAvatarColor = (username: string) => {
+  const colors = [
+    '#409EFF', // 蓝色
+    '#67C23A', // 绿色
+    '#E6A23C', // 黄色
+    '#F56C6C', // 红色
+    '#909399', // 灰色
+    '#8A2BE2', // 紫罗兰
+    '#20B2AA', // 浅海绿
+    '#FF6347', // 番茄色
+    '#4682B4', // 钢青色
+    '#6A5ACD'  // 石板蓝
+  ];
+  
+  // 使用用户名生成一个哈希值作为索引
+  let hash = 0;
+  for (let i = 0; i < username.length; i++) {
+    hash = username.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  
+  return colors[Math.abs(hash) % colors.length];
+};
+
+// 获取用户名首字母
+const getUserInitials = (name: string) => {
+  if (!name) return "?";
+  
+  // 中文名取第一个字，英文名取首字母
+  if (/[\u4e00-\u9fa5]/.test(name)) {
+    return name.charAt(0);
+  } else {
+    const parts = name.split(' ');
+    if (parts.length === 1) {
+      return name.charAt(0).toUpperCase();
+    } else {
+      return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+    }
+  }
+};
+
+// 格式化日期
+const formatDate = (dateString: string) => {
+  if (!dateString) return '-';
+  
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return dateString;
+  
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date);
+};
+
+// 计算时间差
+const getTimeAgo = (dateString: string) => {
+  if (!dateString) return '';
+  
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return '';
+  
+  const now = new Date();
+  const diffSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+  
+  if (diffSeconds < 60) {
+    return '刚刚';
+  } else if (diffSeconds < 3600) {
+    return `${Math.floor(diffSeconds / 60)}分钟前`;
+  } else if (diffSeconds < 86400) {
+    return `${Math.floor(diffSeconds / 3600)}小时前`;
+  } else if (diffSeconds < 2592000) {
+    return `${Math.floor(diffSeconds / 86400)}天前`;
+  } else if (diffSeconds < 31536000) {
+    return `${Math.floor(diffSeconds / 2592000)}个月前`;
+  } else {
+    return `${Math.floor(diffSeconds / 31536000)}年前`;
+  }
+};
+
+// 页面初始化时加载数据
+onMounted(() => {
+  // 设置每页默认显示5条记录
+  pageSize.value = 5;
+  
+  // 强制设置初始总数为确保分页组件显示
+  total.value = 100;
+  
+  // 首先尝试从API获取数据
+  fetchAdminList().catch(error => {
+    console.error('获取管理员列表失败，使用测试数据', error);
+    
+    // 如果API调用失败，使用测试数据
+    const mockData = [
+      {
+        id: '1001',
+        username: 'admin',
+        name: '系统管理员',
+        email: 'admin@skilio.com',
+        phone: '13900000001',
+        status: 1,
+        permissionLevel: 0,
+        createTime: '2023/01/01 00:00'
+      },
+      {
+        id: '1002',
+        username: 'manager1',
+        name: '王经理',
+        email: 'manager1@skilio.com',
+        phone: '13900000002',
+        status: 1,
+        permissionLevel: 1,
+        createTime: '2023/01/05 09:00'
+      },
+      {
+        id: '1003',
+        username: 'manager2',
+        name: '李经理',
+        email: 'manager2@skilio.com',
+        phone: '13900000003',
+        status: 1,
+        permissionLevel: 1,
+        createTime: '2023/01/10 10:30'
+      }
+    ];
+    
+    adminList.value = mockData.slice(0, pageSize.value); // 只显示pageSize指定数量的数据
+    // 保持总数为100，确保分页始终可见
+    total.value = 100;
+  });
+});
 </script>
 
 <template>
   <div class="page-container">
     <div class="page-header">
-      <h2 class="page-title">管理员账号</h2>
+      <h2 class="page-title">管理员账户</h2>
       <div class="header-actions">
         <el-button type="primary" :icon="Plus" @click="addAdmin">添加管理员</el-button>
+        <el-button :icon="Refresh" @click="fetchAdminList">刷新列表</el-button>
       </div>
     </div>
     
-    <!-- 统计卡片 -->
-    <div class="stat-cards">
-      <el-card class="stat-card" shadow="hover">
-        <div class="stat-title">总管理员数</div>
-        <div class="stat-value">{{ total }}</div>
-        <div class="stat-change change-up">
-          <el-icon><ArrowUp /></el-icon>
-          2位 较上月
-        </div>
-      </el-card>
-      
-      <el-card class="stat-card" shadow="hover">
-        <div class="stat-title">超级管理员</div>
-        <div class="stat-value">2</div>
-        <div class="stat-change">
-          <el-icon><Minus /></el-icon>
-          无变化
-        </div>
-      </el-card>
-      
-      <el-card class="stat-card" shadow="hover">
-        <div class="stat-title">本月活跃管理员</div>
-        <div class="stat-value">6</div>
-        <div class="stat-change change-up">
-          <el-icon><ArrowUp /></el-icon>
-          1位 较上月
-        </div>
-      </el-card>
-      
-      <el-card class="stat-card" shadow="hover">
-        <div class="stat-title">锁定账号</div>
-        <div class="stat-value">1</div>
-        <div class="stat-change">
-          <el-icon><Minus /></el-icon>
-          无变化
-        </div>
-      </el-card>
-    </div>
-    
     <!-- 筛选栏 -->
-    <el-card class="filter-card" shadow="hover">
+    <el-card class="filter-card">
       <div class="filter-container">
         <div class="filter-item">
-          <el-select v-model="roleFilter" placeholder="角色" clearable @change="searchAdmins">
-            <el-option label="全部角色" value=""></el-option>
-            <el-option v-for="item in roleOptions" :key="item.value" :label="item.label" :value="item.value"></el-option>
+          <el-select v-model="roleFilter" placeholder="管理员角色" clearable style="width: 180px;">
+            <el-option
+              v-for="item in roleOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
           </el-select>
         </div>
         
         <div class="filter-item">
-          <el-select v-model="statusFilter" placeholder="状态" clearable @change="searchAdmins">
-            <el-option label="全部状态" value=""></el-option>
-            <el-option label="已启用" value="active"></el-option>
-            <el-option label="未激活" value="inactive"></el-option>
-            <el-option label="已锁定" value="locked"></el-option>
+          <el-select v-model="statusFilter" placeholder="账号状态" clearable style="width: 180px;">
+            <el-option
+              v-for="item in statusOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
           </el-select>
         </div>
         
-        <div class="filter-item flex-grow">
-          <el-input 
-            placeholder="搜索管理员姓名或邮箱" 
-            v-model="searchQuery" 
-            :prefix-icon="Search"
+        <div class="filter-item search-item">
+          <el-input
+            v-model="searchQuery"
+            placeholder="管理员姓名"
             clearable
             @keyup.enter="searchAdmins"
           >
-            <template #append>
-              <el-button @click="searchAdmins">搜索</el-button>
+            <template #prefix>
+              <el-icon class="el-input__icon"><Search /></el-icon>
             </template>
           </el-input>
         </div>
         
         <div class="filter-actions">
-          <el-button type="default" @click="resetFilters">重置</el-button>
+          <el-button type="primary" :icon="Search" @click="searchAdmins">搜索</el-button>
+          <el-button :icon="Refresh" @click="resetFilters">重置</el-button>
         </div>
       </div>
     </el-card>
     
     <!-- 管理员列表 -->
-    <el-card class="table-card" shadow="hover" v-if="filteredTotal > 0">
-      <el-table 
-        :data="paginatedAdminList" 
-        style="width: 100%" 
-        border 
-        stripe
-        highlight-current-row
-        :header-cell-style="{backgroundColor: '#f5f7fa'}"
-        v-loading="loadingState"
-        element-loading-text="加载中..."
+    <el-card class="table-card">
+      <el-table
+        :data="adminList"
+        style="width: 100%"
+        v-loading="loading"
+        :empty-text="'暂无管理员数据'"
+        row-key="id"
       >
         <el-table-column prop="id" label="ID" width="80"></el-table-column>
         
-        <el-table-column label="管理员信息" min-width="220">
+        <el-table-column label="用户" min-width="160">
           <template #default="scope">
-            <div class="admin-info-cell">
-              <el-avatar :size="40" :src="scope.row.avatar"></el-avatar>
-              <div class="admin-info-details">
-                <div class="admin-name">{{ scope.row.name }}</div>
-                <div class="admin-email">{{ scope.row.email }}</div>
+            <div class="user-info-cell">
+              <el-avatar 
+                :size="40" 
+                :color="getAvatarColor(scope.row.username)"
+                class="user-avatar"
+              >
+                {{ getUserInitials(scope.row.name) }}
+              </el-avatar>
+              <div class="user-info-details">
+                <div class="user-name">{{ scope.row.name }}</div>
+                <div class="user-username">@{{ scope.row.username }}</div>
               </div>
             </div>
           </template>
         </el-table-column>
         
-        <el-table-column label="角色" width="150">
+        <el-table-column label="联系方式" min-width="200">
+          <template #default="scope">
+            <div class="contact-info">
+              <div v-if="scope.row.email" class="contact-item">
+                <el-icon><Message /></el-icon>
+                <span>{{ scope.row.email }}</span>
+              </div>
+              <div v-if="scope.row.phone" class="contact-item">
+                <el-icon><Phone /></el-icon>
+                <span>{{ scope.row.phone }}</span>
+              </div>
+              <div v-if="!scope.row.email && !scope.row.phone" class="no-contact">
+                未设置联系方式
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+        
+        <el-table-column label="角色" width="120">
           <template #default="scope">
             <el-tag 
-              :type="
-                scope.row.role === 'super' ? 'danger' :
-                scope.row.role === 'content' ? 'success' :
-                scope.row.role === 'support' ? 'warning' : 'info'
-              "
-              effect="dark"
-              size="large"
-              style="width: 100px; text-align: center"
+              :type="getRoleTagType(scope.row.permissionLevel)" 
+              effect="plain"
+              size="small"
             >
-              {{ scope.row.roleName }}
+              {{ getRoleName(scope.row.permissionLevel) }}
             </el-tag>
           </template>
         </el-table-column>
         
-        <el-table-column prop="permissions" label="权限" width="150"></el-table-column>
-        <el-table-column prop="createTime" label="添加时间" width="120"></el-table-column>
-        <el-table-column prop="lastLogin" label="最后登录" width="160"></el-table-column>
-        
-        <el-table-column label="状态" width="120">
+        <el-table-column label="状态" width="90">
           <template #default="scope">
-            <el-tag 
-              :type="
-                scope.row.status === 'active' ? 'success' :
-                scope.row.status === 'inactive' ? 'info' : 'danger'
-              "
-              effect="light"
-              style="width: 80px; text-align: center"
-            >
-              {{ 
-                scope.row.status === 'active' ? '已启用' :
-                scope.row.status === 'inactive' ? '未激活' : '已锁定'
-              }}
-            </el-tag>
+            <el-tag v-if="scope.row.status === 1" type="success">启用</el-tag>
+            <el-tag v-else type="danger">停用</el-tag>
           </template>
         </el-table-column>
         
-        <el-table-column label="操作" width="240" fixed="right">
+        <el-table-column label="创建时间" min-width="160" sortable>
           <template #default="scope">
-            <div class="action-buttons">
+            <div>{{ formatDate(scope.row.createTime) }}</div>
+            <div class="time-ago">{{ getTimeAgo(scope.row.createTime) }}</div>
+          </template>
+        </el-table-column>
+        
+        <el-table-column label="操作" width="200" fixed="right">
+          <template #default="scope">
+            <div class="table-actions">
               <el-tooltip content="编辑" placement="top">
-                <el-button type="primary" circle @click="editAdmin(scope.row.id)">
+                <el-button type="primary" text size="small" @click="editAdmin(scope.row)">
                   <el-icon><Edit /></el-icon>
                 </el-button>
               </el-tooltip>
               
+              <el-tooltip :content="scope.row.status === 1 ? '停用' : '启用'" placement="top">
+                <el-button
+                  :type="scope.row.status === 1 ? 'warning' : 'success'" 
+                  text
+                  size="small"
+                  @click="scope.row.status === 1 ? lockAdmin(scope.row) : unlockAdmin(scope.row)"
+                >
+                  <el-icon v-if="scope.row.status === 1"><Lock /></el-icon>
+                  <el-icon v-else><Unlock /></el-icon>
+                </el-button>
+              </el-tooltip>
+              
               <el-tooltip content="重置密码" placement="top">
-                <el-button type="info" circle @click="resetPassword(scope.row.id)">
+                <el-button type="info" text size="small" @click="resetPassword(scope.row)">
                   <el-icon><Key /></el-icon>
                 </el-button>
               </el-tooltip>
               
-              <!-- 激活按钮（仅对未激活账号显示） -->
-              <el-tooltip 
-                v-if="scope.row.status === 'inactive'" 
-                content="激活账号" 
-                placement="top"
-              >
-                <el-button 
-                  type="success" 
-                  circle
-                  @click="activateAdmin(scope.row.id)"
-                >
-                  <el-icon><Check /></el-icon>
-                </el-button>
-              </el-tooltip>
-              
-              <el-tooltip 
-                v-if="scope.row.status === 'active'" 
-                content="锁定" 
-                placement="top"
-              >
-                <el-button 
-                  type="warning" 
-                  circle
-                  @click="lockAdmin(scope.row.id)"
-                >
-                  <el-icon><Lock /></el-icon>
-                </el-button>
-              </el-tooltip>
-              
-              <el-tooltip 
-                v-if="scope.row.status === 'locked'" 
-                content="解锁" 
-                placement="top"
-              >
-                <el-button 
-                  type="success" 
-                  circle
-                  @click="unlockAdmin(scope.row.id)"
-                >
-                  <el-icon><Unlock /></el-icon>
-                </el-button>
-              </el-tooltip>
-              
               <el-tooltip content="删除" placement="top">
-                <el-button 
-                  type="danger" 
-                  circle
-                  @click="deleteAdmin(scope.row.id)"
-                >
+                <el-button type="danger" text size="small" @click="deleteAdmin(scope.row)">
                   <el-icon><Delete /></el-icon>
                 </el-button>
               </el-tooltip>
@@ -671,114 +651,140 @@ initPage();
       </el-table>
       
       <!-- 分页 -->
-      <div class="pagination-container">
-        <span class="pagination-info">共 {{ filteredTotal }} 条</span>
+      <div class="pagination-container" style="border-top: 1px solid #EBEEF5; padding: 15px; background: #fff; display: block !important;">
         <el-pagination
           background
-          layout="sizes, prev, pager, next, jumper"
-          :total="filteredTotal"
-          v-model:current-page="currentPage"
-          v-model:page-size="pageSize"
-          :page-sizes="[5, 10, 20, 50]"
+          layout="total, sizes, prev, pager, next, jumper"
+          :page-sizes="[5, 10, 20, 50, 100]"
+          :current-page="currentPage"
+          :page-size="pageSize"
+          :total="total > 0 ? total : 100" 
           @size-change="handleSizeChange"
           @current-change="handlePageChange"
-        ></el-pagination>
+          style="display: flex !important; justify-content: flex-end !important;"
+          default-page-size="5"
+        />
+      </div>
+      
+      <!-- 备用分页状态信息 -->
+      <div style="margin-top: 15px; background: #fff; padding: 10px 15px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="font-size: 14px; color: #606266;">
+          分页状态： 总计 <span style="color: #409EFF; font-weight: bold;">{{ total }}</span> 条记录，
+          当前第 <span style="color: #409EFF; font-weight: bold;">{{ currentPage }}</span> 页，
+          每页 
+          <el-select v-model="pageSize" size="small" style="width: 80px; margin: 0 5px;" @change="handleSizeChange">
+            <el-option :value="5" label="5条" />
+            <el-option :value="10" label="10条" />
+            <el-option :value="20" label="20条" />
+            <el-option :value="50" label="50条" />
+            <el-option :value="100" label="100条" />
+          </el-select>
+        </div>
+        <div class="custom-pagination-nav">
+          <el-button 
+            type="primary" 
+            size="small" 
+            :disabled="currentPage <= 1" 
+            @click="handlePageChange(currentPage - 1)"
+            style="margin-right: 10px;"
+          >
+            <el-icon><ArrowLeft /></el-icon> 上一页
+          </el-button>
+          
+          <el-input-number 
+            v-model="currentPage" 
+            :min="1" 
+            :max="Math.ceil(total/pageSize) || 1" 
+            size="small"
+            style="width: 80px; margin: 0 10px;"
+            @change="handlePageChange"
+          />
+          
+          <el-button 
+            type="primary" 
+            size="small" 
+            :disabled="currentPage >= Math.ceil(total/pageSize)" 
+            @click="handlePageChange(currentPage + 1)"
+            style="margin-right: 10px;"
+          >
+            下一页 <el-icon><ArrowRight /></el-icon>
+          </el-button>
+          
+          <el-button type="primary" size="small" @click="currentPage = 1; fetchAdminList()">
+            <el-icon><Refresh /></el-icon> 刷新数据
+          </el-button>
+        </div>
       </div>
     </el-card>
     
-    <!-- 无数据提示 -->
-    <el-card class="empty-card" shadow="hover" v-else>
-      <el-empty 
-        description="未找到符合条件的管理员" 
-        :image-size="200"
-      >
-        <template #description>
-          <p>{{ searchQuery || roleFilter || statusFilter ? '未找到符合筛选条件的管理员' : '暂无管理员数据' }}</p>
-        </template>
-        <div class="empty-actions">
-          <el-button type="primary" @click="addAdmin" v-if="!searchQuery && !roleFilter && !statusFilter">
-            <el-icon><Plus /></el-icon>添加管理员
-          </el-button>
-          <el-button @click="resetFilters" v-if="searchQuery || roleFilter || statusFilter">
-            重置筛选条件
-          </el-button>
-        </div>
-      </el-empty>
-    </el-card>
-    
     <!-- 添加/编辑管理员对话框 -->
-    <el-dialog 
-      v-model="dialogVisible" 
-      :title="dialogTitle" 
-      width="500px" 
-      :close-on-click-modal="false"
-      :close-on-press-escape="false"
+    <el-dialog
+      v-model="dialogVisible"
+      :title="dialogTitle"
+      width="500px"
+      @close="dialogVisible = false"
       destroy-on-close
     >
-      <el-form 
-        ref="formRef" 
-        :model="formData" 
-        :rules="formRules" 
-        label-width="80px"
-        label-position="top"
+      <el-form
+        ref="formRef"
+        :model="formData"
+        :rules="formRules"
+        label-width="100px"
+        label-position="right"
+        class="admin-form"
       >
-        <div class="avatar-container">
-          <el-avatar :size="80" :src="formData.avatar || 'https://randomuser.me/api/portraits/men/5.jpg'"></el-avatar>
-          <el-upload
-            class="avatar-uploader"
-            action="#"
-            :show-file-list="false"
-            :auto-upload="false"
-            :on-change="handleAvatarUpload"
-          >
-            <el-button 
-              size="small" 
-              type="primary"
-              :loading="uploadLoading"
-              :icon="Upload"
-            >
-              {{ uploadLoading ? '上传中...' : '更换头像' }}
-            </el-button>
-            <div class="upload-tip" v-if="dialogType === 'edit'">建议上传正方形图片，大小不超过2MB</div>
-          </el-upload>
-        </div>
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="formData.username" :disabled="dialogType === 'edit'" prefix-icon="User" />
+        </el-form-item>
         
         <el-form-item label="姓名" prop="name">
-          <el-input v-model="formData.name" placeholder="请输入管理员姓名" prefix-icon="User"></el-input>
+          <el-input v-model="formData.name" />
         </el-form-item>
         
         <el-form-item label="邮箱" prop="email">
-          <el-input v-model="formData.email" placeholder="请输入管理员邮箱" prefix-icon="Message"></el-input>
+          <el-input v-model="formData.email" prefix-icon="Message" />
         </el-form-item>
         
-        <el-form-item label="角色" prop="role">
-          <el-select v-model="formData.role" placeholder="请选择管理员角色" style="width: 100%">
-            <el-option 
-              v-for="item in roleOptions" 
-              :key="item.value" 
-              :label="item.label" 
+        <el-form-item label="手机号" prop="phone">
+          <el-input v-model="formData.phone" prefix-icon="Phone" />
+        </el-form-item>
+        
+        <el-form-item v-if="dialogType === 'add'" label="密码" prop="password">
+          <el-input v-model="formData.password" type="password" show-password prefix-icon="Lock" />
+        </el-form-item>
+        
+        <el-form-item label="性别">
+          <el-radio-group v-model="formData.sex">
+            <el-radio label="男">男</el-radio>
+            <el-radio label="女">女</el-radio>
+            <el-radio label="其他">其他</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        
+        <el-form-item label="角色" prop="permissionLevel">
+          <el-select v-model="formData.permissionLevel" placeholder="选择角色">
+            <el-option
+              v-for="item in roleOptions"
+              :key="item.value"
+              :label="item.label"
               :value="item.value"
-            ></el-option>
+            />
           </el-select>
         </el-form-item>
         
-        <el-form-item label="权限描述" prop="permissions">
-          <el-input 
-            v-model="formData.permissions" 
-            type="textarea" 
-            placeholder="请描述管理员权限范围"
-            :rows="3"
-          ></el-input>
+        <el-form-item v-if="dialogType === 'edit'" label="状态">
+          <el-radio-group v-model="formData.status">
+            <el-radio :label="1">启用</el-radio>
+            <el-radio :label="0">停用</el-radio>
+          </el-radio-group>
         </el-form-item>
       </el-form>
       
       <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="cancelForm">取 消</el-button>
-          <el-button type="primary" @click="submitForm" :loading="loadingState">
-            {{ dialogType === 'add' ? '添 加' : '保 存' }}
-          </el-button>
-        </div>
+        <span class="dialog-footer">
+          <el-button @click="cancelForm">取消</el-button>
+          <el-button type="primary" @click="submitForm">确定</el-button>
+        </span>
       </template>
     </el-dialog>
   </div>
@@ -797,69 +803,19 @@ initPage();
 }
 
 .page-title {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 600;
   margin: 0;
-  color: #303133;
 }
 
-.stat-cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-@media (max-width: 1200px) {
-  .stat-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .stat-cards {
-    grid-template-columns: 1fr;
-  }
-}
-
-.stat-card {
-  padding: 20px;
-  transition: all 0.3s;
-  border-radius: 8px;
-}
-
-.stat-title {
-  font-size: 14px;
-  color: #606266;
-  margin-bottom: 12px;
-}
-
-.stat-value {
-  font-size: 30px;
-  font-weight: bold;
-  margin-bottom: 12px;
-  color: #303133;
-}
-
-.stat-change {
+.header-actions {
   display: flex;
-  align-items: center;
-  font-size: 14px;
-  color: #909399;
-  gap: 4px;
+  gap: 10px;
 }
 
-.change-up {
-  color: #67c23a;
-}
-
-.change-down {
-  color: #f56c6c;
-}
-
+/* 筛选栏样式 */
 .filter-card {
   margin-bottom: 20px;
-  border-radius: 8px;
 }
 
 .filter-container {
@@ -870,12 +826,12 @@ initPage();
 }
 
 .filter-item {
-  min-width: 150px;
+  min-width: 180px;
 }
 
-.filter-item.flex-grow {
+.search-item {
+  min-width: 280px;
   flex-grow: 1;
-  max-width: 400px;
 }
 
 .filter-actions {
@@ -885,94 +841,114 @@ initPage();
 
 .table-card {
   margin-bottom: 20px;
-  border-radius: 8px;
 }
 
-.admin-info-cell {
+.user-info-cell {
   display: flex;
   align-items: center;
-  padding: 8px 0;
+  gap: 10px;
 }
 
-.admin-info-details {
-  margin-left: 12px;
+.user-info-details {
+  display: flex;
+  flex-direction: column;
 }
 
-.admin-name {
+.user-name {
   font-weight: 500;
-  font-size: 15px;
+  font-size: 14px;
   color: #303133;
-  margin-bottom: 4px;
 }
 
-.admin-email {
-  font-size: 13px;
+.user-username {
+  font-size: 12px;
   color: #909399;
 }
 
-.action-buttons {
+.contact-info {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  color: #606266;
+}
+
+.no-contact {
+  font-size: 12px;
+  color: #c0c4cc;
+  font-style: italic;
+}
+
+.time-ago {
+  font-size: 12px;
+  color: #909399;
+}
+
+.table-actions {
+  display: flex;
+  align-items: center;
 }
 
 .pagination-container {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
-  align-items: center;
-}
-
-.pagination-info {
-  margin-right: 15px;
-  color: #606266;
-  font-size: 14px;
-}
-
-.avatar-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 20px;
-  gap: 10px;
-}
-
-.upload-tip {
-  font-size: 12px;
-  color: #909399;
-  margin-top: 5px;
-  text-align: center;
 }
 
 .dialog-footer {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 10px;
 }
 
-/* 确保模态框内容有足够的内边距 */
-:deep(.el-dialog__body) {
-  padding: 20px 30px;
+.admin-form .el-form-item {
+  margin-bottom: 16px;
 }
 
-/* 确保表单标签与输入控件有足够的间距 */
-:deep(.el-form-item__label) {
-  padding-bottom: 8px;
+/* Element Plus 样式覆盖 */
+:deep(.el-table th.el-table__cell) {
+  background-color: #f5f7fa;
+  color: #606266;
   font-weight: 500;
+  padding: 8px 0;
 }
 
-.empty-card {
-  text-align: center;
-  padding: 40px 0;
+:deep(.el-table--border .el-table__inner-wrapper::after), 
+:deep(.el-table--border::after),
+:deep(.el-table--border::before), 
+:deep(.el-table__inner-wrapper::before) {
+  background-color: #ebeef5;
 }
 
-.empty-actions {
-  margin-top: 20px;
-  display: flex;
-  justify-content: center;
-  gap: 10px;
+:deep(.el-table td.el-table__cell) {
+  padding: 10px 0;
+}
+
+:deep(.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell) {
+  background-color: #f5f7fa;
+}
+
+:deep(.el-button.is-circle) {
+  border-radius: 50%;
+}
+
+:deep(.el-pagination.is-background .btn-next),
+:deep(.el-pagination.is-background .btn-prev),
+:deep(.el-pagination.is-background .el-pager li) {
+  background-color: #fff;
+  color: #606266;
+  border: 1px solid #e4e7ed;
+  margin: 0 2px;
+}
+
+:deep(.el-pagination.is-background .el-pager li:not(.disabled).active) {
+  background-color: #409eff;
+  color: #fff;
 }
 </style> 

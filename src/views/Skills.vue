@@ -714,19 +714,6 @@ const rejectSkill = (id: string) => {
   openAuditDialog(id, 'reject');
 };
 
-// 导入技能
-const importSkills = () => {
-  ElMessage.info('导入技能功能尚未实现');
-};
-
-// 导出技能
-const exportSkills = () => {
-  ElMessage.success('正在导出技能数据，请稍候...');
-  setTimeout(() => {
-    ElMessage.success('技能数据导出成功');
-  }, 1500);
-};
-
 // 搜索技能
 const searchSkills = () => {
   searchLoading.value = true;
@@ -760,14 +747,6 @@ const handleCurrentChange = (page: number) => {
   currentPage.value = page;
   // 重新加载数据
   loadSkillList();
-};
-
-// 打开添加技能对话框
-const openAddSkillDialog = () => {
-  resetSkillForm();
-  skillFormTitle.value = '添加技能';
-  isEditMode.value = false;
-  skillFormVisible.value = true;
 };
 
 // 提交技能表单
@@ -884,15 +863,7 @@ onMounted(() => {
     <div class="page-header">
       <div class="page-title">技能管理</div>
       <div class="top-actions">
-        <el-button type="primary" :icon="Plus" @click="openAddSkillDialog">
-          <el-icon><Plus /></el-icon>添加技能
-        </el-button>
-        <el-button :icon="Upload" class="btn-outline" @click="importSkills">
-          <el-icon><Upload /></el-icon>导入数据
-        </el-button>
-        <el-button :icon="Download" class="btn-outline" @click="exportSkills">
-          <el-icon><Download /></el-icon>导出数据
-        </el-button>
+        <!-- 删除按钮 -->
       </div>
     </div>
     
@@ -937,7 +908,6 @@ onMounted(() => {
           <el-input 
             placeholder="搜索技能名称、描述或用户" 
             v-model="searchQuery" 
-            :prefix-icon="Search"
             clearable
             @keyup.enter="searchSkills"
             class="search-input"
@@ -970,7 +940,7 @@ onMounted(() => {
           <div class="skill-title">{{ skill.title }}</div>
           <div class="skill-description">{{ skill.description }}</div>
           <div class="skill-meta">
-            <div class="skill-price">{{ skill.price }}币/小时</div>
+            <div class="skill-price">{{ skill.price }}币</div>
             <div class="skill-date">{{ skill.createTime }}</div>
           </div>
           <div class="skill-user">
@@ -980,12 +950,10 @@ onMounted(() => {
             <div class="user-name-small">{{ skill.creator }}</div>
           </div>
           <div class="skill-actions">
-            <div class="action-buttons">
-              <el-button type="primary" size="small" class="btn-sm" @click="viewSkill(skill.id)">查看</el-button>
-              <el-button type="warning" size="small" class="btn-sm" @click="editSkill(skill.id)">编辑</el-button>
-              <el-button v-if="skill.status === 'pending'" type="danger" size="small" class="btn-sm" @click="rejectSkill(skill.id)">拒绝</el-button>
-              <el-button v-if="skill.status === 'pending'" type="success" size="small" class="btn-sm" @click="approveSkill(skill.id)">通过</el-button>
-            </div>
+            <el-button type="primary" size="small" class="skill-btn" @click="viewSkill(skill.id)">查看</el-button>
+            <el-button type="warning" size="small" class="skill-btn" @click="editSkill(skill.id)">编辑</el-button>
+            <el-button type="danger" size="small" class="skill-btn" @click="rejectSkill(skill.id)">拒绝</el-button>
+            <el-button type="success" size="small" class="skill-btn" @click="approveSkill(skill.id)">通过</el-button>
           </div>
         </div>
       </div>
@@ -1046,7 +1014,7 @@ onMounted(() => {
         
         <el-table-column label="价格" width="100" prop="price">
           <template #default="{ row }">
-            <span class="price-text">{{ row.price }}币/小时</span>
+            <span class="price-text">{{ row.price }}币</span>
           </template>
         </el-table-column>
         
@@ -1056,40 +1024,40 @@ onMounted(() => {
         
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button
-              size="small"
-              @click="viewSkill(row.id)"
-              type="primary"
-              text
-            >
-              查看
-            </el-button>
-            <el-button
-              size="small"
-              @click="editSkill(row.id)"
-              type="warning"
-              text
-            >
-              编辑
-            </el-button>
-            <el-button
-              v-if="row.status === 'pending'"
-              size="small"
-              @click="approveSkill(row.id)"
-              type="success"
-              text
-            >
-              通过
-            </el-button>
-            <el-button
-              v-if="row.status === 'pending'"
-              size="small"
-              @click="rejectSkill(row.id)"
-              type="danger"
-              text
-            >
-              拒绝
-            </el-button>
+            <div class="skill-actions-table">
+              <el-button
+                size="small"
+                @click="viewSkill(row.id)"
+                type="primary"
+                text
+              >
+                查看
+              </el-button>
+              <el-button
+                size="small"
+                @click="editSkill(row.id)"
+                type="warning"
+                text
+              >
+                编辑
+              </el-button>
+              <el-button
+                size="small"
+                @click="rejectSkill(row.id)"
+                type="danger"
+                text
+              >
+                拒绝
+              </el-button>
+              <el-button
+                size="small"
+                @click="approveSkill(row.id)"
+                type="success"
+                text
+              >
+                通过
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -1150,7 +1118,7 @@ onMounted(() => {
         </el-form-item>
         
         <el-form-item label="技能价格" prop="price">
-          <el-input-number v-model="skillForm.price" :min="0" :precision="0" :step="10" placeholder="币/小时"></el-input-number>
+          <el-input-number v-model="skillForm.price" :min="0" :precision="0" :step="10" placeholder="总价格(币)"></el-input-number>
         </el-form-item>
         
         <el-form-item label="技能图片" prop="cover">
@@ -1225,7 +1193,7 @@ onMounted(() => {
                 {{ tag }}
               </el-tag>
             </div>
-            <div class="skill-detail-price">{{ currentSkillDetail.price }}币/小时</div>
+            <div class="skill-detail-price">{{ currentSkillDetail.price }}币</div>
             <div class="skill-detail-creator">创建者：{{ currentSkillDetail.creator }}</div>
             <div class="skill-detail-time">创建时间：{{ currentSkillDetail.createTime }}</div>
           </div>
@@ -1345,11 +1313,24 @@ onMounted(() => {
 }
 
 .search-box {
-  position: relative;
+  width: 100%;
+  max-width: 350px;
 }
 
 .search-input {
-  width: 250px;
+  width: 100%;
+}
+
+.search-input :deep(.el-input__wrapper) {
+  box-shadow: 0 0 0 1px #dcdfe6 inset;
+}
+
+.search-input :deep(.el-input__wrapper.is-focus) {
+  box-shadow: 0 0 0 1px var(--el-color-primary) inset;
+}
+
+.search-input :deep(.el-input__wrapper:hover) {
+  box-shadow: 0 0 0 1px var(--el-color-primary) inset;
 }
 
 /* 技能卡片网格 */
@@ -1366,6 +1347,9 @@ onMounted(() => {
   overflow: hidden;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
   transition: all 0.3s;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .skill-card:hover {
@@ -1431,6 +1415,9 @@ onMounted(() => {
 
 .skill-content {
   padding: 15px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 180px);
 }
 
 .skill-title {
@@ -1449,6 +1436,7 @@ onMounted(() => {
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex-grow: 1;
 }
 
 .skill-meta {
@@ -1480,18 +1468,59 @@ onMounted(() => {
 }
 
 .skill-actions {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
 }
 
-.action-buttons {
-  display: flex;
-  gap: 5px;
-}
-
-.btn-sm {
-  padding: 3px 8px;
+.skill-btn {
+  padding: 5px 0;
   font-size: 12px;
+  height: 28px;
+  line-height: 1;
+  border-radius: 4px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skill-btn.el-button--primary {
+  background-color: #409eff;
+  border-color: #409eff;
+  color: white;
+}
+
+.skill-btn.el-button--warning {
+  background-color: #e6a23c;
+  border-color: #e6a23c;
+  color: white;
+}
+
+.skill-btn.el-button--danger {
+  background-color: #f56c6c;
+  border-color: #f56c6c;
+  color: white;
+}
+
+.skill-btn.el-button--success {
+  background-color: #67c23a;
+  border-color: #67c23a;
+  color: white;
+}
+
+/* 消除按钮之间的margin */
+.skill-actions .skill-btn {
+  margin: 0;
+}
+
+/* 确保容器在小尺寸屏幕上能够正确换行 */
+@media (max-width: 370px) {
+  .skill-actions {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, auto);
+  }
 }
 
 /* 分页样式 */
@@ -1613,5 +1642,38 @@ onMounted(() => {
 .price-text {
   color: #ff6b4a;
   font-weight: 500;
+}
+
+/* 为底部表格中的操作按钮也应用相同的样式 */
+.skill-actions-table {
+  display: flex;
+  gap: 6px;
+}
+
+.skill-actions-table .el-button {
+  flex: 1;
+  min-width: 42px;
+}
+
+/* 表格中的文本型按钮样式也要保持一致 */
+.el-table .el-button--text {
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.el-table .el-button--text.el-button--primary {
+  color: #409eff;
+}
+
+.el-table .el-button--text.el-button--warning {
+  color: #e6a23c;
+}
+
+.el-table .el-button--text.el-button--danger {
+  color: #f56c6c;
+}
+
+.el-table .el-button--text.el-button--success {
+  color: #67c23a;
 }
 </style> 

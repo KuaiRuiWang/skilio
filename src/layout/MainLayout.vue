@@ -5,19 +5,13 @@ import {
   Menu as IconMenu, Document, User, Setting, Money, 
   Grid, Folder, Trophy, Warning, List, CreditCard,
   ArrowRight, Bell, Lock, SwitchButton, Avatar,
-  Expand, Fold, ArrowDown
+  ArrowDown
 } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { useAdminStore } from '../stores/admin';
 
 const router = useRouter();
-
-// 菜单折叠状态
-const isCollapse = ref(false);
-
-// 切换菜单折叠状态
-const toggleCollapse = () => {
-  isCollapse.value = !isCollapse.value;
-};
+const adminStore = useAdminStore();
 
 // 菜单分组和项数据
 const menuGroups = [
@@ -25,27 +19,27 @@ const menuGroups = [
     title: '主要功能',
     items: [
       { 
-        index: '/dashboard', 
+        index: '/admin/dashboard', 
         title: '仪表盘', 
         icon: Document
       },
       { 
-        index: '/users', 
+        index: '/admin/users', 
         title: '用户管理', 
         icon: User
       },
       { 
-        index: '/skills', 
+        index: '/admin/skills', 
         title: '技能管理', 
         icon: List
       },
       { 
-        index: '/transactions', 
+        index: '/admin/transactions', 
         title: '交易管理', 
         icon: CreditCard
       },
       { 
-        index: '/finance', 
+        index: '/admin/finance', 
         title: '财务管理', 
         icon: Money
       }
@@ -55,19 +49,14 @@ const menuGroups = [
     title: '内容管理',
     items: [
       { 
-        index: '/categories', 
+        index: '/admin/categories', 
         title: '分类管理', 
         icon: Folder
       },
       { 
-        index: '/achievements', 
+        index: '/admin/achievements', 
         title: '成就管理', 
         icon: Trophy
-      },
-      { 
-        index: '/reports', 
-        title: '举报管理', 
-        icon: Warning
       }
     ]
   },
@@ -75,17 +64,17 @@ const menuGroups = [
     title: '系统管理',
     items: [
       { 
-        index: '/settings', 
+        index: '/admin/settings', 
         title: '系统设置', 
         icon: Setting
       },
       { 
-        index: '/admins', 
+        index: '/admin/admins', 
         title: '管理员账号', 
         icon: User
       },
       { 
-        index: '/logs', 
+        index: '/admin/logs', 
         title: '操作日志', 
         icon: Document
       }
@@ -93,43 +82,30 @@ const menuGroups = [
   }
 ];
 
-// 用户下拉菜单状态
-const dropdownVisible = ref(false);
-
-// 切换下拉菜单显示状态
-const toggleDropdown = () => {
-  dropdownVisible.value = !dropdownVisible.value;
-};
-
-// 导航到个人资料页面
-const goToProfile = () => {
-  router.push('/admin-profile');
-  dropdownVisible.value = false;
-};
-
-// 导航到登录页面
-const logout = () => {
-  router.push('/login');
-  dropdownVisible.value = false;
-};
-
 // 用户下拉菜单处理
-const handleCommand = (command: string) => {
+const handleCommand = async (command: string) => {
   if (command === 'profile') {
-    router.push('/admin-profile');
+    router.push('/admin/admin-profile');
   } else if (command === 'logout') {
     ElMessageBox.confirm('确定要退出系统吗?', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning',
     })
-      .then(() => {
-        ElMessage({
-          type: 'success',
-          message: '已安全退出系统',
-        });
-        // 这里应该清除登录状态，然后跳转到登录页
-        router.push('/login');
+      .then(async () => {
+        try {
+          await adminStore.logoutAdmin();
+          ElMessage({
+            type: 'success',
+            message: '已安全退出系统',
+          });
+          // 跳转到登录页
+          router.push('/login');
+        } catch (error: any) {
+          ElMessage.error(error.message || '退出过程中出现错误，已强制退出');
+          // 即使API调用失败，也跳转到登录页
+          router.push('/login');
+        }
       })
       .catch(() => {
         // 取消退出
@@ -141,19 +117,13 @@ const handleCommand = (command: string) => {
 <template>
   <div class="main-layout">
     <!-- 侧边栏 -->
-    <div class="sidebar" :class="{ 'is-collapsed': isCollapse }">
+    <div class="sidebar">
       <!-- Logo -->
       <div class="logo-container">
         <div class="logo">
           Skilio<span class="dot">.</span>
-          <span v-if="!isCollapse" class="logo-badge">管理端</span>
+          <span class="logo-badge">管理端</span>
         </div>
-        <el-button 
-          class="collapse-btn" 
-          :icon="isCollapse ? Expand : Fold" 
-          circle 
-          @click="toggleCollapse" 
-        />
       </div>
       
       <!-- 菜单区域 -->
@@ -162,16 +132,15 @@ const handleCommand = (command: string) => {
           <el-menu
             :default-active="$route.path"
             class="menu"
-            :collapse="isCollapse"
             router
             unique-opened
             background-color="#fff"
             text-color="#555"
             active-text-color="#4a6bff"
           >
-            <template v-for="(group, groupIndex) in menuGroups" :key="groupIndex">
+            <div v-for="(group, groupIndex) in menuGroups" :key="groupIndex">
               <!-- 菜单分组标题 -->
-              <div v-if="!isCollapse" class="menu-section-title">
+              <div class="menu-section-title">
                 {{ group.title }}
               </div>
               
@@ -189,7 +158,7 @@ const handleCommand = (command: string) => {
                   </div>
                 </template>
               </el-menu-item>
-            </template>
+            </div>
           </el-menu>
         </el-scrollbar>
       </div>
@@ -203,11 +172,11 @@ const handleCommand = (command: string) => {
               :size="36" 
               src="https://pic3.zhimg.com/v2-8be5b48fd2da4a40addb43ccecfbac26_r.jpg"
             />
-            <div v-if="!isCollapse" class="user-detail">
+            <div class="user-detail">
               <div class="user-name">管理员</div>
               <div class="user-role">超级管理员</div>
             </div>
-            <el-icon v-if="!isCollapse" class="dropdown-icon"><ArrowDown /></el-icon>
+            <el-icon class="dropdown-icon"><ArrowDown /></el-icon>
           </div>
           
           <template #dropdown>
@@ -225,7 +194,7 @@ const handleCommand = (command: string) => {
     </div>
     
     <!-- 主内容区域 -->
-    <div class="main-content" :class="{ 'is-expanded': isCollapse }">
+    <div class="main-content">
       <router-view />
     </div>
   </div>
@@ -249,14 +218,9 @@ const handleCommand = (command: string) => {
   box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
-  transition: width 0.3s;
   z-index: 100;
   height: 100vh;
   overflow: hidden;
-}
-
-.sidebar.is-collapsed {
-  width: 64px;
 }
 
 .logo-container {
@@ -265,7 +229,6 @@ const handleCommand = (command: string) => {
   height: 64px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
 }
 
 .logo {
@@ -289,11 +252,6 @@ const handleCommand = (command: string) => {
   padding: 2px 6px;
   border-radius: 4px;
   margin-left: 8px;
-}
-
-.collapse-btn {
-  font-size: 16px;
-  color: #999;
 }
 
 .menu-container {
@@ -327,7 +285,6 @@ const handleCommand = (command: string) => {
 .sidebar-footer {
   margin-top: auto;
   border-top: 1px solid #eee;
-  height: 65px;
 }
 
 .user-info {
@@ -399,13 +356,16 @@ const handleCommand = (command: string) => {
   flex: 1;
   padding: 20px;
   margin-left: 0;
-  transition: margin-left 0.3s;
   background-color: #f5f7fa;
   height: 100vh;
   overflow-y: auto;
 }
 
-.main-content.is-expanded {
-  margin-left: -176px;
+.logout-button-wrapper {
+  display: none;
+}
+
+.logout-button {
+  display: none;
 }
 </style> 

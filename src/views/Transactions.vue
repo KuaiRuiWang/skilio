@@ -97,7 +97,7 @@ const transactionsList = ref<Transaction[]>([
       type: 'teach',
       typeName: '我能教',
       icon: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      price: '25币/小时',
+      price: '25币',
       duration: '1小时'
     },
     users: {
@@ -131,7 +131,7 @@ const transactionsList = ref<Transaction[]>([
       type: 'teach',
       typeName: '我能教',
       icon: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      price: '30币/小时',
+      price: '30币',
       duration: '1小时'
     },
     users: {
@@ -158,7 +158,7 @@ const transactionsList = ref<Transaction[]>([
       type: 'learn',
       typeName: '想学习',
       icon: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      price: '18币/小时',
+      price: '18币',
       duration: '1小时'
     },
     users: {
@@ -185,7 +185,7 @@ const transactionsList = ref<Transaction[]>([
       type: 'teach',
       typeName: '我能教',
       icon: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      price: '25币/小时',
+      price: '25币',
       duration: '1小时'
     },
     users: {
@@ -283,8 +283,6 @@ const handleTransactionAction = (action: string, transaction: Transaction) => {
     showConfirmDialog('确认完成交易', `确定要将交易 ${transaction.id} 标记为已完成吗？`, 'complete', transaction.id);
   } else if (action === 'cancel') {
     showConfirmDialog('取消交易', `确定要取消交易 ${transaction.id} 吗？`, 'cancel', transaction.id);
-  } else if (action === 'refund') {
-    showConfirmDialog('申请退款', `确定要为交易 ${transaction.id} 申请退款吗？`, 'refund', transaction.id);
   }
 };
 
@@ -316,10 +314,6 @@ const confirmAction = () => {
         transaction.status = 'cancelled';
         transaction.statusName = '已取消';
         ElMessage.warning('交易已取消');
-      } else if (action === 'refund') {
-        transaction.status = 'refunded';
-        transaction.statusName = '已退款';
-        ElMessage.info('退款申请已提交');
       }
       
       transactionsList.value[index] = transaction;
@@ -327,11 +321,6 @@ const confirmAction = () => {
     
     confirmDialogVisible.value = false;
   }, 1000);
-};
-
-// 联系用户
-const contactUser = (transaction: Transaction) => {
-  ElMessage.info(`即将联系交易相关用户，邮件将发送至：${transaction.users.teacher.email} 和 ${transaction.users.student.email}`);
 };
 
 // 导出交易详情
@@ -500,8 +489,6 @@ const exportTransactionDetail = (transaction: Transaction) => {
                 <el-dropdown-menu>
                   <el-dropdown-item v-if="row.status === 'pending'" @click="handleTransactionAction('complete', row)">确认完成</el-dropdown-item>
                   <el-dropdown-item v-if="row.status === 'pending'" @click="handleTransactionAction('cancel', row)">取消交易</el-dropdown-item>
-                  <el-dropdown-item v-if="row.status === 'completed'" @click="handleTransactionAction('refund', row)">申请退款</el-dropdown-item>
-                  <el-dropdown-item divided @click="contactUser(row)">联系用户</el-dropdown-item>
                   <el-dropdown-item @click="exportTransactionDetail(row)">导出详情</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
@@ -564,13 +551,6 @@ const exportTransactionDetail = (transaction: Transaction) => {
                 {{ currentTransaction.statusName }}
               </div>
             </el-descriptions-item>
-            <el-descriptions-item label="交易金额">{{ currentTransaction.amount }}</el-descriptions-item>
-            <el-descriptions-item v-if="currentTransaction.platformFee" label="平台抽成">
-              {{ currentTransaction.platformFee }} ({{ currentTransaction.feePercentage }})
-            </el-descriptions-item>
-            <el-descriptions-item v-if="currentTransaction.actualIncome" label="实际收入">
-              {{ currentTransaction.actualIncome }}
-            </el-descriptions-item>
           </el-descriptions>
         </div>
         
@@ -584,7 +564,6 @@ const exportTransactionDetail = (transaction: Transaction) => {
               </div>
             </el-descriptions-item>
             <el-descriptions-item label="技能价格">{{ currentTransaction.skill.price }}</el-descriptions-item>
-            <el-descriptions-item label="课程时长">{{ currentTransaction.skill.duration }}</el-descriptions-item>
           </el-descriptions>
         </div>
         
@@ -595,7 +574,7 @@ const exportTransactionDetail = (transaction: Transaction) => {
               <div class="user-info">
                 <el-avatar :size="40" :src="currentTransaction.users.teacher.avatar" />
                 <div>
-                  {{ currentTransaction.users.teacher.name }} ({{ currentTransaction.users.teacher.email }})
+                  {{ currentTransaction.users.teacher.name }}
                 </div>
               </div>
             </el-descriptions-item>
@@ -603,26 +582,16 @@ const exportTransactionDetail = (transaction: Transaction) => {
               <div class="user-info">
                 <el-avatar :size="40" :src="currentTransaction.users.student.avatar" />
                 <div>
-                  {{ currentTransaction.users.student.name }} ({{ currentTransaction.users.student.email }})
+                  {{ currentTransaction.users.student.name }}
                 </div>
               </div>
             </el-descriptions-item>
           </el-descriptions>
         </div>
         
-        <div v-if="currentTransaction.review" class="detail-section">
-          <div class="detail-title">课程评价</div>
-          <el-descriptions :column="1" border>
-            <el-descriptions-item label="评分">{{ currentTransaction.review.rating }}</el-descriptions-item>
-            <el-descriptions-item label="评价内容">{{ currentTransaction.review.comment }}</el-descriptions-item>
-          </el-descriptions>
-        </div>
-        
         <div class="detail-actions">
           <el-button v-if="currentTransaction.status === 'pending'" type="success" @click="handleTransactionAction('complete', currentTransaction)">确认完成交易</el-button>
           <el-button v-if="currentTransaction.status === 'pending'" type="danger" @click="handleTransactionAction('cancel', currentTransaction)">取消交易</el-button>
-          <el-button v-if="currentTransaction.status === 'completed'" type="warning" @click="handleTransactionAction('refund', currentTransaction)">申请退款</el-button>
-          <el-button v-if="currentTransaction.status === 'pending' || currentTransaction.status === 'completed'" type="primary" @click="contactUser(currentTransaction)">联系用户</el-button>
           <el-button type="info" @click="exportTransactionDetail(currentTransaction)">打印交易记录</el-button>
         </div>
       </div>
@@ -810,32 +779,6 @@ const exportTransactionDetail = (transaction: Transaction) => {
   width: 100px;
 }
 
-.pagination-size-select :deep(.el-input__inner) {
-  text-align: center;
-}
-
-.pagination-jump {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 14px;
-  color: #606266;
-}
-
-.pagination-jump .el-input {
-  width: 50px;
-  margin: 0 5px;
-}
-
-.pagination-jump :deep(.el-input__inner) {
-  text-align: center;
-  padding: 0 5px;
-}
-
-.transaction-detail {
-  padding: 0 15px;
-}
-
 .detail-section {
   margin-bottom: 20px;
 }
@@ -863,9 +806,22 @@ const exportTransactionDetail = (transaction: Transaction) => {
   border-top: 1px solid #eee;
 }
 
-.confirm-dialog-content {
-  margin: 20px 0;
+.pagination-jump {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
   color: #606266;
+}
+
+.pagination-jump .el-input {
+  width: 50px;
+  margin: 0 5px;
+}
+
+.pagination-jump :deep(.el-input__inner) {
+  text-align: center;
+  padding: 0 5px;
 }
 
 .transaction-detail-dialog :deep(.el-dialog__body) {
@@ -886,4 +842,4 @@ const exportTransactionDetail = (transaction: Transaction) => {
     width: 95% !important;
   }
 }
-</style> 
+</style>

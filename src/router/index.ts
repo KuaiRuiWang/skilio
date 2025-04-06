@@ -10,8 +10,12 @@ const routes = [
   },
   {
     path: '/',
+    redirect: '/login'
+  },
+  {
+    path: '/admin',
     component: MainLayout,
-    redirect: '/dashboard',
+    redirect: '/admin/dashboard',
     children: [
       {
         path: 'dashboard',
@@ -56,12 +60,6 @@ const routes = [
         meta: { title: '成就管理' }
       },
       {
-        path: 'reports',
-        name: 'Reports',
-        component: () => import('../views/Reports.vue'),
-        meta: { title: '举报管理' }
-      },
-      {
         path: 'settings',
         name: 'Settings',
         component: () => import('../views/Settings.vue'),
@@ -90,7 +88,7 @@ const routes = [
   // 404页面
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/dashboard'
+    redirect: '/login'
   }
 ]
 
@@ -99,9 +97,10 @@ const router = createRouter({
   routes
 })
 
-// 全局路由守卫，确保能够访问登录页面
+// 全局路由守卫，确保身份验证
 router.beforeEach((to, from, next) => {
   console.log('路由变化：', to.path)
+  // 可以在这里添加身份验证逻辑
   next()
 })
 

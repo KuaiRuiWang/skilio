@@ -9,26 +9,12 @@ interface Achievement {
   name: string;
   description: string;
   icon: string;
-  type: string;
-  typeName: string;
   condition: string;
   reward: string;
   completions: number;
   status: string;
   statusName: string;
 }
-
-// 统计数据
-const statistics = reactive({
-  total: 24,
-  totalTrend: 2,
-  beginner: 10,
-  beginnerTrend: 0,
-  intermediate: 12,
-  intermediateTrend: 2,
-  hidden: 2,
-  hiddenTrend: 0
-});
 
 // 当前选中的标签
 const activeTab = ref('all');
@@ -45,7 +31,7 @@ const pagination = reactive({
   currentPage: 1,
   pageSize: 10,
   total: 24,
-  pageSizes: [10, 20, 50, 100] // 添加页面大小选项
+  pageSizes: [10, 20, 50, 100]
 });
 
 // 成就列表数据
@@ -55,8 +41,6 @@ const achievementsList = ref<Achievement[]>([
     name: '初出茅庐',
     description: '完成第一次技能教学',
     icon: 'Rocket',
-    type: 'beginner',
-    typeName: '初级',
     condition: '完成1次技能教学',
     reward: '10技能币',
     completions: 1845,
@@ -68,8 +52,6 @@ const achievementsList = ref<Achievement[]>([
     name: '求知若渴',
     description: '完成5次技能学习',
     icon: 'Reading',
-    type: 'beginner',
-    typeName: '初级',
     condition: '完成5次技能学习',
     reward: '20技能币',
     completions: 1253,
@@ -81,8 +63,6 @@ const achievementsList = ref<Achievement[]>([
     name: '好评如潮',
     description: '获得10个5星评价',
     icon: 'Star',
-    type: 'intermediate',
-    typeName: '中级',
     condition: '获得10个5星评价',
     reward: '50技能币',
     completions: 856,
@@ -94,8 +74,6 @@ const achievementsList = ref<Achievement[]>([
     name: '技能大师',
     description: '教授超过100小时的技能课程',
     icon: 'Trophy',
-    type: 'advanced',
-    typeName: '高级',
     condition: '教授超过100小时技能课程',
     reward: '200技能币',
     completions: 124,
@@ -107,8 +85,6 @@ const achievementsList = ref<Achievement[]>([
     name: '神秘礼物',
     description: '特定日期登录平台获得神秘礼物',
     icon: 'MagicStick',
-    type: 'hidden',
-    typeName: '隐藏',
     condition: '平台周年日登录',
     reward: '100技能币',
     completions: 78,
@@ -156,7 +132,6 @@ const achievementForm = reactive({
   name: '',
   description: '',
   icon: 'Trophy',
-  type: 'beginner',
   condition: '',
   reward: '',
   status: 'active'
@@ -217,7 +192,6 @@ const resetAchievementForm = () => {
   achievementForm.name = '';
   achievementForm.description = '';
   achievementForm.icon = 'Trophy';
-  achievementForm.type = 'beginner';
   achievementForm.condition = '';
   achievementForm.reward = '';
   achievementForm.status = 'active';
@@ -234,7 +208,6 @@ const editAchievement = (achievement: Achievement) => {
   achievementForm.name = achievement.name;
   achievementForm.description = achievement.description;
   achievementForm.icon = achievement.icon;
-  achievementForm.type = achievement.type;
   achievementForm.condition = achievement.condition;
   achievementForm.reward = achievement.reward;
   achievementForm.status = achievement.status;
@@ -260,10 +233,6 @@ const submitAchievementForm = async () => {
         // 编辑成就
         const index = achievementsList.value.findIndex(item => item.id === achievementForm.id);
         if (index !== -1) {
-          // 获取类型对应的名称
-          const typeItem = typeOptions.find(item => item.value === achievementForm.type);
-          const typeName = typeItem ? typeItem.label : '';
-          
           // 创建一个新对象来更新数组中的对象
           const updatedAchievement = { ...achievementsList.value[index] };
           
@@ -271,8 +240,6 @@ const submitAchievementForm = async () => {
           updatedAchievement.name = achievementForm.name;
           updatedAchievement.description = achievementForm.description;
           updatedAchievement.icon = achievementForm.icon;
-          updatedAchievement.type = achievementForm.type;
-          updatedAchievement.typeName = typeName;
           updatedAchievement.condition = achievementForm.condition;
           updatedAchievement.reward = achievementForm.reward;
           updatedAchievement.status = achievementForm.status;
@@ -285,17 +252,11 @@ const submitAchievementForm = async () => {
         }
       } else {
         // 添加成就
-        // 获取类型对应的名称
-        const typeItem = typeOptions.find(item => item.value === achievementForm.type);
-        const typeName = typeItem ? typeItem.label : '';
-        
         const newAchievement: Achievement = {
           id: Math.max(...achievementsList.value.map(c => c.id), 0) + 1,
           name: achievementForm.name,
           description: achievementForm.description,
           icon: achievementForm.icon,
-          type: achievementForm.type,
-          typeName: typeName,
           condition: achievementForm.condition,
           reward: achievementForm.reward,
           completions: 0,
@@ -304,21 +265,6 @@ const submitAchievementForm = async () => {
         };
         
         achievementsList.value.unshift(newAchievement);
-        
-        // 更新统计数据
-        statistics.total++;
-        statistics.totalTrend++;
-        
-        if (newAchievement.type === 'beginner') {
-          statistics.beginner++;
-          statistics.beginnerTrend++;
-        } else if (newAchievement.type === 'intermediate' || newAchievement.type === 'advanced') {
-          statistics.intermediate++;
-          statistics.intermediateTrend++;
-        } else if (newAchievement.type === 'hidden') {
-          statistics.hidden++;
-          statistics.hiddenTrend++;
-        }
         
         ElMessage.success(`成就 "${achievementForm.name}" 已添加`);
       }
@@ -345,18 +291,6 @@ const deleteAchievement = (achievement: Achievement) => {
     // 从列表中删除这个成就
     const index = achievementsList.value.findIndex(item => item.id === achievement.id);
     if (index !== -1) {
-      // 更新统计数据
-      const type = achievementsList.value[index].type;
-      statistics.total--;
-      
-      if (type === 'beginner') {
-        statistics.beginner--;
-      } else if (type === 'intermediate' || type === 'advanced') {
-        statistics.intermediate--;
-      } else if (type === 'hidden') {
-        statistics.hidden--;
-      }
-      
       // 从数组中删除
       achievementsList.value.splice(index, 1);
       
@@ -425,41 +359,6 @@ const handleSizeChange = (size: number) => {
         <el-button :icon="Download" @click="exportAchievements">导出</el-button>
         <el-button type="primary" :icon="Plus" @click="addNewAchievement">添加成就</el-button>
       </div>
-    </div>
-    
-    <!-- 统计卡片 -->
-    <div class="stat-cards">
-      <el-card class="stat-card">
-        <template #header>
-          <div class="stat-title">成就总数</div>
-        </template>
-        <div class="stat-value">{{ statistics.total }}</div>
-        <div class="stat-trend trend-up">{{ statistics.totalTrend }}个 较上月</div>
-      </el-card>
-      
-      <el-card class="stat-card">
-        <template #header>
-          <div class="stat-title">初级成就</div>
-        </template>
-        <div class="stat-value">{{ statistics.beginner }}</div>
-        <div class="stat-trend trend-neutral">{{ statistics.beginnerTrend }}个 较上月</div>
-      </el-card>
-      
-      <el-card class="stat-card">
-        <template #header>
-          <div class="stat-title">中高级成就</div>
-        </template>
-        <div class="stat-value">{{ statistics.intermediate }}</div>
-        <div class="stat-trend trend-up">{{ statistics.intermediateTrend }}个 较上月</div>
-      </el-card>
-      
-      <el-card class="stat-card">
-        <template #header>
-          <div class="stat-title">隐藏成就</div>
-        </template>
-        <div class="stat-value">{{ statistics.hidden }}</div>
-        <div class="stat-trend trend-neutral">{{ statistics.hiddenTrend }}个 较上月</div>
-      </el-card>
     </div>
     
     <!-- 成就类型标签 -->
@@ -531,7 +430,7 @@ const handleSizeChange = (size: number) => {
       class="achievement-table"
     >
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column label="成就名称">
+      <el-table-column label="成就名称" min-width="200">
         <template #default="{ row }">
           <div class="achievement-info">
             <div class="achievement-icon">
@@ -541,32 +440,18 @@ const handleSizeChange = (size: number) => {
             </div>
             <div>
               <div class="achievement-title">{{ row.name }}</div>
-              <div class="achievement-description">{{ row.description }}</div>
             </div>
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="类型" width="100">
-        <template #default="{ row }">
-          <el-tag
-            :type="
-              row.type === 'beginner' ? 'success' :
-              row.type === 'intermediate' ? 'warning' :
-              row.type === 'advanced' ? 'danger' : 'info'
-            "
-          >
-            {{ row.typeName }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="condition" label="获取条件" />
-      <el-table-column prop="reward" label="奖励" />
-      <el-table-column label="完成人数" width="100">
+      <el-table-column prop="condition" label="获取条件" min-width="200" />
+      <el-table-column prop="reward" label="奖励" min-width="150" />
+      <el-table-column label="完成人数" width="120" align="center">
         <template #default="{ row }">
           {{ row.completions.toLocaleString() }}
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="100">
+      <el-table-column label="状态" width="100" align="center">
         <template #default="{ row }">
           <el-tag
             :type="row.status === 'active' ? 'success' : 'info'"
@@ -575,7 +460,7 @@ const handleSizeChange = (size: number) => {
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right">
+      <el-table-column label="操作" width="200" fixed="right" align="center">
         <template #default="{ row }">
           <div class="achievement-actions">
             <el-button type="primary" text @click="viewAchievementDetail(row)">
@@ -641,15 +526,6 @@ const handleSizeChange = (size: number) => {
           </div>
           <div>
             <h2 class="achievement-detail-title">{{ currentAchievement.name }}</h2>
-            <el-tag
-              :type="
-                currentAchievement.type === 'beginner' ? 'success' :
-                currentAchievement.type === 'intermediate' ? 'warning' :
-                currentAchievement.type === 'advanced' ? 'danger' : 'info'
-              "
-            >
-              {{ currentAchievement.typeName }}
-            </el-tag>
           </div>
         </div>
         
@@ -667,19 +543,6 @@ const handleSizeChange = (size: number) => {
             </el-tag>
           </el-descriptions-item>
         </el-descriptions>
-        
-        <div class="achievement-detail-section">
-          <h3 class="achievement-detail-section-title">获取成就用户示例</h3>
-          <el-table :data="[
-            { id: 1, username: '用户A', time: '2023-08-15 12:30:45' },
-            { id: 2, username: '用户B', time: '2023-08-14 09:15:22' },
-            { id: 3, username: '用户C', time: '2023-08-12 16:45:18' },
-          ]" border>
-            <el-table-column prop="id" label="ID" width="80" />
-            <el-table-column prop="username" label="用户名" />
-            <el-table-column prop="time" label="获取时间" />
-          </el-table>
-        </div>
       </div>
     </el-dialog>
     
@@ -722,17 +585,6 @@ const handleSizeChange = (size: number) => {
                 <span>{{ item.label }}</span>
               </div>
             </el-option>
-          </el-select>
-        </el-form-item>
-        
-        <el-form-item label="成就类型" prop="type">
-          <el-select v-model="achievementForm.type" placeholder="请选择成就类型" style="width: 100%">
-            <el-option 
-              v-for="item in typeOptions" 
-              :key="item.value" 
-              :label="item.label" 
-              :value="item.value"
-            />
           </el-select>
         </el-form-item>
         
@@ -782,45 +634,6 @@ const handleSizeChange = (size: number) => {
 .header-actions {
   display: flex;
   gap: 10px;
-}
-
-.stat-cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.stat-card {
-  height: 100%;
-}
-
-.stat-title {
-  font-size: 14px;
-  color: #606266;
-}
-
-.stat-value {
-  font-size: 24px;
-  font-weight: 600;
-  margin: 10px 0;
-}
-
-.stat-trend {
-  font-size: 12px;
-  color: #909399;
-}
-
-.trend-up {
-  color: #67c23a;
-}
-
-.trend-down {
-  color: #f56c6c;
-}
-
-.trend-neutral {
-  color: #909399;
 }
 
 .achievement-tabs {

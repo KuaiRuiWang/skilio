@@ -9,30 +9,14 @@ interface Category {
   name: string;
   icon: string;
   iconColor: string;
-  parent: string | null;
-  level: number;
   skillCount: number;
   createTime: string;
   status: string;
-  children?: string[];
   lastUpdateTime?: string;
 }
 
-// 统计数据
-const statistics = reactive({
-  total: 15,
-  totalChange: 3,
-  level1: 6,
-  level1Change: 0,
-  level2: 9,
-  level2Change: 3,
-  mostSkills: '技术',
-  mostSkillsCount: 42
-});
-
 // 过滤条件
 const filters = reactive({
-  level: 'all',
   status: 'all',
   searchQuery: ''
 });
@@ -42,7 +26,7 @@ const pagination = reactive({
   currentPage: 1,
   pageSize: 10,
   total: 15,
-  pageSizes: [10, 20, 50, 100] // 添加页面大小选项
+  pageSizes: [10, 20, 50, 100]
 });
 
 // 表格加载状态
@@ -54,101 +38,18 @@ const categoriesList = ref<Category[]>([
     id: 1,
     name: '技术',
     icon: 'Monitor',
-    iconColor: '#4a6bff',
-    parent: null,
-    level: 1,
+    iconColor: '#409eff',
     skillCount: 42,
     createTime: '2023-01-15',
-    status: 'active',
-    children: ['Web 前端开发', '后端开发', '移动端开发', '数据科学', '人工智能', '网络安全'],
-    lastUpdateTime: '2023-07-10 14:22:05'
+    status: 'active'
   },
   {
     id: 2,
     name: '设计',
     icon: 'Brush',
-    iconColor: '#ff6b6b',
-    parent: null,
-    level: 1,
-    skillCount: 35,
-    createTime: '2023-01-15',
-    status: 'active'
-  },
-  {
-    id: 3,
-    name: '语言',
-    icon: 'ChatDotRound',
-    iconColor: '#47d990',
-    parent: null,
-    level: 1,
+    iconColor: '#67c23a',
     skillCount: 28,
-    createTime: '2023-01-20',
-    status: 'active'
-  },
-  {
-    id: 4,
-    name: '音乐',
-    icon: 'Headset',
-    iconColor: '#7e57ff',
-    parent: null,
-    level: 1,
-    skillCount: 20,
-    createTime: '2023-02-05',
-    status: 'active'
-  },
-  {
-    id: 5,
-    name: '运动',
-    icon: 'Football',
-    iconColor: '#ffa726',
-    parent: null,
-    level: 1,
-    skillCount: 15,
-    createTime: '2023-02-10',
-    status: 'active'
-  },
-  {
-    id: 6,
-    name: 'Web 前端开发',
-    icon: 'Connection',
-    iconColor: '#607d8b',
-    parent: '技术',
-    level: 2,
-    skillCount: 18,
-    createTime: '2023-03-05',
-    status: 'active'
-  },
-  {
-    id: 7,
-    name: '后端开发',
-    icon: 'DataLine',
-    iconColor: '#607d8b',
-    parent: '技术',
-    level: 2,
-    skillCount: 15,
-    createTime: '2023-03-05',
-    status: 'active'
-  },
-  {
-    id: 8,
-    name: '移动端开发',
-    icon: 'Cellphone',
-    iconColor: '#607d8b',
-    parent: '技术',
-    level: 2,
-    skillCount: 12,
-    createTime: '2023-03-10',
-    status: 'active'
-  },
-  {
-    id: 9,
-    name: '英语',
-    icon: 'Comment',
-    iconColor: '#42a5f5',
-    parent: '语言',
-    level: 2,
-    skillCount: 10,
-    createTime: '2023-03-15',
+    createTime: '2023-01-15',
     status: 'active'
   }
 ]);
@@ -165,8 +66,6 @@ const categoryForm = reactive({
   name: '',
   icon: '',
   iconColor: '#409EFF',
-  parent: null as string | null,
-  level: 1,
   status: 'active'
 });
 
@@ -210,8 +109,6 @@ const editCategory = (category: Category) => {
   categoryForm.name = category.name;
   categoryForm.icon = category.icon;
   categoryForm.iconColor = category.iconColor;
-  categoryForm.parent = category.parent;
-  categoryForm.level = category.level;
   categoryForm.status = category.status;
   
   categoryFormVisible.value = true;
@@ -231,13 +128,6 @@ const deleteCategory = (category: Category) => {
     const index = categoriesList.value.findIndex(c => c.id === category.id);
     if (index !== -1) {
       categoriesList.value.splice(index, 1);
-      // 更新统计数据
-      statistics.total--;
-      if (category.level === 1) {
-        statistics.level1--;
-      } else {
-        statistics.level2--;
-      }
       ElMessage.success(`分类 "${category.name}" 已删除`);
     }
   }).catch(() => {
@@ -255,8 +145,6 @@ const resetCategoryForm = () => {
   categoryForm.name = '';
   categoryForm.icon = '';
   categoryForm.iconColor = '#409EFF';
-  categoryForm.parent = null;
-  categoryForm.level = 1;
   categoryForm.status = 'active';
 };
 
@@ -277,8 +165,6 @@ const submitCategoryForm = async () => {
           updatedCategory.name = categoryForm.name;
           updatedCategory.icon = categoryForm.icon;
           updatedCategory.iconColor = categoryForm.iconColor;
-          updatedCategory.parent = categoryForm.parent;
-          updatedCategory.level = categoryForm.level;
           updatedCategory.status = categoryForm.status;
           updatedCategory.lastUpdateTime = new Date().toLocaleString();
           
@@ -294,8 +180,6 @@ const submitCategoryForm = async () => {
           name: categoryForm.name,
           icon: categoryForm.icon,
           iconColor: categoryForm.iconColor,
-          parent: categoryForm.parent,
-          level: categoryForm.level,
           skillCount: 0,
           createTime: new Date().toLocaleString(),
           status: categoryForm.status
@@ -303,17 +187,6 @@ const submitCategoryForm = async () => {
         
         categoriesList.value.unshift(newCategory);
         ElMessage.success('分类已添加');
-        
-        // 更新统计数据
-        statistics.total++;
-        statistics.totalChange++;
-        if (newCategory.level === 1) {
-          statistics.level1++;
-          statistics.level1Change++;
-        } else {
-          statistics.level2++;
-          statistics.level2Change++;
-        }
       }
       
       categoryFormVisible.value = false;
@@ -379,64 +252,10 @@ const handleSizeChange = (size: number) => {
       </div>
     </div>
     
-    <!-- 统计卡片 -->
-    <div class="stat-cards">
-      <el-card class="stat-card">
-        <template #header>
-          <div class="stat-title">总分类数</div>
-        </template>
-        <div class="stat-value">{{ statistics.total }}</div>
-        <div class="stat-change change-up">
-          <el-icon><ArrowUp /></el-icon>
-          {{ statistics.totalChange }}较上一次
-        </div>
-      </el-card>
-      
-      <el-card class="stat-card">
-        <template #header>
-          <div class="stat-title">一级分类</div>
-        </template>
-        <div class="stat-value">{{ statistics.level1 }}</div>
-        <div class="stat-change">
-          <el-icon><Minus /></el-icon>
-          无变化
-        </div>
-      </el-card>
-      
-      <el-card class="stat-card">
-        <template #header>
-          <div class="stat-title">二级分类</div>
-        </template>
-        <div class="stat-value">{{ statistics.level2 }}</div>
-        <div class="stat-change change-up">
-          <el-icon><ArrowUp /></el-icon>
-          {{ statistics.level2Change }}较上一次
-        </div>
-      </el-card>
-      
-      <el-card class="stat-card">
-        <template #header>
-          <div class="stat-title">技能最多的分类</div>
-        </template>
-        <div class="stat-value">{{ statistics.mostSkills }}</div>
-        <div class="stat-change">
-          {{ statistics.mostSkillsCount }}个技能
-        </div>
-      </el-card>
-    </div>
-    
     <!-- 筛选栏 -->
     <div class="filter-bar">
       <div class="filter-group">
         <el-form :inline="true">
-          <el-form-item label="分类等级:">
-            <el-select v-model="filters.level" placeholder="全部" style="width: 120px;">
-              <el-option label="全部" value="all"></el-option>
-              <el-option label="一级分类" value="1"></el-option>
-              <el-option label="二级分类" value="2"></el-option>
-            </el-select>
-          </el-form-item>
-          
           <el-form-item label="状态">
             <el-select v-model="filters.status" placeholder="全部" style="width: 120px;">
               <el-option label="全部" value="all"></el-option>
@@ -447,7 +266,7 @@ const handleSizeChange = (size: number) => {
           
           <el-form-item>
             <el-button type="primary" @click="searchCategories">筛选</el-button>
-            <el-button @click="filters.level = 'all'; filters.status = 'all'; filters.searchQuery = ''">重置</el-button>
+            <el-button @click="filters.status = 'all'; filters.searchQuery = ''">重置</el-button>
           </el-form-item>
         </el-form>
       </div>
@@ -486,12 +305,6 @@ const handleSizeChange = (size: number) => {
             </div>
             <div class="category-name">{{ row.name }}</div>
           </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="上级分类" width="150">
-        <template #default="{ row }">
-          <span v-if="row.parent">{{ row.parent }}</span>
-          <span v-else>-</span>
         </template>
       </el-table-column>
       <el-table-column prop="skillCount" label="技能数量" width="100" />
@@ -575,16 +388,6 @@ const handleSizeChange = (size: number) => {
         <el-descriptions border direction="vertical" :column="1">
           <el-descriptions-item label="分类ID">{{ currentCategory.id }}</el-descriptions-item>
           <el-descriptions-item label="分类名称">{{ currentCategory.name }}</el-descriptions-item>
-          <el-descriptions-item label="分类等级">{{ currentCategory.level === 1 ? '一级分类' : '二级分类' }}</el-descriptions-item>
-          <el-descriptions-item label="上级分类">{{ currentCategory.parent || '无' }}</el-descriptions-item>
-          <el-descriptions-item label="图标">
-            <div class="icon-display">
-              <el-icon>
-                <component :is="currentCategory.icon" />
-              </el-icon>
-              <span>({{ currentCategory.icon }})</span>
-            </div>
-          </el-descriptions-item>
           <el-descriptions-item label="创建时间">{{ currentCategory.createTime }}</el-descriptions-item>
           <el-descriptions-item v-if="currentCategory.lastUpdateTime" label="最后更新时间">
             {{ currentCategory.lastUpdateTime }}
@@ -597,9 +400,6 @@ const handleSizeChange = (size: number) => {
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="技能数量">{{ currentCategory.skillCount }}</el-descriptions-item>
-          <el-descriptions-item v-if="currentCategory.children && currentCategory.children.length > 0" label="子分类">
-            {{ currentCategory.children.join(', ') }}
-          </el-descriptions-item>
         </el-descriptions>
         
         <div class="category-detail-actions">
@@ -631,24 +431,6 @@ const handleSizeChange = (size: number) => {
       >
         <el-form-item label="分类名称" prop="name">
           <el-input v-model="categoryForm.name" placeholder="请输入分类名称" />
-        </el-form-item>
-        
-        <el-form-item label="分类等级" prop="level">
-          <el-radio-group v-model="categoryForm.level">
-            <el-radio :label="1">一级分类</el-radio>
-            <el-radio :label="2">二级分类</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        
-        <el-form-item label="上级分类" v-if="categoryForm.level === 2">
-          <el-select v-model="categoryForm.parent" placeholder="请选择上级分类" style="width: 100%">
-            <el-option
-              v-for="category in categoriesList.filter(c => c.level === 1)"
-              :key="category.id"
-              :label="category.name"
-              :value="category.name"
-            />
-          </el-select>
         </el-form-item>
         
         <el-form-item label="分类图标" prop="icon">
@@ -734,43 +516,6 @@ const handleSizeChange = (size: number) => {
 .header-actions {
   display: flex;
   gap: 10px;
-}
-
-.stat-cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.stat-card {
-  height: 100%;
-}
-
-.stat-title {
-  font-size: 14px;
-  color: #606266;
-}
-
-.stat-value {
-  font-size: 24px;
-  font-weight: 600;
-  margin: 10px 0;
-}
-
-.stat-change {
-  font-size: 12px;
-  color: #909399;
-  display: flex;
-  align-items: center;
-}
-
-.change-up {
-  color: #67c23a;
-}
-
-.change-down {
-  color: #f56c6c;
 }
 
 .filter-bar {
@@ -946,10 +691,6 @@ const handleSizeChange = (size: number) => {
 }
 
 @media (max-width: 576px) {
-  .stat-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
   .pagination-container {
     justify-content: center;
   }
