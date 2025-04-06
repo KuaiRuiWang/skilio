@@ -1,19 +1,25 @@
 package com.hnuit.skilio.server.web.admin.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hnuit.skilio.common.enumeration.EmployeeStatus;
 import com.hnuit.skilio.common.enumeration.PermissionLevelEnum;
 import com.hnuit.skilio.common.exception.EmployeeException;
+import com.hnuit.skilio.common.result.PageResult;
 import com.hnuit.skilio.common.utils.PasswordEncryption;
 import com.hnuit.skilio.pojo.dto.EmployeeSignInDTO;
 import com.hnuit.skilio.pojo.dto.EmployeeSignUpDTO;
 import com.hnuit.skilio.server.infra.basic.entity.Employee;
 import com.hnuit.skilio.server.infra.basic.service.EmployeeService;
+import com.hnuit.skilio.server.web.admin.pojo.dto.EmployeePageQueryDTO;
 import com.hnuit.skilio.server.web.admin.service.EmployeeDomainService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import javax.annotation.Resource;
+import java.util.List;
 
 /**
  * 员工服务实现类，实现员工相关的业务逻辑
@@ -79,5 +85,46 @@ public class EmployeeDomainServiceImpl implements EmployeeDomainService {
         if (employee.getStatus() == EmployeeStatus.DISABLED.getValue()){
             throw new EmployeeException("该用户已被禁用");
         }
+    }
+
+    /**
+     * 分页查询 - 使用MyBatis-Plus实现
+     * @param employeePageQueryDTO 查询条件DTO
+     * @return 分页结果
+     */
+    @Override
+    public PageResult pageQuery(EmployeePageQueryDTO employeePageQueryDTO) {
+        // 构建分页对象
+        Page<Employee> pageInfo = new Page<>(
+            employeePageQueryDTO.getPage(), 
+            employeePageQueryDTO.getPageSize()
+        );
+        
+        // 构建查询条件
+        LambdaQueryWrapper<Employee> queryWrapper = new LambdaQueryWrapper<>();
+        
+        // 添加姓名模糊查询条件
+        if (StringUtils.hasText(employeePageQueryDTO.getName())) {
+            queryWrapper.like(Employee::getName, employeePageQueryDTO.getName());
+        }
+        
+        // 添加账号状态条件
+        if (employeePageQueryDTO.getStatus() != null) {
+            queryWrapper.eq(Employee::getStatus, employeePageQueryDTO.getStatus());
+        }
+        
+        // 添加权限级别条件
+        if (employeePageQueryDTO.getPermissionLevel() != null) {
+            queryWrapper.eq(Employee::getPermissionLevel, employeePageQueryDTO.getPermissionLevel());
+        }
+        
+        // 按创建时间降序排序
+        queryWrapper.orderByDesc(Employee::getCreateTime);
+        
+        // 执行分页查询
+        Page<Employee> result = employeeService.page(pageInfo, queryWrapper);
+        
+        // 构建分页结果对象
+        return new PageResult(result.getTotal(), result.getRecords());
     }
 }

@@ -2,20 +2,19 @@ package com.hnuit.skilio.server.web.admin.controller;
 
 import com.hnuit.skilio.common.constant.JwtClaimsConstant;
 import com.hnuit.skilio.common.properties.JwtProperties;
+import com.hnuit.skilio.common.result.PageResult;
 import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.common.utils.JwtUtil;
 import com.hnuit.skilio.pojo.dto.EmployeeSignInDTO;
 import com.hnuit.skilio.pojo.dto.EmployeeSignUpDTO;
 import com.hnuit.skilio.pojo.vo.EmployeeSignInVO;
 import com.hnuit.skilio.server.infra.basic.entity.Employee;
+import com.hnuit.skilio.server.web.admin.pojo.dto.EmployeePageQueryDTO;
 import com.hnuit.skilio.server.web.admin.service.EmployeeDomainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import java.util.HashMap;
@@ -58,5 +57,26 @@ public class EmployeeController {
                 .token(jwt)
                 .build();
         return Result.success(employeeSignInVO);
+    }
+    /**
+     * 员工分页查询
+     * @param employeePageQueryDTO
+     * @return
+     */
+    @GetMapping("/page")
+    @Operation(summary = "员工分页查询", description = "员工分页查询")
+    public Result<PageResult> page(EmployeePageQueryDTO employeePageQueryDTO){
+        log.info("员工分页查询,参数为：{}",employeePageQueryDTO);
+        PageResult pageResult= employeeService.pageQuery(employeePageQueryDTO);
+        return Result.success(pageResult);
+    }
+    /**
+     * 员工退出
+     * @return
+     */
+    @PostMapping("/logout")
+    @Operation(summary = "员工退出", description = "员工退出")
+    public Result<String> logout() {
+        return Result.success();
     }
 }

@@ -1,7 +1,9 @@
 package com.hnuit.skilio.server.infra.basic.mapper;
 
+import com.github.pagehelper.Page;
 import com.hnuit.skilio.server.infra.basic.entity.Employee;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.hnuit.skilio.server.web.admin.pojo.dto.EmployeePageQueryDTO;
 
 /**
  * <p>
