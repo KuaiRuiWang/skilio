@@ -8,50 +8,53 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, onMounted } from 'vue'
+<script lang="ts">
+import { defineComponent, ref, onMounted } from 'vue'
 import { listCategories } from '../api/course'
 import type { SkillCategory } from '../api/course'
 
-defineOptions({
-  name: 'SkillTags'
-})
+export default defineComponent({
+  name: 'SkillTags',
+  emits: ['categoryChange'],
+  setup(_, { emit }) {
+    // 分类列表数据
+    const categories = ref<SkillCategory[]>([])
+    // 当前选中的分类ID
+    const activeCategoryId = ref<number | null>(null)
 
-// 分类列表数据
-const categories = ref<SkillCategory[]>([])
-// 当前选中的分类ID
-const activeCategoryId = ref<number | null>(null)
-
-// 设置选中的分类
-const setActiveCategory = (categoryId: number) => {
-  activeCategoryId.value = categoryId
-  // 触发父组件的事件，通知分类变化
-  emit('categoryChange', categoryId)
-}
-
-// 定义组件事件
-const emit = defineEmits<{
-  (e: 'categoryChange', categoryId: number): void
-}>()
-
-// 获取分类数据
-const fetchCategories = async () => {
-  try {
-    const categoryList = await listCategories()
-    // 只显示状态为启用的分类
-    categories.value = categoryList.filter(category => category.status)
-    // 默认选中第一个分类
-    if (categories.value.length > 0 && !activeCategoryId.value) {
-      setActiveCategory(categories.value[0].id)
+    // 设置选中的分类
+    const setActiveCategory = (categoryId: number) => {
+      activeCategoryId.value = categoryId
+      // 触发父组件的事件，通知分类变化
+      emit('categoryChange', categoryId)
     }
-  } catch (error) {
-    console.error('获取分类数据失败:', error)
-  }
-}
 
-// 页面加载时获取数据
-onMounted(() => {
-  fetchCategories()
+    // 获取分类数据
+    const fetchCategories = async () => {
+      try {
+        const categoryList = await listCategories()
+        // 只显示状态为启用的分类
+        categories.value = categoryList.filter(category => category.status)
+        // 默认选中第一个分类
+        if (categories.value.length > 0 && !activeCategoryId.value) {
+          setActiveCategory(categories.value[0].id)
+        }
+      } catch (error) {
+        console.error('获取分类数据失败:', error)
+      }
+    }
+
+    // 页面加载时获取数据
+    onMounted(() => {
+      fetchCategories()
+    })
+
+    return {
+      categories,
+      activeCategoryId,
+      setActiveCategory
+    }
+  }
 })
 </script>
 

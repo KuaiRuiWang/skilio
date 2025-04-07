@@ -4,6 +4,41 @@ import http from './http'
  * 技能分类相关接口和类型定义
  */
 
+// 课程类型定义
+export interface Course {
+  id: number
+  userId: number
+  categoryId: number
+  type: number // 0: 想学, 1: 想教
+  courseName: string
+  imageUrl: string | null
+  description: string | null
+  skillcoinPrice: number
+  status: number
+  createTime: string
+  updateTime: string
+}
+
+// 带用户信息的课程类型定义
+export interface CourseWithUser extends Course {
+  userName: string
+  userAvatar: string
+}
+
+// 课程响应类型
+export interface CourseResponse {
+  code: number
+  msg: string
+  data: Course[]
+}
+
+// 带用户信息的课程响应类型
+export interface CourseWithUserResponse {
+  code: number
+  msg: string
+  data: CourseWithUser[]
+}
+
 // 技能分类类型定义
 export interface SkillCategory {
   id: number
@@ -24,4 +59,13 @@ export interface SkillCategoryResponse {
  */
 export function listCategories(): Promise<SkillCategory[]> {
   return http.get<SkillCategoryResponse>('/course/course/categories') as unknown as Promise<SkillCategory[]>
+}
+
+/**
+ * 获取推荐课程列表
+ * @param type 课程类型，0表示想学，1表示想教
+ * @returns Promise<CourseWithUser[]> 带用户信息的课程列表
+ */
+export function getRecommendedCourses(type: number): Promise<CourseWithUser[]> {
+  return http.get<CourseWithUserResponse>('/course/course/recommended', { params: { type } }) as unknown as Promise<CourseWithUser[]>
 }

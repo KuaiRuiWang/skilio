@@ -8,16 +8,10 @@
           <h3>为你推荐</h3>
           <div class="right-section">
             <div class="type-switch">
-              <button 
-                :class="['switch-btn', { active: currentType === 0 }]" 
-                @click="currentType = 0"
-              >
+              <button :class="['switch-btn', { active: currentType === 0 }]" @click="currentType = 0">
                 <i class="fas fa-graduation-cap"></i> 想学
               </button>
-              <button 
-                :class="['switch-btn', { active: currentType === 1 }]" 
-                @click="currentType = 1"
-              >
+              <button :class="['switch-btn', { active: currentType === 1 }]" @click="currentType = 1">
                 <i class="fas fa-chalkboard-teacher"></i> 想教
               </button>
             </div>
@@ -25,23 +19,64 @@
           </div>
         </div>
         <div class="skill-cards">
-          <SkillCard v-for="skill in recommendedSkills" :key="skill.id" :skill="skill" />
+          <SkillCard v-for="course in recommendedCourses" :key="course.id" :skill="{
+            id: course.id,
+            type: course.type === 0 ? 'learn' : 'teach',
+            title: course.courseName,
+            description: course.description || '',
+            imageUrl: course.imageUrl || '',
+            price: course.skillcoinPrice,
+            userName: course.userName,
+            userAvatar: course.userAvatar
+          }" />
         </div>
       </div>
     </div>
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref } from 'vue'
+<script lang="ts">
+import { defineComponent, ref, watchEffect } from 'vue'
 import SearchSection from '../components/SearchSection.vue'
 import SkillTags from '../components/SkillTags.vue'
 import SkillCard from '../components/SkillCard.vue'
+import { getRecommendedCourses } from '../api/course'
+import type { CourseWithUser } from '../api/course'
 
-// 当前选中的类型（0: 想学, 1: 想教）
-const currentType = ref(0)
-// 推荐课程列表 - 临时使用空数组
-const recommendedSkills = ref([])
+export default defineComponent({
+  name: 'HomePage',
+  components: {
+    SearchSection,
+    SkillTags,
+    SkillCard
+  },
+  setup() {
+    // 当前选中的类型（0: 想学, 1: 想教）
+    const currentType = ref(0)
+    // 推荐课程列表
+    const recommendedCourses = ref<CourseWithUser[]>([])
+
+    // 获取推荐课程
+    const fetchRecommendedCourses = async () => {
+      try {
+        const courses = await getRecommendedCourses(currentType.value)
+        recommendedCourses.value = courses
+      } catch (error) {
+        console.error('获取推荐课程失败:', error)
+      }
+    }
+
+    // 监听类型变化，自动获取对应的推荐课程
+    watchEffect(() => {
+      fetchRecommendedCourses()
+    })
+
+    return {
+      currentType,
+      recommendedCourses
+    }
+  }
+})
 </script>
 
 <style scoped>
@@ -122,7 +157,7 @@ const recommendedSkills = ref([])
   .main-content {
     margin-top: 70px;
   }
-  
+
   .section-title {
     flex-direction: column;
     align-items: flex-start;

@@ -10,20 +10,27 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref } from 'vue'
+<script lang="ts">
+import { defineComponent, ref } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 
-defineOptions({
-  name: 'SearchSection'
+export default defineComponent({
+  name: 'SearchSection',
+  setup() {
+    const searchQuery = ref('')
+
+    const handleSearch = () => {
+      console.log('搜索:', searchQuery.value)
+      // 实际搜索逻辑
+    }
+
+    return {
+      searchQuery,
+      handleSearch,
+      Search
+    }
+  }
 })
-
-const searchQuery = ref('')
-
-const handleSearch = () => {
-  console.log('搜索:', searchQuery.value)
-  // 实际搜索逻辑
-}
 </script>
 
 <style scoped>

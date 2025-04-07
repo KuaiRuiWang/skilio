@@ -21,6 +21,9 @@
 </template>
 
 <script lang="ts">
+import { defineComponent } from 'vue'
+import { useRouter } from 'vue-router'
+
 export interface Skill {
   id: number
   type: 'teach' | 'learn'
@@ -31,9 +34,6 @@ export interface Skill {
   userAvatar: string
   price: number
 }
-
-import { defineComponent } from 'vue'
-import { useRouter } from 'vue-router'
 
 export default defineComponent({
   name: 'SkillCard',
