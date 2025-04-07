@@ -42,6 +42,7 @@ import SkillTags from '../components/SkillTags.vue'
 import SkillCard from '../components/SkillCard.vue'
 import { getRecommendedCourses } from '../api/course'
 import type { CourseWithUser } from '../api/course'
+import { useCategoryStore } from '../stores/category'
 
 export default defineComponent({
   name: 'HomePage',
@@ -51,6 +52,9 @@ export default defineComponent({
     SkillCard
   },
   setup() {
+    // 获取分类 store
+    const categoryStore = useCategoryStore()
+
     // 当前选中的类型（0: 想学, 1: 想教）
     const currentType = ref(0)
     // 推荐课程列表
@@ -59,21 +63,30 @@ export default defineComponent({
     // 获取推荐课程
     const fetchRecommendedCourses = async () => {
       try {
-        const courses = await getRecommendedCourses(currentType.value)
+        // 从 store 中获取当前分类 ID
+        const categoryId = categoryStore.currentCategoryId
+        console.log('当前分类ID:', categoryId)
+        // 只有当 categoryId 为 null 时才使用 undefined
+        const courses = await getRecommendedCourses(currentType.value, categoryId !== null ? categoryId : undefined)
+        console.log('API调用参数:', { type: currentType.value, categoryId })
         recommendedCourses.value = courses
       } catch (error) {
         console.error('获取推荐课程失败:', error)
       }
     }
 
-    // 监听类型变化，自动获取对应的推荐课程
+    // 同时监听类型和分类变化
     watchEffect(() => {
+      // 显式地访问 currentCategoryId，确保它被正确地追踪
+      const categoryId = categoryStore.currentCategoryId
+      console.log('watchEffect 监听到分类ID变化:', categoryId)
       fetchRecommendedCourses()
     })
 
     return {
       currentType,
-      recommendedCourses
+      recommendedCourses,
+      categoryStore
     }
   }
 })

@@ -64,8 +64,14 @@ export function listCategories(): Promise<SkillCategory[]> {
 /**
  * 获取推荐课程列表
  * @param type 课程类型，0表示想学，1表示想教
+ * @param categoryId 分类ID
  * @returns Promise<CourseWithUser[]> 带用户信息的课程列表
  */
-export function getRecommendedCourses(type: number): Promise<CourseWithUser[]> {
-  return http.get<CourseWithUserResponse>('/course/course/recommended', { params: { type } }) as unknown as Promise<CourseWithUser[]>
+export function getRecommendedCourses(type: number, categoryId?: number): Promise<CourseWithUser[]> {
+  const params: Record<string, any> = { type }
+  if (categoryId !== undefined) {
+    params.categoryId = categoryId
+  }
+  console.log('API请求参数:', params)
+  return http.get<CourseWithUserResponse>('/course/course/recommended', { params }) as unknown as Promise<CourseWithUser[]>
 }
