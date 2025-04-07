@@ -11,5 +11,5 @@ public interface SkillCourseDomainService {
      * @param type
      * @return
      */
-    List<CourseWithUserVO> getRecommendedCourses(Integer type);
+    List<CourseWithUserVO> getRecommendedCourses(Integer type,Integer categoryId);
 }
