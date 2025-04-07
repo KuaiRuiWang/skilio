@@ -13,6 +13,10 @@ import { ref, onMounted } from 'vue'
 import { listCategories } from '../api/course'
 import type { SkillCategory } from '../api/course'
 
+defineOptions({
+  name: 'SkillTags'
+})
+
 // 分类列表数据
 const categories = ref<SkillCategory[]>([])
 // 当前选中的分类ID

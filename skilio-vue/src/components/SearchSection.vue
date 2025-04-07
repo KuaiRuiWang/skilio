@@ -14,6 +14,10 @@
 import { ref } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 
+defineOptions({
+  name: 'SearchSection'
+})
+
 const searchQuery = ref('')
 
 const handleSearch = () => {

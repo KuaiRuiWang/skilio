@@ -44,6 +44,10 @@ defineProps({
     default: 'all'
   }
 })
+
+defineOptions({
+  name: 'SkillCardSection'
+})
 </script>
 
 <style scoped>
