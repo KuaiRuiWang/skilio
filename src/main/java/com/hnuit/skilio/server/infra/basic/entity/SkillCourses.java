@@ -32,12 +32,17 @@ public class SkillCourses implements Serializable {
     /**
      * 关联用户表主键
      */
-    private Integer userId;
+    private Long userId;
 
     /**
      * 关联技能分类表主键
      */
     private Integer categoryId;
+
+    /**
+     * 0: 想学, 1: 想教
+     */
+    private Integer type;
 
     /**
      * 技能课程名称
@@ -52,6 +57,8 @@ public class SkillCourses implements Serializable {
     private String description;
 
     private BigDecimal skillcoinPrice;
+
+    private Integer status;
 
     private LocalDateTime createTime;
 
