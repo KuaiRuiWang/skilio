@@ -53,6 +53,31 @@ export interface SkillCategoryResponse {
   data: SkillCategory[]
 }
 
+//技能详细信息
+export interface SkillDetails{
+  id:number
+  type:number
+  courseName:string
+  imageUrl:string
+  skillcoinPrice:number
+  description:string
+  userId:number
+  username:string
+  avatarUrl:string
+  bio:string
+}
+
+
+/**
+ * 根据技能ID获取技能详情
+ * @param id 技能ID
+ * @returns Promise<SkillDetails> 技能详情
+ */
+export function getSkillDetails(courseId: number): Promise<SkillDetails> {
+  return http.get<{ code: number; msg: string; data: SkillDetails }>(`/course/course/details/${courseId}`) as unknown as Promise<SkillDetails>
+}
+
+
 /**
  * 获取所有可用的技能分类
  * @returns Promise<SkillCategory[]> 技能分类列表
