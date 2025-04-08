@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import { User, Lock, Edit, Upload, Check, Key } from '@element-plus/icons-vue';
+import { User, Lock, Edit, Key } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules } from 'element-plus';
 import { ElMessage } from 'element-plus';
+import { getEmployeeById, updateEmployee, resetEmployeePasswordDirect } from '../api/admin';
+import { useAdminStore } from '../stores/admin';
+
+const adminStore = useAdminStore();
 
 // 用户个人资料数据
 const userProfile = reactive({
-  username: 'admin',
-  name: '管理员',
-  avatar: 'https://pic3.zhimg.com/v2-8be5b48fd2da4a40addb43ccecfbac26_r.jpg',
-  email: 'admin@skilio.com',
-  role: '超级管理员',
+  id: '',
+  username: '',
+  name: '',
+  email: '',
+  role: '',
+  permissionLevel: 0
 });
 
 // 表单引用
@@ -19,9 +24,8 @@ const passwordFormRef = ref<FormInstance | null>(null);
 
 // 个人信息表单
 const profileForm = reactive({
-  name: userProfile.name,
-  email: userProfile.email,
-  avatar: userProfile.avatar,
+  name: '',
+  email: '',
 });
 
 // 密码表单
@@ -29,6 +33,45 @@ const passwordForm = reactive({
   oldPassword: '',
   newPassword: '',
   confirmPassword: '',
+});
+
+// 获取角色名称
+const getRoleName = (permissionLevel: number) => {
+  const roleMap: { [key: number]: string } = {
+    0: '超级管理员',
+    1: '普通管理员',
+    2: '员工',
+    3: '实习员工'
+  };
+  return roleMap[permissionLevel] || '未知角色';
+};
+
+// 在组件挂载时获取用户信息
+onMounted(async () => {
+  const adminInfoStr = localStorage.getItem('adminInfo');
+  if (adminInfoStr) {
+    const adminInfo = JSON.parse(adminInfoStr);
+    try {
+      // 调用后端接口获取最新的员工信息
+      const response = await getEmployeeById(adminInfo.id);
+      if (response.data) {
+        const employeeData = response.data;
+        userProfile.id = employeeData.id;
+        userProfile.username = employeeData.username || '';
+        userProfile.name = employeeData.name || '';
+        userProfile.email = employeeData.email || '';
+        userProfile.permissionLevel = employeeData.permissionLevel;
+        userProfile.role = getRoleName(employeeData.permissionLevel);
+        
+        // 更新表单数据
+        profileForm.name = employeeData.name || '';
+        profileForm.email = employeeData.email || '';
+      }
+    } catch (error) {
+      console.error('获取员工信息失败:', error);
+      ElMessage.error('获取个人信息失败');
+    }
+  }
 });
 
 // 表单验证规则
@@ -73,12 +116,30 @@ const activeTab = ref('profile');
 // 提交个人信息表单
 const submitProfileForm = async (formEl: FormInstance | null) => {
   if (!formEl) return;
-  await formEl.validate((valid) => {
+  await formEl.validate(async (valid) => {
     if (valid) {
-      ElMessage.success('个人信息更新成功');
-      // 更新用户信息
-      userProfile.name = profileForm.name;
-      userProfile.email = profileForm.email;
+      try {
+        // 构造更新数据
+        const updateData = {
+          id: userProfile.id,
+          name: profileForm.name,
+          email: profileForm.email,
+          username: userProfile.username,
+          permissionLevel: userProfile.permissionLevel
+        };
+        
+        // 调用更新接口
+        await updateEmployee(updateData);
+        
+        // 更新本地显示的用户信息
+        userProfile.name = profileForm.name;
+        userProfile.email = profileForm.email;
+        
+        ElMessage.success('个人信息更新成功');
+      } catch (error: any) {
+        console.error('更新个人信息失败:', error);
+        ElMessage.error(error.message || '更新个人信息失败');
+      }
     }
   });
 };
@@ -86,45 +147,23 @@ const submitProfileForm = async (formEl: FormInstance | null) => {
 // 提交密码修改表单
 const submitPasswordForm = async (formEl: FormInstance | null) => {
   if (!formEl) return;
-  await formEl.validate((valid) => {
+  await formEl.validate(async (valid) => {
     if (valid) {
-      ElMessage.success('密码修改成功，下次登录请使用新密码');
-      passwordForm.oldPassword = '';
-      passwordForm.newPassword = '';
-      passwordForm.confirmPassword = '';
+      try {
+        // 调用重置密码接口
+        await resetEmployeePasswordDirect(userProfile.id, passwordForm.newPassword);
+        
+        ElMessage.success('密码修改成功，下次登录请使用新密码');
+        // 清空密码表单
+        passwordForm.oldPassword = '';
+        passwordForm.newPassword = '';
+        passwordForm.confirmPassword = '';
+      } catch (error: any) {
+        console.error('修改密码失败:', error);
+        ElMessage.error(error.message || '修改密码失败');
+      }
     }
   });
-};
-
-// 定义上传选项接口
-interface UploadRequestOptions {
-  file: File;
-  [key: string]: any;
-}
-
-// 模拟头像上传
-const handleAvatarSuccess = (response: any) => {
-  profileForm.avatar = URL.createObjectURL(response.raw);
-  ElMessage.success('头像上传成功');
-};
-
-// 自定义上传请求
-const customUploadRequest = (options: UploadRequestOptions) => {
-  handleAvatarSuccess({ raw: options.file });
-};
-
-// 上传前校验
-const beforeAvatarUpload = (file: any) => {
-  const isJPG = file.type === 'image/jpeg' || file.type === 'image/png';
-  const isLt2M = file.size / 1024 / 1024 < 2;
-
-  if (!isJPG) {
-    ElMessage.error('头像图片只能是 JPG 或 PNG 格式!');
-  }
-  if (!isLt2M) {
-    ElMessage.error('头像图片大小不能超过 2MB!');
-  }
-  return isJPG && isLt2M;
 };
 </script>
 
@@ -139,21 +178,6 @@ const beforeAvatarUpload = (file: any) => {
         <!-- 个人信息选项卡 -->
         <el-tab-pane name="profile" label="个人资料">
           <div class="profile-content">
-            <div class="avatar-section">
-              <el-upload
-                class="avatar-uploader"
-                action="#"
-                :show-file-list="false"
-                :on-success="handleAvatarSuccess"
-                :before-upload="beforeAvatarUpload"
-                :http-request="customUploadRequest"
-              >
-                <img v-if="profileForm.avatar" :src="profileForm.avatar" class="avatar" />
-                <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
-              </el-upload>
-              <p class="upload-hint">点击更换头像</p>
-            </div>
-
             <el-form 
               ref="profileFormRef"
               :model="profileForm"
@@ -263,51 +287,6 @@ const beforeAvatarUpload = (file: any) => {
   flex-direction: column;
   align-items: center;
   padding: 20px 0;
-}
-
-.avatar-section {
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-.avatar-uploader {
-  margin: 0 auto;
-}
-
-.avatar-uploader .el-upload {
-  border: 1px dashed #d9d9d9;
-  border-radius: 50%;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  transition: border-color 0.3s;
-}
-
-.avatar-uploader .el-upload:hover {
-  border-color: #409EFF;
-}
-
-.avatar-uploader-icon {
-  font-size: 28px;
-  color: #8c939d;
-  width: 100px;
-  height: 100px;
-  line-height: 100px;
-  text-align: center;
-}
-
-.avatar {
-  width: 100px;
-  height: 100px;
-  display: block;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.upload-hint {
-  font-size: 13px;
-  color: #909399;
-  margin-top: 8px;
 }
 
 .profile-form {

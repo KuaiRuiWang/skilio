@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
   Menu as IconMenu, Document, User, Setting, Money, 
@@ -9,9 +9,134 @@ import {
 } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useAdminStore } from '../stores/admin';
+import { getEmployeeById } from '../api/admin';
 
 const router = useRouter();
 const adminStore = useAdminStore();
+
+// 获取当前用户信息
+const currentUser = ref({
+  name: '管理员',
+  role: '超级管理员',
+});
+
+// 在组件挂载时获取用户信息
+onMounted(async () => {
+  console.log('MainLayout组件挂载，开始获取用户信息');
+  
+  // 尝试多种方式获取用户信息和角色
+  let hasUserInfo = false;
+  
+  // 1. 首先从localStorage获取基本信息
+  const adminInfoStr = localStorage.getItem('adminInfo');
+  let adminInfo = null;
+  if (adminInfoStr) {
+    try {
+      adminInfo = JSON.parse(adminInfoStr);
+      console.log('从localStorage获取到的用户信息:', adminInfo);
+      
+      // 先设置基本信息，确保至少有显示
+      currentUser.value = {
+        name: adminInfo.name || '管理员',
+        role: getRoleName(adminInfo.permissionLevel) || '超级管理员',
+      };
+      hasUserInfo = true;
+    } catch (e) {
+      console.error('解析localStorage中的用户信息失败:', e);
+    }
+  }
+  
+  // 2. 然后从API获取更详细的信息
+  if (adminInfo && adminInfo.id) {
+    try {
+      console.log('尝试从API获取最新用户信息,ID:', adminInfo.id);
+      // 调用后端接口获取最新的员工信息
+      const response = await getEmployeeById(String(adminInfo.id));
+      console.log('API返回的用户详细信息:', response);
+      
+      if (response && response.data && response.data.data) {
+        const userData = response.data.data;
+        console.log('处理后的用户数据:', userData);
+        
+        // 更新用户信息
+        currentUser.value = {
+          name: userData.name || adminInfo.name || '管理员',
+          role: getRoleName(userData.permissionLevel) || getRoleName(adminInfo.permissionLevel) || '超级管理员',
+        };
+        console.log('更新后的用户信息:', currentUser.value);
+        
+        // 同时更新localStorage中的信息
+        const updatedInfo = {
+          ...adminInfo,
+          name: userData.name || adminInfo.name,
+          permissionLevel: userData.permissionLevel !== undefined ? userData.permissionLevel : adminInfo.permissionLevel
+        };
+        localStorage.setItem('adminInfo', JSON.stringify(updatedInfo));
+        console.log('更新localStorage中的用户信息:', updatedInfo);
+        
+        hasUserInfo = true;
+      }
+    } catch (error) {
+      console.error('从API获取用户信息失败:', error);
+    }
+  }
+  
+  // 3. 如果上述方法都失败，使用默认值
+  if (!hasUserInfo) {
+    console.warn('无法获取用户信息，使用默认值');
+    currentUser.value = {
+      name: '管理员',
+      role: '超级管理员',
+    };
+    
+    // 如果store中有token但没有完整信息，尝试设置默认权限
+    if (adminStore.adminInfo && adminStore.adminInfo.token) {
+      const defaultInfo = {
+        ...adminStore.adminInfo,
+        permissionLevel: 0, // 默认超级管理员
+        name: adminStore.adminInfo.name || '管理员'
+      };
+      adminStore.setAdminInfo(defaultInfo);
+      console.log('设置默认用户信息到store:', defaultInfo);
+    }
+  }
+  
+  console.log('用户信息获取完成:', currentUser.value);
+});
+
+// 获取角色名称
+const getRoleName = (permissionLevel: number | undefined | null) => {
+  console.log('获取角色名称, 权限级别:', permissionLevel, '类型:', typeof permissionLevel);
+  
+  // 如果权限级别是undefined或null，默认为超级管理员
+  if (permissionLevel === undefined || permissionLevel === null) {
+    console.warn('权限级别为空,默认为超级管理员');
+    return '超级管理员';
+  }
+  
+  // 确保permissionLevel是数字
+  const level = Number(permissionLevel);
+  if (isNaN(level)) {
+    console.warn('权限级别不是有效数字,默认为超级管理员');
+    return '超级管理员';
+  }
+  
+  const roleMap: { [key: number]: string } = {
+    0: '超级管理员',
+    1: '普通管理员', 
+    2: '员工',
+    3: '实习员工'
+  };
+  
+  // 如果在映射表中找不到对应的角色名称，返回默认值
+  const roleName = roleMap[level];
+  if (!roleName) {
+    console.warn('未知的权限级别:', level, '使用默认值');
+    return '未知角色(超级管理员)';
+  }
+  
+  return roleName;
+};
 
 // 菜单分组和项数据
 const menuGroups = [
@@ -167,14 +292,16 @@ const handleCommand = async (command: string) => {
       <div class="sidebar-footer">
         <el-dropdown trigger="click" @command="handleCommand" placement="top">
           <div class="user-info">
-            <el-avatar 
-              class="user-avatar" 
-              :size="36" 
-              src="https://pic3.zhimg.com/v2-8be5b48fd2da4a40addb43ccecfbac26_r.jpg"
-            />
+            <div class="user-initial-avatar" v-if="currentUser.name">
+              {{ currentUser.name.charAt(0).toUpperCase() }}
+            </div>
+            <div class="user-initial-avatar" v-else>
+              管
+            </div>
             <div class="user-detail">
-              <div class="user-name">管理员</div>
-              <div class="user-role">超级管理员</div>
+              <div class="user-name">{{ currentUser.name || '管理员' }}</div>
+              <div class="user-role" v-if="currentUser.role">{{ currentUser.role }}</div>
+              <div class="user-role" v-else>超级管理员</div>
             </div>
             <el-icon class="dropdown-icon"><ArrowDown /></el-icon>
           </div>
@@ -285,50 +412,61 @@ const handleCommand = async (command: string) => {
 .sidebar-footer {
   margin-top: auto;
   border-top: 1px solid #eee;
+  padding: 15px 0;
+  height: 80px;
 }
 
 .user-info {
-  padding: 15px 20px;
+  padding: 12px 20px;
   display: flex;
   align-items: center;
   cursor: pointer;
   transition: background-color 0.3s;
+  height: 100%;
 }
 
-.user-info:hover {
-  background-color: #f5f7fa;
-}
-
-.user-avatar {
+.user-initial-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #4a6bff;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 500;
   flex-shrink: 0;
 }
 
 .user-detail {
-  margin-left: 10px;
+  margin-left: 12px;
   flex: 1;
-  min-width: 0; /* 防止内容溢出 */
+  min-width: 0;
 }
 
 .user-name {
   font-weight: 500;
-  font-size: 14px;
+  font-size: 15px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.4;
 }
 
 .user-role {
-  font-size: 12px;
-  color: #999;
+  font-size: 13px;
+  color: #666;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.4;
 }
 
 .dropdown-icon {
   margin-left: 10px;
   color: #909399;
-  transition: transform 0.3s;
+  font-size: 16px;
 }
 
 .el-dropdown-menu {

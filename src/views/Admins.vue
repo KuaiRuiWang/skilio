@@ -5,7 +5,10 @@ import { Plus, Search, ArrowUp, ArrowDown, Minus, Edit, Lock, Unlock, Delete, Us
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import type { MessageBoxData } from 'element-plus';
-import { getEmployeeList, addEmployee } from '../api/admin';
+import { getEmployeeList, addEmployee, updateEmployeeStatus, getEmployeeById, updateEmployee, resetEmployeePassword, deleteEmployee, resetEmployeePasswordDirect, getCurrentPermissionLevel } from '../api/admin';
+import { useAdminStore } from '../stores/admin';
+
+const adminStore = useAdminStore();
 
 // 搜索和筛选
 const roleFilter = ref<number | null>(null);
@@ -25,7 +28,8 @@ const loading = ref(false);
 const roleOptions = [
   { value: 0, label: '超级管理员' },
   { value: 1, label: '普通管理员' },
-  { value: 2, label: '员工' }
+  { value: 2, label: '员工' },
+  { value: 3, label: '实习员工' }
 ];
 
 // 状态选项
@@ -48,9 +52,9 @@ const formData = reactive({
   email: '',
   phone: '',
   password: '',
-  sex: '',
-  permissionLevel: 1,
-  status: 1
+  sex: '其他',
+  permissionLevel: 2, // 默认为员工角色
+  status: 1 // 默认启用
 });
 
 // 表单验证规则
@@ -66,76 +70,256 @@ const formRules = reactive<FormRules>({
   email: [
     { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
   ],
+  phone: [
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入有效的手机号码', trigger: 'blur' }
+  ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, max: 20, message: '长度应为6-20个字符', trigger: 'blur' }
   ],
   permissionLevel: [
-    { required: true, message: '请选择管理员角色', trigger: 'change' }
+    { required: true, message: '请选择角色', trigger: 'change' }
   ]
 });
 
+// 权限控制相关
+const currentPermissionLevel = ref(0);
+const permissionMap = {
+  0: '超级管理员',
+  1: '普通管理员',
+  2: '员工',
+  3: '实习员工'
+};
+
+// 检查是否有操作权限
+const hasPermission = (action: string, targetAdmin: any) => {
+  if (!targetAdmin) return false;
+  
+  // 操作自己的账号始终允许
+  if (adminStore.adminInfo && adminStore.adminInfo.id === targetAdmin.id) {
+    return true;
+  }
+  
+  // 权限规则:
+  // 1. 超级管理员(0)可以操作除其他超级管理员外的所有员工
+  // 2. 普通管理员(1)可以操作除超级管理员外的所有员工
+  // 3. 员工(2)和实习员工(3)只能操作自己的账号
+  
+  if (currentPermissionLevel.value === 0) {
+    // 超级管理员不能操作其他超级管理员
+    return targetAdmin.permissionLevel !== 0;
+  } else if (currentPermissionLevel.value === 1) {
+    // 普通管理员不能操作超级管理员
+    return targetAdmin.permissionLevel > 0;
+  } else {
+    // 普通员工和实习员工不能操作其他账号
+    return false;
+  }
+};
+
 // 获取管理员列表
-const fetchAdminList = async () => {
+const loadEmployeeList = async () => {
   loading.value = true;
   try {
-    // 确保pageSize正确设置
-    console.log('当前pageSize:', pageSize.value);
-    
-    const params: any = {
+    console.log('获取管理员列表,参数:', {
       page: currentPage.value,
-      pageSize: pageSize.value
+      pageSize: pageSize.value,
+      name: searchQuery.value || undefined,
+      status: statusFilter.value || undefined,
+      permissionLevel: roleFilter.value || undefined
+    });
+    
+    // 指定全部参数，确保请求正确
+    const params = {
+      page: currentPage.value,
+      pageSize: pageSize.value,
+      name: searchQuery.value || undefined,
+      status: statusFilter.value !== null ? statusFilter.value : undefined,
+      permissionLevel: roleFilter.value !== null ? roleFilter.value : undefined
     };
     
-    // 添加搜索条件
-    if (searchQuery.value) {
-      params.name = searchQuery.value;
-    }
+    console.log('发送查询参数:', params);
     
-    // 添加权限级别筛选
-    if (roleFilter.value !== null) {
-      params.permissionLevel = roleFilter.value;
-    }
-    
-    // 添加状态筛选
-    if (statusFilter.value !== null) {
-      params.status = statusFilter.value;
-    }
-    
-    console.log('发送查询参数：', JSON.stringify(params));
-    const res = await getEmployeeList(params);
-    console.log('API响应：', JSON.stringify(res));
-    
-    if (res && res.data) {
-      adminList.value = res.data.records || [];
-      total.value = res.data.total || 100;
-      console.log(`分页信息：共${total.value}条记录，当前第${currentPage.value}页，每页${pageSize.value}条，当前页实际返回${adminList.value.length}条`);
+    try {
+      const response = await getEmployeeList(params);
+      console.log('API返回原始数据:', response);
+      
+      // 正确处理响应格式
+      if (response && response.data) {
+        // Axios响应，需要从data中获取实际数据
+        const apiData = response.data;
+        console.log('处理的数据:', apiData);
+        
+        if (apiData && apiData.code === 1 && apiData.data) {
+          console.log('成功获取到员工列表数据');
+          processEmployeeList(apiData);
+        } else {
+          console.error('API响应格式不正确');
+          ElMessage.error('获取数据失败,响应格式不正确');
+          // 显示空列表
+          adminList.value = [];
+          total.value = 0;
+        }
+      } else {
+        console.error('API响应为空');
+        ElMessage.error('获取数据失败,响应为空');
+        adminList.value = [];
+        total.value = 0;
+      }
+    } catch (getDataError) {
+      console.error('调用getEmployeeList失败，尝试直接发送请求:', getDataError);
+      
+      // 如果API调用失败，尝试直接发送请求
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          throw new Error('未找到登录令牌');
+        }
+        
+        // 将参数转换为字符串格式
+        const queryParams: Record<string, string> = {
+          page: String(params.page),
+          pageSize: String(params.pageSize)
+        };
+        
+        if (params.name) queryParams.name = params.name;
+        if (params.status !== undefined) queryParams.status = String(params.status);
+        if (params.permissionLevel !== undefined) queryParams.permissionLevel = String(params.permissionLevel);
+        
+        const response = await fetch('/api/admin/employee/page?' + new URLSearchParams(queryParams), {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'token': token
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('直接请求返回数据:', data);
+          
+          if (data && data.code === 1 && data.data) {
+            console.log('直接请求获取数据成功');
+            processEmployeeList(data);
+          } else {
+            throw new Error('直接请求响应格式错误');
+          }
+        } else {
+          throw new Error(`请求失败: ${response.status}`);
+        }
+      } catch (directError: any) {
+        console.error('直接请求也失败:', directError);
+        ElMessage.error('获取员工列表失败: ' + (directError.message || '未知错误'));
+        
+        // 使用本地静态数据或创建空列表
+        adminList.value = [];
+        total.value = 0;
+      }
     }
   } catch (error: any) {
-    console.error('获取管理员列表失败：', error);
-    ElMessage.error(error.message || '获取管理员列表失败');
+    console.error('获取员工列表主流程失败:', error);
+    
+    // 错误信息显示
+    if (error.message) {
+      ElMessage.error(error.message);
+    } else {
+      ElMessage.error('获取员工列表失败');
+    }
+    
+    // 如果数据为空,至少显示一个空列表
+    adminList.value = [];
+    total.value = 0;
   } finally {
     loading.value = false;
   }
 };
 
+// 处理员工列表数据
+const processEmployeeList = (res: any) => {
+  // 将ID转换为字符串以防止JavaScript中的精度问题
+  const processedRecords = (res.data.records || []).map((record: any) => {
+    return {
+      ...record,
+      // 确保ID以字符串形式存储
+      id: record.id ? String(record.id) : record.id,
+      // 如果没有设置permissionLevel,设置默认值
+      permissionLevel: record.permissionLevel !== undefined && record.permissionLevel !== null 
+        ? Number(record.permissionLevel) 
+        : 2 // 默认为普通员工
+    };
+  });
+  
+  adminList.value = processedRecords;
+  total.value = res.data.total || 0;
+  console.log('处理后的数据:', adminList.value);
+};
+
 // 操作方法
-const editAdmin = (row: any) => {
+const editAdmin = async (row: any) => {
   dialogType.value = 'edit';
   dialogTitle.value = '编辑管理员';
-  Object.assign(formData, {
-    id: row.id,
-    username: row.username,
-    name: row.name,
-    email: row.email,
-    phone: row.phone,
-    sex: row.sex,
-    permissionLevel: row.permissionLevel,
-    status: row.status
-  });
-  // 不显示密码字段，编辑时不修改密码
-  formData.password = '';
-  dialogVisible.value = true;
+  
+  try {
+    loading.value = true;
+    // 打印原始ID以便调试
+    console.log('原始ID类型:', typeof row.id, '值:', row.id);
+    
+    // 确保使用字符串ID
+    const employeeId = String(row.id);
+    console.log('转换后ID类型:', typeof employeeId, '值:', employeeId);
+    
+    // 获取最新的员工信息
+    const res = await getEmployeeById(employeeId);
+    console.log('获取到的员工信息:', res);
+    
+    if (res && res.code === 1 && res.data) {
+      const employeeData = res.data;
+      console.log('员工详细信息:', employeeData);
+      
+      // 将获取的数据填充到表单，确保ID使用字符串形式
+      Object.assign(formData, {
+        id: String(employeeData.id),  // 确保ID使用字符串形式
+        username: employeeData.username,
+        name: employeeData.name,
+        email: employeeData.email || '',
+        phone: employeeData.phone || '',
+        sex: employeeData.sex || '其他',
+        permissionLevel: employeeData.permissionLevel,
+        status: employeeData.status
+      });
+      
+      console.log('表单已填充数据:', formData);
+      
+      // 编辑时不默认修改密码
+      formData.password = '';
+      dialogVisible.value = true;
+    } else {
+      throw new Error('获取员工信息失败或返回数据格式错误');
+    }
+  } catch (error: any) {
+    console.error('获取员工信息失败：', error);
+    ElMessage.error(error.message || '获取员工信息失败');
+    
+    // 尝试直接使用表格行数据填充表单（作为备选方案）
+    if (row) {
+      console.log('使用表格行数据填充表单:', row);
+      Object.assign(formData, {
+        id: String(row.id),
+        username: row.username || '',
+        name: row.name || '',
+        email: row.email || '',
+        phone: row.phone || '',
+        sex: row.sex || '其他',
+        permissionLevel: row.permissionLevel || 2,
+        status: row.status === undefined ? 1 : row.status
+      });
+      
+      formData.password = '';
+      dialogVisible.value = true;
+    }
+  } finally {
+    loading.value = false;
+  }
 };
 
 const lockAdmin = (row: any) => {
@@ -148,20 +332,74 @@ const lockAdmin = (row: any) => {
       type: 'warning'
     }
   )
-    .then(() => {
-      // 这里应该调用后端API修改用户状态
-      ElMessage.success(`已停用管理员"${row.name}"的账号`);
-      fetchAdminList(); // 刷新列表
+    .then(async () => {
+      try {
+        loading.value = true;
+        // 打印原始ID以便调试
+        console.log('锁定操作 - 原始ID类型:', typeof row.id, '值:', row.id);
+        
+        // 确保ID是字符串类型
+        const employeeId = String(row.id);
+        console.log('锁定操作 - 处理后ID类型:', typeof employeeId, '值:', employeeId);
+        
+        console.log('发送停用请求：ID=', employeeId, '状态=0');
+        const result = await updateEmployeeStatus(employeeId, 0); // 0表示禁用
+        console.log('停用结果:', result);
+        
+        // 直接更新本地列表中的状态，避免重新加载整个列表
+        const index = adminList.value.findIndex(item => String(item.id) === employeeId);
+        if (index !== -1) {
+          adminList.value[index].status = 0;
+          console.log('本地状态已更新为停用');
+        }
+        
+        ElMessage.success(`已停用管理员"${row.name}"的账号`);
+        
+        // 刷新列表以获取最新数据
+        loadEmployeeList();
+      } catch (error: any) {
+        console.error('停用账号失败：', error);
+        ElMessage.error(error.message || '停用账号失败');
+      } finally {
+        loading.value = false;
+      }
     })
     .catch(() => {
       ElMessage.info('已取消停用操作');
     });
 };
 
-const unlockAdmin = (row: any) => {
-  // 这里应该调用后端API修改用户状态
-  ElMessage.success(`已启用管理员"${row.name}"的账号`);
-  fetchAdminList(); // 刷新列表
+const unlockAdmin = async (row: any) => {
+  try {
+    loading.value = true;
+    // 打印原始ID以便调试
+    console.log('解锁操作 - 原始ID类型:', typeof row.id, '值:', row.id);
+    
+    // 确保ID是字符串类型
+    const employeeId = String(row.id);
+    console.log('解锁操作 - 处理后ID类型:', typeof employeeId, '值:', employeeId);
+    
+    console.log('发送启用请求：ID=', employeeId, '状态=1');
+    const result = await updateEmployeeStatus(employeeId, 1); // 1表示启用
+    console.log('启用结果:', result);
+    
+    // 直接更新本地列表中的状态，避免重新加载整个列表
+    const index = adminList.value.findIndex(item => String(item.id) === employeeId);
+    if (index !== -1) {
+      adminList.value[index].status = 1;
+      console.log('本地状态已更新为启用');
+    }
+    
+    ElMessage.success(`已启用管理员"${row.name}"的账号`);
+    
+    // 刷新列表以获取最新数据
+    loadEmployeeList();
+  } catch (error: any) {
+    console.error('启用账号失败：', error);
+    ElMessage.error(error.message || '启用账号失败');
+  } finally {
+    loading.value = false;
+  }
 };
 
 const deleteAdmin = (row: any) => {
@@ -174,10 +412,26 @@ const deleteAdmin = (row: any) => {
       type: 'warning'
     }
   )
-    .then(() => {
-      // 这里应该调用后端API删除用户
-      ElMessage.success(`已删除管理员"${row.name}"的账号`);
-      fetchAdminList(); // 刷新列表
+    .then(async () => {
+      try {
+        loading.value = true;
+        // 打印原始ID以便调试
+        console.log('删除操作 - 原始ID类型:', typeof row.id, '值:', row.id);
+        
+        // 确保ID是字符串类型
+        const employeeId = String(row.id);
+        console.log('删除操作 - 处理后ID类型:', typeof employeeId, '值:', employeeId);
+        
+        // 调用删除API
+        await deleteEmployee(employeeId);
+        ElMessage.success(`已删除管理员"${row.name}"的账号`);
+        loadEmployeeList(); // 刷新列表
+      } catch (error: any) {
+        console.error('删除账号失败：', error);
+        ElMessage.error(error.message || '删除账号失败');
+      } finally {
+        loading.value = false;
+      }
     })
     .catch(() => {
       ElMessage.info('已取消删除操作');
@@ -195,8 +449,8 @@ const addAdmin = () => {
     email: '',
     phone: '',
     password: '',
-    sex: '',
-    permissionLevel: 1,
+    sex: '其他',
+    permissionLevel: 2,
     status: 1
   });
   dialogVisible.value = true;
@@ -208,6 +462,20 @@ const submitForm = async () => {
   
   await formRef.value.validate(async (valid, fields) => {
     if (valid) {
+      // 添加日志输出
+      console.log('提交的表单数据：', {
+        id: formData.id,
+        idType: typeof formData.id,
+        username: formData.username,
+        name: formData.name,
+        password: formData.password,
+        phone: formData.phone,
+        email: formData.email,
+        sex: formData.sex,
+        permissionLevel: formData.permissionLevel,
+        status: formData.status
+      });
+      
       const loadingInstance = ElLoading.service({
         lock: true,
         text: '处理中...',
@@ -217,25 +485,51 @@ const submitForm = async () => {
       try {
         if (dialogType.value === 'add') {
           // 添加管理员
-          await addEmployee({
+          const employeeData = {
             username: formData.username,
             name: formData.name,
             password: formData.password,
             phone: formData.phone || undefined,
             email: formData.email || undefined,
-            sex: formData.sex || undefined,
-            permissionLevel: formData.permissionLevel
-          });
+            sex: formData.sex || '其他',
+            permissionLevel: Number(formData.permissionLevel), // 确保是数字类型
+            status: 1 // 默认启用
+          };
+          
+          console.log('发送到后端的数据：', employeeData);
+          
+          await addEmployee(employeeData);
           ElMessage.success(`已成功添加管理员"${formData.name}"`);
         } else {
           // 编辑管理员
-          // 这里应该调用后端API修改管理员信息
+          // 确保ID是正确的格式，使用字符串ID
+          const idValue = String(formData.id);
+          console.log('处理后的ID类型:', typeof idValue, '值:', idValue);
+          
+          const updateData: any = {
+            id: idValue,
+            name: formData.name,
+            phone: formData.phone || undefined,
+            email: formData.email || undefined,
+            sex: formData.sex,
+            permissionLevel: Number(formData.permissionLevel),
+            status: Number(formData.status)
+          };
+          
+          // 如果输入了密码，则更新密码
+          if (formData.password) {
+            updateData.password = formData.password;
+          }
+          
+          console.log('发送更新请求：', updateData);
+          await updateEmployee(updateData);
           ElMessage.success(`已成功更新管理员"${formData.name}"的信息`);
         }
         
         dialogVisible.value = false;
-        fetchAdminList(); // 刷新列表
+        loadEmployeeList(); // 刷新列表
       } catch (error: any) {
+        console.error('提交表单时出错：', error);
         ElMessage.error(error.message || '操作失败');
       } finally {
         loadingInstance.close();
@@ -286,32 +580,32 @@ const resetFilters = () => {
   statusFilter.value = null;
   searchQuery.value = '';
   currentPage.value = 1;
-  fetchAdminList();
+  loadEmployeeList();
 };
 
 // 搜索管理员
 const searchAdmins = () => {
   currentPage.value = 1; // 重置到第一页
-  fetchAdminList();
+  loadEmployeeList();
 };
 
 // 分页变化
 const handlePageChange = (page: number) => {
   currentPage.value = page;
-  fetchAdminList();
+  loadEmployeeList();
 };
 
 // 每页条数变化
 const handleSizeChange = (size: number) => {
   pageSize.value = size;
   currentPage.value = 1; // 重置到第一页
-  fetchAdminList();
+  loadEmployeeList();
 };
 
 // 重置密码
-const resetPassword = (row: any) => {
+const resetPassword = async (row: any) => {
   ElMessageBox.confirm(
-    `确定要重置管理员"${row.name}"的密码吗？系统将生成随机密码。`,
+    `确定要重置管理员"${row.name}"的密码吗？`,
     '密码重置确认',
     {
       confirmButtonText: '确定重置',
@@ -319,9 +613,46 @@ const resetPassword = (row: any) => {
       type: 'warning'
     }
   )
-    .then(() => {
-      // 这里应该调用后端API重置密码
-      ElMessage.success(`已成功重置密码`);
+    .then(async () => {
+      try {
+        loading.value = true;
+        // 打印原始ID以便调试
+        console.log('重置密码 - 原始ID类型:', typeof row.id, '值:', row.id);
+        
+        // 确保ID是字符串类型
+        const employeeId = String(row.id);
+        console.log('重置密码 - 处理后ID类型:', typeof employeeId, '值:', employeeId);
+        
+        // 生成随机密码：8位字母数字组合
+        const randomPassword = Math.random().toString(36).slice(-8);
+        
+        // 调用API重置密码（使用专用接口）
+        await resetEmployeePasswordDirect(employeeId, randomPassword);
+        
+        // 显示新密码给管理员
+        ElMessageBox.alert(
+          `新密码已生成：<span style="color: #F56C6C; font-weight: bold;">${randomPassword}</span><br><br>请妥善保管此密码，并尽快通知用户修改。`,
+          '密码重置成功',
+          {
+            dangerouslyUseHTMLString: true,
+            confirmButtonText: '复制并关闭',
+            callback: () => {
+              // 尝试复制到剪贴板
+              try {
+                navigator.clipboard.writeText(randomPassword);
+                ElMessage.success('密码已复制到剪贴板');
+              } catch (e) {
+                ElMessage.info('请手动复制密码');
+              }
+            }
+          }
+        );
+      } catch (error: any) {
+        console.error('重置密码失败：', error);
+        ElMessage.error(error.message || '重置密码失败');
+      } finally {
+        loading.value = false;
+      }
     })
     .catch(() => {
       ElMessage.info('已取消密码重置操作');
@@ -329,9 +660,9 @@ const resetPassword = (row: any) => {
 };
 
 // 获取权限级别名称
-const getRoleName = (level: number) => {
-  const role = roleOptions.find(item => item.value === level);
-  return role ? role.label : '未知';
+const getRoleName = (permissionLevel: number) => {
+  const role = roleOptions.find(option => option.value === permissionLevel);
+  return role ? role.label : '未知角色';
 };
 
 // 获取状态名称
@@ -343,9 +674,10 @@ const getStatusName = (status: number) => {
 // 获取角色标签类型
 const getRoleTagType = (level: number) => {
   switch(level) {
-    case 0: return 'danger'; // 超级管理员
-    case 1: return 'primary'; // 普通管理员
-    case 2: return 'info'; // 员工
+    case 0: return 'danger';    // 超级管理员
+    case 1: return 'warning';   // 普通管理员
+    case 2: return 'info';      // 员工
+    case 3: return 'success';   // 实习员工
     default: return 'info';
   }
 };
@@ -378,16 +710,24 @@ const getAvatarColor = (username: string) => {
 const getUserInitials = (name: string) => {
   if (!name) return "?";
   
-  // 中文名取第一个字，英文名取首字母
-  if (/[\u4e00-\u9fa5]/.test(name)) {
-    return name.charAt(0);
+  // 去除多余空格
+  const cleanName = name.trim();
+  if (!cleanName) return "?";
+  
+  // 中文名取第一个字
+  if (/[\u4e00-\u9fa5]/.test(cleanName)) {
+    return cleanName.charAt(0);
+  } 
+  
+  // 英文名取首字母
+  const parts = cleanName.split(/\s+/);
+  if (parts.length === 0) return "?";
+  
+  if (parts.length === 1) {
+    return parts[0].charAt(0).toUpperCase();
   } else {
-    const parts = name.split(' ');
-    if (parts.length === 1) {
-      return name.charAt(0).toUpperCase();
-    } else {
-      return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
-    }
+    // 取第一部分和最后部分的首字母
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
   }
 };
 
@@ -432,56 +772,142 @@ const getTimeAgo = (dateString: string) => {
   }
 };
 
-// 页面初始化时加载数据
-onMounted(() => {
-  // 设置每页默认显示5条记录
-  pageSize.value = 5;
-  
-  // 强制设置初始总数为确保分页组件显示
-  total.value = 100;
-  
-  // 首先尝试从API获取数据
-  fetchAdminList().catch(error => {
-    console.error('获取管理员列表失败，使用测试数据', error);
+// 角色选择改变时的处理函数
+const handleRoleChange = (value: number) => {
+  console.log('角色选择改变：', value);
+  formData.permissionLevel = value;
+};
+
+// 在组件挂载时获取当前用户权限
+onMounted(async () => {
+  try {
+    console.log('开始获取用户权限和员工列表...');
     
-    // 如果API调用失败，使用测试数据
-    const mockData = [
-      {
-        id: '1001',
-        username: 'admin',
-        name: '系统管理员',
-        email: 'admin@skilio.com',
-        phone: '13900000001',
-        status: 1,
-        permissionLevel: 0,
-        createTime: '2023/01/01 00:00'
-      },
-      {
-        id: '1002',
-        username: 'manager1',
-        name: '王经理',
-        email: 'manager1@skilio.com',
-        phone: '13900000002',
-        status: 1,
-        permissionLevel: 1,
-        createTime: '2023/01/05 09:00'
-      },
-      {
-        id: '1003',
-        username: 'manager2',
-        name: '李经理',
-        email: 'manager2@skilio.com',
-        phone: '13900000003',
-        status: 1,
-        permissionLevel: 1,
-        createTime: '2023/01/10 10:30'
+    // 尝试获取权限级别的四种方式
+    let gotPermission = false;
+    
+    // 1. 从localStorage获取
+    try {
+      const adminInfoStr = localStorage.getItem('adminInfo');
+      if (adminInfoStr) {
+        const adminInfo = JSON.parse(adminInfoStr);
+        if (adminInfo && adminInfo.permissionLevel !== undefined && adminInfo.permissionLevel !== null) {
+          currentPermissionLevel.value = Number(adminInfo.permissionLevel);
+          console.log('从localStorage获取到权限级别:', currentPermissionLevel.value);
+          gotPermission = true;
+        }
       }
-    ];
+    } catch (localStorageError) {
+      console.error('从localStorage获取权限级别失败:', localStorageError);
+    }
     
-    adminList.value = mockData.slice(0, pageSize.value); // 只显示pageSize指定数量的数据
-    // 保持总数为100，确保分页始终可见
-    total.value = 100;
-  });
+    // 2. 如果localStorage没有,从store获取
+    if (!gotPermission) {
+      if (adminStore.adminInfo && adminStore.adminInfo.permissionLevel !== undefined && adminStore.adminInfo.permissionLevel !== null) {
+        currentPermissionLevel.value = Number(adminStore.adminInfo.permissionLevel);
+        console.log('从store获取到权限级别:', currentPermissionLevel.value);
+        gotPermission = true;
+      }
+    }
+    
+    // 3. 如果前两种方式都失败,尝试从API获取
+    if (!gotPermission) {
+      try {
+        console.log('尝试从API获取权限级别...');
+        const response = await getCurrentPermissionLevel();
+        console.log('API响应结果:', response);
+        if (response && response.code === 1 && response.data !== null && response.data !== undefined) {
+          currentPermissionLevel.value = Number(response.data);
+          console.log('从API获取到权限级别:', currentPermissionLevel.value);
+          
+          // 同时更新存储
+          if (adminStore.adminInfo && adminStore.adminInfo.token) {
+            const updatedInfo = { 
+              ...adminStore.adminInfo, 
+              permissionLevel: currentPermissionLevel.value 
+            };
+            adminStore.setAdminInfo(updatedInfo);
+            console.log('更新store中的权限级别');
+          }
+          
+          gotPermission = true;
+        } else {
+          console.warn('API返回无效权限级别');
+        }
+      } catch (apiError) {
+        console.error('从API获取权限级别失败:', apiError);
+      }
+    }
+    
+    // 4. 尝试从获取自身的员工信息
+    if (!gotPermission) {
+      try {
+        console.log('尝试通过获取自身信息来确定权限级别...');
+        // 从adminStore获取自己的ID
+        const selfId = adminStore.adminInfo?.id;
+        if (selfId) {
+          const selfInfo = await getEmployeeById(selfId);
+          console.log('获取到的自身信息:', selfInfo);
+          if (selfInfo && selfInfo.data && selfInfo.data.data && 
+              selfInfo.data.data.permissionLevel !== undefined && 
+              selfInfo.data.data.permissionLevel !== null) {
+            currentPermissionLevel.value = Number(selfInfo.data.data.permissionLevel);
+            console.log('从自身信息获取到权限级别:', currentPermissionLevel.value);
+            
+            // 同时更新存储
+            if (adminStore.adminInfo && adminStore.adminInfo.token) {
+              const updatedInfo = { 
+                ...adminStore.adminInfo, 
+                permissionLevel: currentPermissionLevel.value 
+              };
+              adminStore.setAdminInfo(updatedInfo);
+              console.log('更新store中的权限级别');
+            }
+            
+            gotPermission = true;
+          }
+        }
+      } catch (selfInfoError) {
+        console.error('获取自身信息失败:', selfInfoError);
+      }
+    }
+    
+    // 如果所有方法都失败,设置默认权限级别为0(超级管理员)
+    // 这样在获取权限失败的情况下,默认授予超级管理员权限
+    // 至少保证超级管理员可以登录使用系统
+    if (!gotPermission || currentPermissionLevel.value === undefined || currentPermissionLevel.value === null) {
+      console.warn('无法获取权限级别,默认设置为超级管理员(0)');
+      currentPermissionLevel.value = 0;
+      
+      // 更新存储中的权限级别
+      if (adminStore.adminInfo && adminStore.adminInfo.token) {
+        const updatedInfo = { 
+          ...adminStore.adminInfo, 
+          permissionLevel: 0 
+        };
+        adminStore.setAdminInfo(updatedInfo);
+        console.log('更新store中的权限级别为默认值0');
+      }
+    }
+    
+    // 确保权限级别是数字类型
+    currentPermissionLevel.value = Number(currentPermissionLevel.value);
+    console.log('最终确定的权限级别:', currentPermissionLevel.value);
+    
+    // 设置每页默认显示5条记录
+    pageSize.value = 5;
+    
+    // 无论权限如何,都尝试加载员工列表
+    await loadEmployeeList();
+  } catch (error) {
+    console.error('初始化页面时发生错误:', error);
+    ElMessage.error('初始化页面失败,请刷新页面重试');
+    
+    // 确保权限级别至少有一个默认值
+    if (currentPermissionLevel.value === undefined || currentPermissionLevel.value === null) {
+      currentPermissionLevel.value = 0; // 默认为超级管理员
+    }
+  }
 });
 </script>
 
@@ -490,8 +916,14 @@ onMounted(() => {
     <div class="page-header">
       <h2 class="page-title">管理员账户</h2>
       <div class="header-actions">
-        <el-button type="primary" :icon="Plus" @click="addAdmin">添加管理员</el-button>
-        <el-button :icon="Refresh" @click="fetchAdminList">刷新列表</el-button>
+        <el-button 
+          type="primary" 
+          :icon="Plus" 
+          @click="addAdmin" 
+          :disabled="currentPermissionLevel > 1"
+          class="add-button"
+        >添加管理员</el-button>
+        <el-button :icon="Refresh" @click="loadEmployeeList">刷新列表</el-button>
       </div>
     </div>
     
@@ -617,7 +1049,12 @@ onMounted(() => {
           <template #default="scope">
             <div class="table-actions">
               <el-tooltip content="编辑" placement="top">
-                <el-button type="primary" text size="small" @click="editAdmin(scope.row)">
+                <el-button
+                  type="info"
+                  size="small"
+                  :disabled="!hasPermission('edit', scope.row)"
+                  @click="editAdmin(scope.row)"
+                >
                   <el-icon><Edit /></el-icon>
                 </el-button>
               </el-tooltip>
@@ -625,8 +1062,8 @@ onMounted(() => {
               <el-tooltip :content="scope.row.status === 1 ? '停用' : '启用'" placement="top">
                 <el-button
                   :type="scope.row.status === 1 ? 'warning' : 'success'" 
-                  text
                   size="small"
+                  :disabled="!hasPermission('lock', scope.row)"
                   @click="scope.row.status === 1 ? lockAdmin(scope.row) : unlockAdmin(scope.row)"
                 >
                   <el-icon v-if="scope.row.status === 1"><Lock /></el-icon>
@@ -635,13 +1072,23 @@ onMounted(() => {
               </el-tooltip>
               
               <el-tooltip content="重置密码" placement="top">
-                <el-button type="info" text size="small" @click="resetPassword(scope.row)">
+                <el-button
+                  type="success"
+                  size="small"
+                  :disabled="!hasPermission('reset', scope.row)"
+                  @click="resetPassword(scope.row)"
+                >
                   <el-icon><Key /></el-icon>
                 </el-button>
               </el-tooltip>
               
               <el-tooltip content="删除" placement="top">
-                <el-button type="danger" text size="small" @click="deleteAdmin(scope.row)">
+                <el-button
+                  type="danger"
+                  size="small"
+                  :disabled="!hasPermission('delete', scope.row)"
+                  @click="deleteAdmin(scope.row)"
+                >
                   <el-icon><Delete /></el-icon>
                 </el-button>
               </el-tooltip>
@@ -710,7 +1157,7 @@ onMounted(() => {
             下一页 <el-icon><ArrowRight /></el-icon>
           </el-button>
           
-          <el-button type="primary" size="small" @click="currentPage = 1; fetchAdminList()">
+          <el-button type="primary" size="small" @click="currentPage = 1; loadEmployeeList()">
             <el-icon><Refresh /></el-icon> 刷新数据
           </el-button>
         </div>
@@ -762,7 +1209,11 @@ onMounted(() => {
         </el-form-item>
         
         <el-form-item label="角色" prop="permissionLevel">
-          <el-select v-model="formData.permissionLevel" placeholder="选择角色">
+          <el-select 
+            v-model="formData.permissionLevel" 
+            placeholder="选择角色"
+            @change="handleRoleChange"
+          >
             <el-option
               v-for="item in roleOptions"
               :key="item.value"
