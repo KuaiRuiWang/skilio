@@ -52,14 +52,19 @@ public class SkillLearn implements Serializable {
     private String description;
 
     /**
+     * 课程封面图URL
+     */
+    private String imageUrl;
+
+    /**
      * 技能币价格（支持两位小数）
      */
     private BigDecimal skillcoinPrice;
 
     /**
-     * 状态：待匹配/已匹配/已完成
+     * 状态（0: 禁用, 1: 启用）
      */
-    private String status;
+    private Integer status;
 
     /**
      * 创建时间

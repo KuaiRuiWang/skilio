@@ -24,6 +24,7 @@
         <httpmime.version>4.5.13</httpmime.version>
         <springdoc-openapi-ui.version>1.6.14</springdoc-openapi-ui.version>
         <knife4j-openapi3-jakarta.version>4.1.0</knife4j-openapi3-jakarta.version>
+        <pagehelper>1.4.6</pagehelper>
     </properties>
 
     <dependencies>
@@ -157,6 +158,18 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <!-- PageHelper依赖 -->
+        <dependency>
+            <groupId>com.github.pagehelper</groupId>
+            <artifactId>pagehelper-spring-boot-starter</artifactId>
+            <version>${pagehelper}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.swagger</groupId>
+            <artifactId>swagger-annotations</artifactId>
+            <version>1.6.2</version>
         </dependency>
 
         <!-- WebSocket -->

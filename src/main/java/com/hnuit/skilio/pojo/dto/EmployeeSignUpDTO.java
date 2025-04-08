@@ -1,5 +1,6 @@
 package com.hnuit.skilio.pojo.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -37,4 +38,15 @@ public class EmployeeSignUpDTO implements Serializable {
      * 性别
      */
     private String sex;
+
+    /**
+     * 账号状态：0-停用, 1-启用
+     */
+    private Integer status;
+
+    /**
+     * 权限等级：0-超级管理员, 1-普通管理员, 2-员工
+     */
+    @JsonProperty("permission_level")
+    private Integer permissionLevel;
 }

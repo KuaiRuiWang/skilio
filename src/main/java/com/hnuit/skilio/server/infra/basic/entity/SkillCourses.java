@@ -45,6 +45,11 @@ public class SkillCourses implements Serializable {
     private Integer type;
 
     /**
+     * 0: 想学, 1: 想教
+     */
+    private Integer type;
+
+    /**
      * 技能课程名称
      */
     private String courseName;
@@ -57,6 +62,8 @@ public class SkillCourses implements Serializable {
     private String description;
 
     private BigDecimal skillcoinPrice;
+
+    private Integer status;
 
     private LocalDateTime createTime;
 
