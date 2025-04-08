@@ -14,7 +14,7 @@ import javax.annotation.Resource;
 import java.util.List;
 
 @Slf4j
-@Tag(name = "技能分类管理", description = "技能分类相关接口")
+@Tag(name = "网页端技能分类管理", description = "网页端技能分类相关接口")
 @RestController("webSkillCategoryController")
 @RequestMapping("/course/course")
 public class SkillCategoryController {

@@ -21,7 +21,7 @@ import java.util.HashMap;
 
 @Slf4j
 @Tag(name = "网页端用户管理", description = "网页端用户相关接口")
-@RestController("userController")
+@RestController("webUserController")
 @RequestMapping("/user/user")
 public class UserController {
 
@@ -60,7 +60,6 @@ public class UserController {
         userDomainService.signUp(userSignInDTO);
         return Result.success();
     }
-
 
 
     @GetMapping("/testToken")
