@@ -1,13 +1,16 @@
 package com.hnuit.skilio.server.web.user.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Assert;
 import com.hnuit.skilio.server.infra.basic.entity.SkillCourses;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;
 
 import com.hnuit.skilio.server.infra.basic.service.IUserService;
+import com.hnuit.skilio.server.web.user.pojo.vo.CourseDetailsVO;
 import com.hnuit.skilio.server.web.user.pojo.vo.CourseWithUserVO;
 import com.hnuit.skilio.server.web.user.service.SkillCourseDomainService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
@@ -18,7 +21,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@Service
+@Slf4j
+@Service("webSkillCourseDomainServiceImpl")
 public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
 
     @Resource
@@ -27,24 +31,18 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
     @Resource
     private IUserService userService;
 
-    @Override
     public List<CourseWithUserVO> getRecommendedCourses(Integer type, Integer categoryId, String searchKeyword) {
+
         // 1. 如果有搜索关键字，先查询匹配的用户ID
         Set<Long> matchedUserIds = null;
         if (searchKeyword != null && !searchKeyword.trim().isEmpty()) {
             // 查询用户名包含关键字的用户
-            LambdaQueryWrapper<User> userQuery = new LambdaQueryWrapper<User>()
-                    .like(User::getUsername, searchKeyword.trim());
-            matchedUserIds = userService.list(userQuery)
-                    .stream()
-                    .map(User::getId)
-                    .collect(Collectors.toSet());
+            LambdaQueryWrapper<User> userQuery = new LambdaQueryWrapper<User>().like(User::getUsername, searchKeyword.trim());
+            matchedUserIds = userService.list(userQuery).stream().map(User::getId).collect(Collectors.toSet());
         }
 
         // 2. 构建课程查询条件
-        LambdaQueryWrapper<SkillCourses> queryWrapper = new LambdaQueryWrapper<SkillCourses>()
-                .eq(SkillCourses::getType, type)
-                .eq(SkillCourses::getStatus, 1) // 假设1是正常状态
+        LambdaQueryWrapper<SkillCourses> queryWrapper = new LambdaQueryWrapper<SkillCourses>().eq(SkillCourses::getType, type).eq(SkillCourses::getStatus, 1) // 假设1是正常状态
                 .eq(categoryId != null, SkillCourses::getCategoryId, categoryId); // 如果categoryId不为空，则添加分类条件
 
         // 3. 添加搜索条件：课程名称模糊匹配 OR 用户ID在匹配列表中
@@ -63,8 +61,7 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
         // ... existing code ...
 
         // 4. 添加排序和限制
-        queryWrapper.orderByDesc(SkillCourses::getCreateTime)
-                .last("LIMIT 10"); // 限制返回10条
+        queryWrapper.orderByDesc(SkillCourses::getCreateTime).last("LIMIT 10"); // 限制返回10条
 
         // 5. 查询课程列表
         List<SkillCourses> courses = skillCourseService.list(queryWrapper);
@@ -74,14 +71,10 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
         }
 
         // 6. 获取所有用户ID
-        Set<Long> userIds = courses.stream()
-                .map(SkillCourses::getUserId)
-                .collect(Collectors.toSet());
+        Set<Long> userIds = courses.stream().map(SkillCourses::getUserId).collect(Collectors.toSet());
 
         // 7. 批量查询用户信息
-        Map<Long, User> userMap = userService.listByIds(userIds)
-                .stream()
-                .collect(Collectors.toMap(User::getId, user -> user));
+        Map<Long, User> userMap = userService.listByIds(userIds).stream().collect(Collectors.toMap(User::getId, user -> user));
 
         // 8. 组装VO
         return courses.stream().map(course -> {
@@ -96,5 +89,30 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
 
             return vo;
         }).collect(Collectors.toList());
+    }
+
+    /**
+     * 根据课程id查询课程详细信息
+     * @param courseId
+     * @return
+     */
+    /**
+     * 根据课程ID获取课程详情视图对象
+     *
+     * @param courseId 课程ID（对应URL中的201，如 localhost:5174/skill?201）
+     * @return CourseDetailsVO
+     * @throws IllegalArgumentException 课程不存在或用户不存在时抛出
+     */
+    public CourseDetailsVO getSkillDetail(Long courseId) {
+        // 1. 查询课程基础信息
+        SkillCourses course = skillCourseService.getById(courseId);
+        Assert.notNull(course, "课程不存在");
+
+        // 2. 查询关联用户信息
+        User user = userService.getById(course.getUserId());
+        Assert.notNull(user, "课程发布者不存在");
+
+        // 3. 组装VO对象
+        return CourseDetailsVO.builder().id(course.getId()).type(course.getType()).courseName(course.getCourseName()).imageUrl(course.getImageUrl()).skillcoinPrice(course.getSkillcoinPrice().intValue()).description(course.getDescription()).userId(user.getId().intValue()).username(user.getUsername()).avatarUrl(user.getAvatarUrl()).bio(user.getBio()).build();
     }
 }

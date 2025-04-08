@@ -19,14 +19,14 @@ import java.util.List;
 @RequestMapping("/course/course")
 public class SkillCategoryController {
 
-  @Resource
-  private SkillCategoryDomainService skillCategoryDomainService;
+    @Resource
+    private SkillCategoryDomainService skillCategoryDomainService;
 
-  @Operation(summary = "获取所有可用的技能分类", description = "获取所有状态为启用的技能分类列表")
-  @GetMapping("/categories")
-  public Result<List<SkillCategoryVO>> listCategories() {
-    List<SkillCategoryVO> result = skillCategoryDomainService.listCategories();
-    log.info("查询技能分类列表成功，返回{}条记录", result.size());
-    return Result.success(result);
-  }
+    @Operation(summary = "获取所有可用的技能分类", description = "获取所有状态为启用的技能分类列表")
+    @GetMapping("/categories")
+    public Result<List<SkillCategoryVO>> listCategories() {
+        List<SkillCategoryVO> result = skillCategoryDomainService.listCategories();
+        log.info("查询技能分类列表成功，返回{}条记录", result.size());
+        return Result.success(result);
+    }
 }

@@ -7,7 +7,8 @@ import com.hnuit.skilio.server.infra.basic.entity.User;
 /**
  * 用户服务接口，提供用户相关的业务逻辑操作
  */
-public interface UserDomainService{
+public interface UserDomainService {
+
     User login(UserLoginDTO userLoginDTO);
 
     void signUp(UserSignInDTO userSignInDTO);
