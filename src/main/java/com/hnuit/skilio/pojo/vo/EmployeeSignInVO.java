@@ -16,4 +16,6 @@ public class EmployeeSignInVO {
     private String name;
 
     private String token;
+
+    private Integer permissionLevel;
 }

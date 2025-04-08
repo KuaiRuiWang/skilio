@@ -4,6 +4,9 @@ import lombok.Data;
 
 import java.io.Serializable;
 
+/**
+ * 员工分页查询DTO
+ */
 @Data
 public class EmployeePageQueryDTO implements Serializable {
 
@@ -21,5 +24,11 @@ public class EmployeePageQueryDTO implements Serializable {
     
     //权限等级：0-超级管理员, 1-普通管理员, 2-员工
     private Integer permissionLevel;
+
+    // 最大权限级别(用于权限控制)
+    private Integer maxPermissionLevel;
+
+    // 员工ID(用于权限控制)
+    private Long employeeId;
 
 }
