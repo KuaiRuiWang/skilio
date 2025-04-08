@@ -39,10 +39,6 @@ public class SkillCourses implements Serializable {
      */
     private Long categoryId;
 
-    /**
-     * 课程类型：0-想学习，2-能教
-     */
-    private Integer type;
 
     /**
      * 0: 想学, 1: 想教

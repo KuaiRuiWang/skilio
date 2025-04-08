@@ -4,7 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.hnuit.skilio.server.infra.basic.entity.SkillCourses;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;
-import com.hnuit.skilio.server.infra.basic.service.UserService;
+
+import com.hnuit.skilio.server.infra.basic.service.IUserService;
 import com.hnuit.skilio.server.web.user.pojo.vo.CourseWithUserVO;
 import com.hnuit.skilio.server.web.user.service.SkillCourseDomainService;
 import org.springframework.beans.BeanUtils;
@@ -24,7 +25,7 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
     private ISkillCoursesService skillCourseService;
 
     @Resource
-    private UserService userService;
+    private IUserService userService;
 
     @Override
     public List<CourseWithUserVO> getRecommendedCourses(Integer type, Integer categoryId, String searchKeyword) {
