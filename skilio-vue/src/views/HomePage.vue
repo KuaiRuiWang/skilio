@@ -43,6 +43,7 @@ import SkillCard from '../components/SkillCard.vue'
 import { getRecommendedCourses } from '../api/course'
 import type { CourseWithUser } from '../api/course'
 import { useCategoryStore } from '../stores/category'
+import { useSearchStore } from '../stores/search'
 
 export default defineComponent({
   name: 'HomePage',
@@ -54,6 +55,8 @@ export default defineComponent({
   setup() {
     // 获取分类 store
     const categoryStore = useCategoryStore()
+    // 获取搜索 store
+    const searchStore = useSearchStore()
 
     // 当前选中的类型（0: 想学, 1: 想教）
     const currentType = ref(0)
@@ -63,30 +66,40 @@ export default defineComponent({
     // 获取推荐课程
     const fetchRecommendedCourses = async () => {
       try {
-        // 从 store 中获取当前分类 ID
+        // 从 store 中获取当前分类 ID 和搜索关键字
         const categoryId = categoryStore.currentCategoryId
-        console.log('当前分类ID:', categoryId)
-        // 只有当 categoryId 为 null 时才使用 undefined
-        const courses = await getRecommendedCourses(currentType.value, categoryId !== null ? categoryId : undefined)
-        console.log('API调用参数:', { type: currentType.value, categoryId })
+        const keyword = searchStore.searchKeyword
+        console.log('当前搜索条件:', {
+          type: currentType.value,
+          categoryId: categoryId || undefined,
+          keyword
+        })
+        const courses = await getRecommendedCourses(
+          currentType.value,
+          categoryId !== null ? categoryId : undefined,
+          keyword
+        )
         recommendedCourses.value = courses
       } catch (error) {
         console.error('获取推荐课程失败:', error)
       }
     }
 
-    // 同时监听类型和分类变化
+    // 同时监听类型、分类和搜索关键字变化
     watchEffect(() => {
-      // 显式地访问 currentCategoryId，确保它被正确地追踪
+      // 显式地访问所有需要监听的响应式变量
       const categoryId = categoryStore.currentCategoryId
-      console.log('watchEffect 监听到分类ID变化:', categoryId)
+      const keyword = searchStore.searchKeyword
+      const type = currentType.value
+      console.log('状态变化:', { type, categoryId, keyword })
       fetchRecommendedCourses()
     })
 
     return {
       currentType,
       recommendedCourses,
-      categoryStore
+      categoryStore,
+      searchStore
     }
   }
 })

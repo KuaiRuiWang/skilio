@@ -3,31 +3,44 @@
     <div class="search-container">
       <h2>发现你感兴趣的技能</h2>
       <div class="search-box">
-        <el-input v-model="searchQuery" placeholder="搜索技能、兴趣或用户..." :prefix-icon="Search" clearable />
-        <el-button type="primary" color="#ff6b4a" @click="handleSearch">搜索</el-button>
+        <el-input v-model="searchStore.searchKeyword" placeholder="搜索技能、兴趣或用户..." :prefix-icon="Search"
+          @input="handleInput" />
+        <el-button type="primary" color="#ff6b4a" @click="handleClear" :disabled="!searchStore.searchKeyword">
+          <el-icon class="close-icon">
+            <Close />
+          </el-icon>
+        </el-button>
       </div>
     </div>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, ref } from 'vue'
-import { Search } from '@element-plus/icons-vue'
+import { defineComponent } from 'vue'
+import { Search, Close } from '@element-plus/icons-vue'
+import { useSearchStore } from '../stores/search'
 
 export default defineComponent({
   name: 'SearchSection',
   setup() {
-    const searchQuery = ref('')
+    const searchStore = useSearchStore()
 
-    const handleSearch = () => {
-      console.log('搜索:', searchQuery.value)
-      // 实际搜索逻辑
+    // 处理输入
+    const handleInput = (value: string) => {
+      searchStore.setSearchKeyword(value)
+    }
+
+    // 处理清空
+    const handleClear = () => {
+      searchStore.clearSearchKeyword()
     }
 
     return {
-      searchQuery,
-      handleSearch,
-      Search
+      searchStore,
+      handleInput,
+      handleClear,
+      Search,
+      Close
     }
   }
 })
@@ -64,14 +77,18 @@ export default defineComponent({
 
 .search-box :deep(.el-input__wrapper) {
   background-color: transparent;
-  box-shadow: none;
-  padding-left: 20px;
+  box-shadow: none !important;
+  padding: 0 20px;
   border: none;
 }
 
 .search-box :deep(.el-input__inner) {
   height: 50px;
   font-size: 16px;
+}
+
+.search-box :deep(.el-input) {
+  flex: 1;
 }
 
 .search-box .el-button {
@@ -82,8 +99,18 @@ export default defineComponent({
   margin: 0;
 }
 
-.search-box :deep(.el-input) {
-  flex: 1;
+.search-box .el-button:disabled {
+  background-color: #ff6b4a !important;
+  border-color: #ff6b4a !important;
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+
+.search-box .el-button :deep(.el-icon) {
+  font-size: 40px;
+  width: 28px;
+  height: 28px;
+  color: white;
 }
 
 @media (max-width: 768px) {

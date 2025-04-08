@@ -65,13 +65,26 @@ export function listCategories(): Promise<SkillCategory[]> {
  * 获取推荐课程列表
  * @param type 课程类型，0表示想学，1表示想教
  * @param categoryId 分类ID
+ * @param searchKeyword 搜索关键字，用于模糊匹配课程名和用户名
  * @returns Promise<CourseWithUser[]> 带用户信息的课程列表
  */
-export function getRecommendedCourses(type: number, categoryId?: number): Promise<CourseWithUser[]> {
+export function getRecommendedCourses(
+  type: number, 
+  categoryId?: number,
+  searchKeyword?: string
+): Promise<CourseWithUser[]> {
   const params: Record<string, any> = { type }
+  
+  // 添加分类ID参数
   if (categoryId !== undefined) {
     params.categoryId = categoryId
   }
+  
+  // 添加搜索关键字参数
+  if (searchKeyword && searchKeyword.trim()) {
+    params.searchKeyword = searchKeyword.trim()
+  }
+  
   console.log('API请求参数:', params)
   return http.get<CourseWithUserResponse>('/course/course/recommended', { params }) as unknown as Promise<CourseWithUser[]>
 }
