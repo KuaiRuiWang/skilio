@@ -7,9 +7,12 @@ import java.util.List;
 public interface SkillCourseDomainService {
 
     /**
-     * 查询skill_courses表，根据type是0,1返回对应的数据
-     * @param type
-     * @return
+     * 查询skill_courses表，根据条件返回对应的数据
+     * 
+     * @param type          课程类型，0表示想学，1表示想教
+     * @param categoryId    分类ID，可选参数
+     * @param searchKeyword 搜索关键字，用于模糊匹配课程名和用户名，可选参数
+     * @return 带用户信息的课程列表
      */
-    List<CourseWithUserVO> getRecommendedCourses(Integer type,Integer categoryId);
+    List<CourseWithUserVO> getRecommendedCourses(Integer type, Integer categoryId, String searchKeyword);
 }
