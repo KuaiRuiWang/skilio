@@ -6,19 +6,20 @@ import com.hnuit.skilio.pojo.dto.UserLoginDTO;
 import com.hnuit.skilio.pojo.dto.UserSignInDTO;
 
 import com.hnuit.skilio.server.infra.basic.entity.User;
-import com.hnuit.skilio.server.infra.basic.service.UserService;
+import com.hnuit.skilio.server.infra.basic.service.IUserService;
 import com.hnuit.skilio.server.web.user.service.UserDomainService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
+import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.annotation.Resource;
+
 
 /**
  * 用户服务实现类，实现用户相关的业务逻辑
  */
-@Service
+@Service("userDomainService")
 public class UserDomainServiceImpl  implements UserDomainService {
 
 
@@ -27,7 +28,7 @@ public class UserDomainServiceImpl  implements UserDomainService {
     private String encryptionKey;
 
     @Resource
-    private UserService userService;
+    private IUserService userService;
 
 
     @Override

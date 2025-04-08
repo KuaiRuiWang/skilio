@@ -11,8 +11,6 @@
         <result column="total_amount" property="totalAmount" />
         <result column="transaction_method" property="transactionMethod" />
         <result column="status" property="status" />
-        <result column="start_time" property="startTime" />
-        <result column="end_time" property="endTime" />
         <result column="create_time" property="createTime" />
         <result column="update_time" property="updateTime" />
     </resultMap>

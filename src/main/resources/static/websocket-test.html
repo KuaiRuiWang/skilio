@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>WebSocket 测试页面</title>
+    <style>
+        body {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 5px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, button {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        #messageArea {
+            border: 1px solid #ddd;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+            background-color: #f9f9f9;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .connected {
+            background-color: #dff0d8;
+            color: #3c763d;
+        }
+        .disconnected {
+            background-color: #f2dede;
+            color: #a94442;
+        }
+        .message {
+            margin: 5px 0;
+            padding: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .sent {
+            color: #31708f;
+        }
+        .received {
+            color: #8a6d3b;
+        }
+        .section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+        }
+        .inline-form {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        .inline-form .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        .form-hint {
+            font-size: 0.8em;
+            color: #666;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>WebSocket 测试页面</h1>
+        
+        <div class="form-group">
+            <label for="userId">用户ID:</label>
+            <input type="text" id="userId" placeholder="请输入用户ID">
+        </div>
+        
+        <div class="form-group">
+            <button id="connectBtn">连接</button>
+            <button id="disconnectBtn" disabled>断开连接</button>
+        </div>
+        
+        <div id="connectionStatus" class="status disconnected">未连接</div>
+        
+        <div class="form-group">
+            <label for="message">消息:</label>
+            <input type="text" id="message" placeholder="请输入要发送的消息" disabled>
+        </div>
+        
+        <div class="form-group">
+            <button id="sendBtn" disabled>发送消息</button>
+        </div>
+        
+        <!-- 添加发送消息给指定用户的区域 -->
+        <div class="section">
+            <h3>发送消息给指定用户</h3>
+            <div class="inline-form">
+                <div class="form-group">
+                    <label for="targetUserId">目标用户ID:</label>
+                    <input type="text" id="targetUserId" placeholder="请输入目标用户ID">
+                </div>
+                <div class="form-group">
+                    <label for="directMessage">消息内容:</label>
+                    <input type="text" id="directMessage" placeholder="请输入要发送的消息">
+                </div>
+                <button id="sendDirectBtn">发送</button>
+            </div>
+        </div>
+        
+        <!-- 添加发送消息给多个用户的区域 -->
+        <div class="section">
+            <h3>发送消息给多个用户</h3>
+            <div class="inline-form">
+                <div class="form-group">
+                    <label for="multipleUserIds">目标用户ID列表:</label>
+                    <input type="text" id="multipleUserIds" placeholder="多个ID用逗号分隔，如：123,456,789">
+                    <div class="form-hint">多个ID用逗号分隔，如：123,456,789</div>
+                </div>
+                <div class="form-group">
+                    <label for="multipleMessage">消息内容:</label>
+                    <input type="text" id="multipleMessage" placeholder="请输入要发送的消息">
+                </div>
+                <button id="sendMultipleBtn">发送</button>
+            </div>
+        </div>
+        
+        <!-- 添加广播消息给所有用户的区域 -->
+        <div class="section">
+            <h3>广播消息给所有用户</h3>
+            <div class="inline-form">
+                <div class="form-group">
+                    <label for="broadcastMessage">广播消息:</label>
+                    <input type="text" id="broadcastMessage" placeholder="请输入要广播的消息">
+                </div>
+                <button id="broadcastBtn">广播</button>
+            </div>
+        </div>
+        
+        <h3>消息记录:</h3>
+        <div id="messageArea"></div>
+    </div>
+
+    <script>
+        let socket;
+        
+        document.getElementById('connectBtn').addEventListener('click', connect);
+        document.getElementById('disconnectBtn').addEventListener('click', disconnect);
+        document.getElementById('sendBtn').addEventListener('click', sendMessage);
+        document.getElementById('sendDirectBtn').addEventListener('click', sendDirectMessage);
+        document.getElementById('sendMultipleBtn').addEventListener('click', sendMultipleMessage);
+        document.getElementById('broadcastBtn').addEventListener('click', broadcastMessage);
+        
+        function connect() {
+            const userId = document.getElementById('userId').value.trim();
+            if (!userId) {
+                alert('请输入用户ID');
+                return;
+            }
+            
+            // 从当前页面获取主机和端口
+            const host = window.location.host;
+            
+            // 创建WebSocket连接
+            socket = new WebSocket(`ws://${host}/wxWebSocket/${userId}`);
+            
+            // 连接建立时
+            socket.addEventListener('open', function (event) {
+                updateStatus(true);
+                addMessage('已连接到WebSocket服务器', 'status');
+            });
+            
+            // 接收消息时
+            socket.addEventListener('message', function (event) {
+                addMessage(`收到消息: ${event.data}`, 'received');
+            });
+            
+            // 连接关闭时
+            socket.addEventListener('close', function (event) {
+                updateStatus(false);
+                addMessage('已断开与WebSocket服务器的连接', 'status');
+            });
+            
+            // 连接错误时
+            socket.addEventListener('error', function (event) {
+                updateStatus(false);
+                addMessage('WebSocket连接错误', 'status');
+            });
+        }
+        
+        function disconnect() {
+            if (socket) {
+                socket.close();
+            }
+        }
+        
+        function sendMessage() {
+            const message = document.getElementById('message').value.trim();
+            if (!message) {
+                alert('请输入消息内容');
+                return;
+            }
+            
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(message);
+                addMessage(`已发送: ${message}`, 'sent');
+                document.getElementById('message').value = '';
+            } else {
+                alert('WebSocket未连接');
+            }
+        }
+        
+        function sendDirectMessage() {
+            const targetUserId = document.getElementById('targetUserId').value.trim();
+            const message = document.getElementById('directMessage').value.trim();
+            
+            if (!targetUserId) {
+                alert('请输入目标用户ID');
+                return;
+            }
+            
+            if (!message) {
+                alert('请输入消息内容');
+                return;
+            }
+            
+            // 发送HTTP请求到服务器端点
+            fetch(`/api/websocket-test/send/${targetUserId}?message=${encodeURIComponent(message)}`, {
+                method: 'POST'
+            })
+            .then(response => response.text())
+            .then(result => {
+                addMessage(`发送给用户 ${targetUserId} 的消息: ${message}`, 'sent');
+                addMessage(`服务器响应: ${result}`, 'status');
+                document.getElementById('directMessage').value = '';
+            })
+            .catch(error => {
+                addMessage(`发送消息错误: ${error.message}`, 'status');
+            });
+        }
+        
+        function sendMultipleMessage() {
+            const userIdsInput = document.getElementById('multipleUserIds').value.trim();
+            const message = document.getElementById('multipleMessage').value.trim();
+            
+            if (!userIdsInput) {
+                alert('请输入目标用户ID列表');
+                return;
+            }
+            
+            if (!message) {
+                alert('请输入消息内容');
+                return;
+            }
+            
+            // 将用户ID字符串分割成数组
+            const userIds = userIdsInput.split(',').map(id => id.trim()).filter(id => id);
+            
+            if (userIds.length === 0) {
+                alert('请输入有效的用户ID列表');
+                return;
+            }
+            
+            // 构建URL查询参数
+            const params = new URLSearchParams();
+            userIds.forEach(id => params.append('userIds', id));
+            params.append('message', message);
+            
+            // 发送HTTP请求到服务器多用户消息端点
+            fetch(`/api/websocket-test/send-multiple?${params.toString()}`, {
+                method: 'POST'
+            })
+            .then(response => response.text())
+            .then(result => {
+                addMessage(`发送给多个用户(${userIds.join(',')})的消息: ${message}`, 'sent');
+                addMessage(`服务器响应: ${result}`, 'status');
+                document.getElementById('multipleMessage').value = '';
+            })
+            .catch(error => {
+                addMessage(`发送消息错误: ${error.message}`, 'status');
+            });
+        }
+        
+        function broadcastMessage() {
+            const message = document.getElementById('broadcastMessage').value.trim();
+            
+            if (!message) {
+                alert('请输入广播消息内容');
+                return;
+            }
+            
+            // 发送HTTP请求到服务器广播端点
+            fetch(`/api/websocket-test/broadcast?message=${encodeURIComponent(message)}`, {
+                method: 'POST'
+            })
+            .then(response => response.text())
+            .then(result => {
+                addMessage(`广播消息: ${message}`, 'sent');
+                addMessage(`服务器响应: ${result}`, 'status');
+                document.getElementById('broadcastMessage').value = '';
+            })
+            .catch(error => {
+                addMessage(`广播消息错误: ${error.message}`, 'status');
+            });
+        }
+        
+        function updateStatus(isConnected) {
+            const status = document.getElementById('connectionStatus');
+            const connectBtn = document.getElementById('connectBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+            const messageInput = document.getElementById('message');
+            const sendBtn = document.getElementById('sendBtn');
+            
+            if (isConnected) {
+                status.textContent = '已连接';
+                status.className = 'status connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+            } else {
+                status.textContent = '未连接';
+                status.className = 'status disconnected';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                messageInput.disabled = true;
+                sendBtn.disabled = true;
+            }
+        }
+        
+        function addMessage(message, type) {
+            const messageArea = document.getElementById('messageArea');
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${type}`;
+            messageElement.textContent = message;
+            messageArea.appendChild(messageElement);
+            // 滚动到底部
+            messageArea.scrollTop = messageArea.scrollHeight;
+        }
+    </script>
+</body>
+</html>

@@ -21,7 +21,7 @@ import java.util.HashMap;
 
 @Slf4j
 @Tag(name = "网页端用户管理", description = "网页端用户相关接口")
-@RestController("userController")
+@RestController("UserController")
 @RequestMapping("/user/user")
 public class UserController {
 

@@ -27,17 +27,22 @@ public class SkillCourses implements Serializable {
     private static final long serialVersionUID = 1L;
 
 
-    private Integer id;
+    private Long id;
 
     /**
      * 关联用户表主键
      */
-    private Integer userId;
+    private Long userId;
 
     /**
      * 关联技能分类表主键
      */
-    private Integer categoryId;
+    private Long categoryId;
+
+    /**
+     * 课程类型：0-想学习，2-能教
+     */
+    private Integer type;
 
     /**
      * 技能课程名称

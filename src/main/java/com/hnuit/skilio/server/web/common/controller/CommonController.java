@@ -54,6 +54,4 @@ public class CommonController {
     public Result<DateVO> getTodayDate(){
         return Result.success(commonService.getTodayDate());
     }
-
-
 }

@@ -40,6 +40,16 @@ public class MessageConstant {
     public static final String ILLEGAL_VIDEO_FORMAT = "非法视频格式";
     public static final String VIDEO_UPLOAD_FAILED = "视频上传失败";
     public static final String GET_DATE_FAILED = "获取日期失败";
+    public static final String CREATE_FOLDER_FAILED = "创建文件夹失败";
+    public static final String LIST_FOLDER_FAILED = "获取文件夹内容失败";
+    public static final String UPLOAD_TO_FOLDER_FAILED = "上传文件到指定文件夹失败";
+    public static final String DELETE_FILE_FAILED = "删除文件或文件夹失败";
+    public static final String GET_FILE_INFO_FAILED = "获取文件信息失败";
+    public static final String MOVE_FILE_FAILED = "移动文件失败";
+    public static final String COPY_FILE_FAILED = "复制文件失败";
+    public static final String FILE_NOT_FOUND = "文件不存在";
+    public static final String RENAME_FILE_FAILED = "重命名文件失败";
+    public static final String GET_DOWNLOAD_URL_FAILED = "获取文件下载URL失败";
     
     // 邮件相关
     public static final String EMAIL_SEND_FAILED = "邮件发送失败";

@@ -33,17 +33,17 @@ public class ChatSessions implements Serializable {
     /**
      * 关联课程ID
      */
-    private Integer courseId;
+    private Long courseId;
 
     /**
      * 买方用户ID
      */
-    private Integer userBuyId;
+    private Long userBuyId;
 
     /**
      * 卖方用户ID
      */
-    private Integer userSellId;
+    private Long userSellId;
 
     /**
      * 最后消息内容
