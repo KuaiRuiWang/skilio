@@ -60,7 +60,7 @@
           </h3>
           <div class="form-group">
             <div class="cover-upload">
-              <el-upload class="upload-container" action="/api/upload" :show-file-list="false"
+              <el-upload class="upload-container" action="/common/upload/image" :show-file-list="false"
                 :on-success="handleCoverSuccess" :before-upload="beforeCoverUpload" :on-error="handleCoverError">
                 <div v-if="!coverUrl" class="upload-placeholder">
                   <el-icon class="upload-icon">
@@ -148,7 +148,7 @@
           </h3>
           <div class="form-group">
             <div class="cover-upload">
-              <el-upload class="upload-container" action="/api/upload" :show-file-list="false"
+              <el-upload class="upload-container" action="/common/upload/image" :show-file-list="false"
                 :on-success="handleLearnCoverSuccess" :before-upload="beforeCoverUpload" :on-error="handleCoverError">
                 <div v-if="!learnCoverUrl" class="upload-placeholder">
                   <el-icon class="upload-icon">
