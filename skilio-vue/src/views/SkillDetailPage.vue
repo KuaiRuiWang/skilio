@@ -54,10 +54,19 @@
       <!-- 相关技能推荐 -->
       <div class="related-skills">
         <div class="section-header">
-          <h3>相关技能推荐</h3>
+          <h3>技能推荐</h3>
         </div>
         <div class="skill-cards">
-          <SkillCard v-for="relatedSkill in relatedSkills" :key="relatedSkill.id" :skill="relatedSkill" />
+          <SkillCard v-for="course in relatedSkills" :key="course.id" :skill="{
+            id: course.id,
+            type: course.type === 0 ? 'learn' : 'teach',
+            title: course.courseName,
+            description: course.description || '',
+            imageUrl: course.imageUrl || '',
+            price: course.skillcoinPrice,
+            userName: course.userName,
+            userAvatar: course.userAvatar
+          }" />
         </div>
       </div>
     </div>
@@ -65,12 +74,13 @@
 </template>
 
 <script setup lang="ts">
+// ... existing code ...
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SkillCard from '../components/SkillCard.vue'
-import {Document} from '@element-plus/icons-vue'
-import type { SkillDetails } from '../api/course'
-import { getSkillDetails } from '../api/course'
+import { Document } from '@element-plus/icons-vue'
+import type { SkillDetails, CourseWithUser } from '../api/course'
+import { getSkillDetails, getRelatedSkillsByType } from '../api/course'
 
 const initialSkill: SkillDetails = {
   id: 0,
@@ -79,24 +89,23 @@ const initialSkill: SkillDetails = {
   imageUrl: '',
   skillcoinPrice: 0,
   description: '',
-  userId:0,
+  userId: 0,
   username: '',
   avatarUrl: '',
-  bio:''
+  bio: ''
 };
 
 defineOptions({
-  courseName: 'SkillDetailPage'
+  name: 'SkillDetailPage'
 })
-
 
 const route = useRoute()
 const router = useRouter()
 
-
 // 技能详情数据
 const skill = ref(initialSkill)
-
+// 相关技能推荐数据
+const relatedSkills = ref<CourseWithUser[]>([])
 
 // 查看教师主页
 const viewProfile = () => {
@@ -118,19 +127,31 @@ onMounted(async () => {
   try {
     // 从面包屑导航中获取技能ID
     const skillId = Number(route.params.id)
-    
+
     // 调用接口获取技能详情
     const details = await getSkillDetails(skillId)
-    
+
     // 更新技能数据
     skill.value = details
-    
+
     console.log('技能详情获取成功:', details)
+
+    // 从技能详情中获取 type
+    const type = skill.value.type
+
+    // 调用获取相关技能推荐的 API
+    const related = await getRelatedSkillsByType(type)
+
+    // 更新相关技能推荐数据
+    relatedSkills.value = related
+
+    console.log('相关技能推荐获取成功:', related)
   } catch (error) {
-    console.error('获取技能详情失败:', error)
+    console.error('获取数据失败:', error)
     // 这里可以添加错误处理逻辑，比如显示错误提示
   }
 })
+// ... existing code ...
 
 
 

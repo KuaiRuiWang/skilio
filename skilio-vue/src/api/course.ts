@@ -25,6 +25,13 @@ export interface CourseWithUser extends Course {
   userAvatar: string
 }
 
+// 带用户信息的课程响应类型
+export interface CourseWithUserResponse {
+  code: number
+  msg: string
+  data: CourseWithUser[]
+}
+
 // 课程响应类型
 export interface CourseResponse {
   code: number
@@ -32,12 +39,6 @@ export interface CourseResponse {
   data: Course[]
 }
 
-// 带用户信息的课程响应类型
-export interface CourseWithUserResponse {
-  code: number
-  msg: string
-  data: CourseWithUser[]
-}
 
 // 技能分类类型定义
 export interface SkillCategory {
@@ -66,6 +67,8 @@ export interface SkillDetails{
   avatarUrl:string
   bio:string
 }
+
+
 
 
 /**
@@ -112,4 +115,16 @@ export function getRecommendedCourses(
   
   console.log('API请求参数:', params)
   return http.get<CourseWithUserResponse>('/course/course/recommended', { params }) as unknown as Promise<CourseWithUser[]>
+}
+
+/**
+ * 获取指定分类的相关技能推荐课程
+ * @param categoryId 分类ID
+ * @returns Promise<CourseWithUser[]> 带用户信息的课程列表
+ */
+export function getRelatedSkillsByType(
+  type: number
+): Promise<CourseWithUser[]> {
+  const params = { type, pageSize: 3 };
+  return http.get('/course/course/related', { params }) as unknown as Promise<CourseWithUser[]>
 }
