@@ -93,7 +93,9 @@ spring:
 
 mybatis-plus:
   #mapper配置文件
-  mapper-locations: classpath:mapper/*.xml
+  mapper-locations:
+    - classpath:mapper/*.xml
+    - classpath:mapper/admin/*.xml
   type-aliases-package: com.hnuit.skilio.server.infra.basic.entity
   configuration:
     #开启驼峰命名

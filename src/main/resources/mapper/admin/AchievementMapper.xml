@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hnuit.skilio.server.web.admin.mapper.AchievementMapper">
+    
+    <!-- 通用结果映射 -->
+    <resultMap id="achievementVOMap" type="com.hnuit.skilio.server.web.admin.pojo.vo.AchievementVO">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="icon_url" property="iconUrl"/>
+        <result column="description" property="description"/>
+        <result column="unlock_conditions" property="unlockConditions"/>
+        <result column="skillcoin_reward" property="skillcoinReward"/>
+        <result column="status" property="status"/>
+        <result column="completions" property="completions"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+    
+    <!-- 分页查询成就列表，包含完成人数 -->
+    <select id="queryAchievementsWithCompletions" resultMap="achievementVOMap">
+        SELECT 
+            a.*,
+            IFNULL(COUNT(ua.id), 0) AS completions
+        FROM 
+            achievements a
+        LEFT JOIN 
+            user_achievements ua ON a.id = ua.achievement_id AND ua.is_completed = 1
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND a.name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+        </where>
+        GROUP BY 
+            a.id
+        <choose>
+            <when test="sort == 'oldest'">
+                ORDER BY a.created_at ASC
+            </when>
+            <when test="sort == 'completion'">
+                ORDER BY completions DESC
+            </when>
+            <otherwise>
+                ORDER BY a.created_at DESC
+            </otherwise>
+        </choose>
+    </select>
+    
+    <!-- 查询指定成就的完成人数 -->
+    <select id="selectAchievementCompletions" resultType="java.lang.Integer">
+        SELECT 
+            COUNT(ua.id) 
+        FROM 
+            user_achievements ua 
+        WHERE 
+            ua.achievement_id = #{achievementId} 
+            AND ua.is_completed = 1
+    </select>
+</mapper> 
