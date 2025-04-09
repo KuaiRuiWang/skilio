@@ -60,8 +60,9 @@
           </h3>
           <div class="form-group">
             <div class="cover-upload">
-              <el-upload class="upload-container" action="/common/upload/image" :show-file-list="false"
-                :on-success="handleCoverSuccess" :before-upload="beforeCoverUpload" :on-error="handleCoverError">
+              <el-upload class="upload-container" action="/api/common/upload/image" :show-file-list="false"
+                :headers="uploadHeaders" name="file" method="post" :on-success="handleCoverSuccess"
+                :before-upload="beforeCoverUpload" :on-error="handleCoverError">
                 <div v-if="!coverUrl" class="upload-placeholder">
                   <el-icon class="upload-icon">
                     <Plus />
@@ -148,8 +149,9 @@
           </h3>
           <div class="form-group">
             <div class="cover-upload">
-              <el-upload class="upload-container" action="/common/upload/image" :show-file-list="false"
-                :on-success="handleLearnCoverSuccess" :before-upload="beforeCoverUpload" :on-error="handleCoverError">
+              <el-upload class="upload-container" action="/api/common/upload/image" :show-file-list="false"
+                :headers="uploadHeaders" name="file" method="post" :on-success="handleLearnCoverSuccess"
+                :before-upload="beforeCoverUpload" :on-error="handleCoverError">
                 <div v-if="!learnCoverUrl" class="upload-placeholder">
                   <el-icon class="upload-icon">
                     <Plus />
@@ -200,11 +202,9 @@
 import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
-import {
-  InfoFilled, Document, Picture, Money, Plus
-} from '@element-plus/icons-vue'
 import { publishTeachSkill, publishLearnSkill, listCategories } from '../api/course'
 import type { TeachSkillRequest, LearnSkillRequest } from '../api/course'
+import Cookies from 'js-cookie'
 
 // 分类选项类型
 interface CategoryOption {
@@ -223,6 +223,12 @@ const router = useRouter()
 
 // 发布类型
 const publishType = ref('teach')
+
+// 上传请求头
+const uploadHeaders = reactive({
+  Authorization: Cookies.get('wx_token') || Cookies.get('token') || '',
+  // 如果后端需要其他头信息，可以在这里添加
+})
 
 // 技能分类列表
 const categories = ref<CategoryOption[]>([])
@@ -541,35 +547,135 @@ const publishSkill = async (formType: 'teach' | 'learn') => {
 
 // 上传前验证
 const beforeCoverUpload = (file: File) => {
-  const isImage = file.type === 'image/jpeg' || file.type === 'image/png'
+  console.log('准备上传文件:', file.name, file.type, file.size)
+
+  // 检查文件类型
+  const isImage = file.type === 'image/jpeg' ||
+    file.type === 'image/png' ||
+    file.type === 'image/jpg' ||
+    file.type === 'image/gif'
+
+  // 检查文件大小，限制为5MB
   const isLt5M = file.size / 1024 / 1024 < 5
 
   if (!isImage) {
-    ElMessage.error('封面图片只能是 JPG 或 PNG 格式!')
+    ElMessage.error('封面图片只能是 JPG、PNG 或 GIF 格式!')
+    console.error('文件类型错误:', file.type)
     return false
   }
   if (!isLt5M) {
     ElMessage.error('封面图片大小不能超过 5MB!')
+    console.error('文件过大:', file.size / 1024 / 1024, 'MB')
     return false
   }
+
+  // 返回true允许上传
+  console.log('文件验证通过，准备上传')
   return true
 }
 
 // 上传成功回调
-const handleCoverSuccess = (res: any) => {
-  coverUrl.value = res.url
-  ElMessage.success('封面上传成功')
+const handleCoverSuccess = (res: any, file: File) => {
+  console.log('上传成功，收到响应:', res)
+  console.log('上传的文件:', file)
+
+  try {
+    // 尝试各种可能的响应格式
+    let imageUrl = ''
+
+    // 情况1: res直接就是URL字符串
+    if (typeof res === 'string') {
+      imageUrl = res
+    }
+    // 情况2: res是标准的Result<String>格式 {code: 1, data: "URL", msg: "成功"}
+    else if (res && res.code === 1 && res.data) {
+      imageUrl = res.data
+    }
+    // 情况3: res包含url属性
+    else if (res && res.url) {
+      imageUrl = res.url
+    }
+    // 情况4: 使用JSON解析尝试
+    else if (typeof res === 'string' && res.includes('{')) {
+      const parsedRes = JSON.parse(res)
+      if (parsedRes.code === 1 && parsedRes.data) {
+        imageUrl = parsedRes.data
+      } else if (parsedRes.url) {
+        imageUrl = parsedRes.url
+      }
+    }
+
+    if (imageUrl) {
+      coverUrl.value = imageUrl
+      ElMessage.success('封面上传成功')
+    } else {
+      throw new Error('无法从响应中获取图片URL')
+    }
+  } catch (error) {
+    console.error('处理上传响应失败:', error)
+    ElMessage.error('上传响应处理失败，请重试')
+  }
 }
 
 // 学习需求封面上传成功回调
-const handleLearnCoverSuccess = (res: any) => {
-  learnCoverUrl.value = res.url
-  ElMessage.success('封面上传成功')
+const handleLearnCoverSuccess = (res: any, file: File) => {
+  console.log('上传成功，收到响应:', res)
+  console.log('上传的文件:', file)
+
+  try {
+    // 尝试各种可能的响应格式
+    let imageUrl = ''
+
+    // 情况1: res直接就是URL字符串
+    if (typeof res === 'string') {
+      imageUrl = res
+    }
+    // 情况2: res是标准的Result<String>格式 {code: 1, data: "URL", msg: "成功"}
+    else if (res && res.code === 1 && res.data) {
+      imageUrl = res.data
+    }
+    // 情况3: res包含url属性
+    else if (res && res.url) {
+      imageUrl = res.url
+    }
+    // 情况4: 使用JSON解析尝试
+    else if (typeof res === 'string' && res.includes('{')) {
+      const parsedRes = JSON.parse(res)
+      if (parsedRes.code === 1 && parsedRes.data) {
+        imageUrl = parsedRes.data
+      } else if (parsedRes.url) {
+        imageUrl = parsedRes.url
+      }
+    }
+
+    if (imageUrl) {
+      learnCoverUrl.value = imageUrl
+      ElMessage.success('封面上传成功')
+    } else {
+      throw new Error('无法从响应中获取图片URL')
+    }
+  } catch (error) {
+    console.error('处理上传响应失败:', error)
+    ElMessage.error('上传响应处理失败，请重试')
+  }
 }
 
 // 上传失败回调
-const handleCoverError = () => {
-  ElMessage.error('封面上传失败，请重试')
+const handleCoverError = (err: any, file: any, fileList: any) => {
+  console.error('上传失败详情:', err)
+  console.error('上传的文件:', file)
+  console.error('文件列表:', fileList)
+
+  let errorMessage = '封面上传失败，请重试'
+
+  // 尝试从错误对象中提取更详细的信息
+  if (err.message) {
+    errorMessage += `: ${err.message}`
+  } else if (err.status) {
+    errorMessage += `: 服务器返回状态码 ${err.status}`
+  }
+
+  ElMessage.error(errorMessage)
 }
 
 // 组件挂载时自动加载草稿
