@@ -69,8 +69,6 @@ export interface SkillDetails{
 }
 
 
-
-
 /**
  * 根据技能ID获取技能详情
  * @param id 技能ID
@@ -86,7 +84,16 @@ export function getSkillDetails(courseId: number): Promise<SkillDetails> {
  * @returns Promise<SkillCategory[]> 技能分类列表
  */
 export function listCategories(): Promise<SkillCategory[]> {
-  return http.get<SkillCategoryResponse>('/course/course/categories') as unknown as Promise<SkillCategory[]>
+  console.log('正在获取分类列表...')
+  return http.get<SkillCategoryResponse>('/course/course/categories')
+    .then(response => {
+      console.log('获取分类列表成功:', response)
+      return response as unknown as SkillCategory[]
+    })
+    .catch(error => {
+      console.error('获取分类列表失败:', error)
+      return [] // 返回空数组而不是抛出错误，避免整个应用崩溃
+    })
 }
 
 /**
@@ -101,11 +108,9 @@ export function getRecommendedCourses(
   categoryId?: number,
   searchKeyword?: string
 ): Promise<CourseWithUser[]> {
-  const params: Record<string, any> = { type }
-  
-  // 添加分类ID参数
-  if (categoryId !== undefined) {
-    params.categoryId = categoryId
+  const params: Record<string, any> = { 
+    type,
+    categoryId: categoryId !== undefined ? categoryId : 101 // 添加默认分类ID为101
   }
   
   // 添加搜索关键字参数

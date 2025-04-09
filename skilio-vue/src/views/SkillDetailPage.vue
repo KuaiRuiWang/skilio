@@ -59,7 +59,7 @@
         <div class="skill-cards">
           <SkillCard v-for="course in relatedSkills" :key="course.id" :skill="{
             id: course.id,
-            type: course.type === 0 ? 'learn' : 'teach',
+            type: course.type,
             title: course.courseName,
             description: course.description || '',
             imageUrl: course.imageUrl || '',

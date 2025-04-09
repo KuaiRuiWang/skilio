@@ -4,10 +4,10 @@
       <h2>发现你感兴趣的技能</h2>
       <div class="search-box">
         <el-input v-model="searchStore.searchKeyword" placeholder="搜索技能、兴趣或用户..." :prefix-icon="Search"
-          @input="handleInput" />
-        <el-button type="primary" color="#ff6b4a" @click="handleClear" :disabled="!searchStore.searchKeyword">
-          <el-icon class="close-icon">
-            <Close />
+          @input="handleInput" @keyup.enter="handleSearch" clearable />
+        <el-button type="primary" color="#ff6b4a" @click="handleSearch" :disabled="!searchStore.searchKeyword">
+          <el-icon>
+            <Search />
           </el-icon>
         </el-button>
       </div>
@@ -16,7 +16,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue'
+import { defineComponent, ref } from 'vue'
 import { Search, Close } from '@element-plus/icons-vue'
 import { useSearchStore } from '../stores/search'
 
@@ -24,10 +24,20 @@ export default defineComponent({
   name: 'SearchSection',
   setup() {
     const searchStore = useSearchStore()
+    const isSearching = ref(false)
 
     // 处理输入
     const handleInput = (value: string) => {
       searchStore.setSearchKeyword(value)
+    }
+
+    // 处理搜索按钮点击
+    const handleSearch = () => {
+      isSearching.value = true
+      searchStore.setSearchKeyword(searchStore.searchKeyword) // 强制触发搜索
+      setTimeout(() => {
+        isSearching.value = false
+      }, 500)
     }
 
     // 处理清空
@@ -38,7 +48,9 @@ export default defineComponent({
     return {
       searchStore,
       handleInput,
+      handleSearch,
       handleClear,
+      isSearching,
       Search,
       Close
     }

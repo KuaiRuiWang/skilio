@@ -9,7 +9,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, onMounted } from 'vue'
+import { defineComponent, onMounted, nextTick } from 'vue'
 import { useCategoryStore } from '../stores/category'
 
 export default defineComponent({
@@ -20,6 +20,7 @@ export default defineComponent({
 
     // 处理分类点击
     const handleCategoryClick = (categoryId: number) => {
+      console.log('用户点击分类:', categoryId)
       categoryStore.setCurrentCategory(categoryId)
       // 触发父组件的事件，通知分类变化
       emit('categoryChange', categoryId)
@@ -27,9 +28,23 @@ export default defineComponent({
 
     // 页面加载时获取数据
     onMounted(async () => {
+      console.log('SkillTags组件挂载，当前分类ID:', categoryStore.currentCategoryId)
+      const savedId = localStorage.getItem('currentCategoryId')
+      console.log('localStorage中保存的分类ID:', savedId)
+
       await categoryStore.fetchCategories()
+
+      // 确保渲染完成后再触发事件
+      await nextTick()
+
+      // 如果已经有存储的分类ID，确保它被正确应用
+      if (categoryStore.currentCategoryId) {
+        console.log('应用存储的分类ID:', categoryStore.currentCategoryId)
+        emit('categoryChange', categoryStore.currentCategoryId)
+      }
       // 如果没有选中的分类，选中第一个
-      if (!categoryStore.currentCategoryId && categoryStore.categories.length > 0) {
+      else if (categoryStore.categories.length > 0) {
+        console.log('没有选中的分类，选择第一个:', categoryStore.categories[0].id)
         handleCategoryClick(categoryStore.categories[0].id)
       }
     })

@@ -21,7 +21,7 @@
         <div class="skill-cards">
           <SkillCard v-for="course in recommendedCourses" :key="course.id" :skill="{
             id: course.id,
-            type: course.type === 0 ? 'learn' : 'teach',
+            type: course.type,
             title: course.courseName,
             description: course.description || '',
             imageUrl: course.imageUrl || '',
@@ -36,7 +36,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, watch } from 'vue'
+import { defineComponent, ref, watch, onMounted, onUnmounted } from 'vue'
 import SearchSection from '../components/SearchSection.vue'
 import SkillTags from '../components/SkillTags.vue'
 import SkillCard from '../components/SkillCard.vue'
@@ -56,7 +56,9 @@ export default defineComponent({
     const categoryStore = useCategoryStore()
     const searchStore = useSearchStore()
 
-    const currentType = ref(0)
+    // 从localStorage获取用户上次选择的类型，如果没有则默认为0
+    const savedType = localStorage.getItem('currentSkillType')
+    const currentType = ref(savedType ? parseInt(savedType) : 0)
     const recommendedCourses = ref<CourseWithUser[]>([])
 
     const fetchRecommendedCourses = async () => {
@@ -70,7 +72,7 @@ export default defineComponent({
         })
         const courses = await getRecommendedCourses(
           currentType.value,
-          categoryId !== null ? categoryId : undefined,
+          categoryId !== null ? categoryId : 101,
           keyword
         )
         recommendedCourses.value = courses
@@ -92,10 +94,38 @@ export default defineComponent({
     // 手动处理类型切换
     const handleTypeChange = (type: number) => {
       currentType.value = type
-      if (categoryStore.currentCategoryId !== null) {
-        fetchRecommendedCourses()
-      }
+      // 保存用户选择到localStorage
+      localStorage.setItem('currentSkillType', type.toString())
+      fetchRecommendedCourses()
     }
+
+    // 注册搜索回调，实现实时搜索
+    const unregisterSearchCallback = searchStore.onSearch((keyword) => {
+      console.log('搜索关键字变化:', keyword)
+      fetchRecommendedCourses()
+    })
+
+    // 组件挂载时加载推荐课程
+    onMounted(() => {
+      // 在控制台显示初始状态
+      console.log('主页加载，当前分类ID:', categoryStore.currentCategoryId)
+      console.log('主页加载，当前类型:', currentType.value)
+
+      // 确保分类ID和类型都被正确恢复并应用
+      if (localStorage.getItem('currentCategoryId')) {
+        console.log('从localStorage恢复分类ID:', localStorage.getItem('currentCategoryId'))
+      }
+
+      // 无论如何都加载推荐课程
+      fetchRecommendedCourses()
+    })
+
+    // 组件卸载时取消搜索回调注册
+    onUnmounted(() => {
+      if (unregisterSearchCallback) {
+        unregisterSearchCallback()
+      }
+    })
 
     return {
       currentType,

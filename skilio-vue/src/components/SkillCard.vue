@@ -4,8 +4,8 @@
       <el-image :src="skill.imageUrl" fit="cover" />
     </div>
     <div class="card-content">
-      <span :class="['card-type', skill.type === 'teach' ? 'type-teach' : 'type-learn']">
-        {{ skill.type === 'teach' ? '我能教' : '想学习' }}
+      <span :class="['card-type', skill.type === 1 ? 'type-teach' : 'type-learn']">
+        {{ skill.type === 1 ? '我能教' : '想学习' }}
       </span>
       <h4 class="card-title">{{ skill.title }}</h4>
       <p class="card-description">{{ skill.description }}</p>
@@ -26,7 +26,7 @@ import { useRouter } from 'vue-router'
 
 export interface Skill {
   id: number
-  type: 'teach' | 'learn'
+  type: number
   title: string
   description: string
   imageUrl: string

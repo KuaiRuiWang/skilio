@@ -30,7 +30,8 @@ const router = createRouter({
     {
       path: '/publish',
       name: 'Publish',
-      component: () => import('../views/PublishPage.vue')
+      component: () => import('../views/PublishPage.vue'),
+      props:true
     },
     {
       path: '/skill/:id',
