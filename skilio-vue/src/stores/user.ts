@@ -13,8 +13,10 @@ export const useUserStore = defineStore('user', {
   actions: {
     setToken(token: string) {
       this.token = token
-      // 设置Cookie，过期时间7天
+      // 设置两个Cookie，确保兼容性
       Cookies.set('token', token, { expires: 7 })
+      // 同时设置authentication cookie，这是后端JWT拦截器需要的名称
+      Cookies.set('authentication', token, { expires: 7 })
     },
     setUser(user: any) {
       this.user = user
@@ -23,6 +25,7 @@ export const useUserStore = defineStore('user', {
       this.token = ''
       this.user = null
       Cookies.remove('token')
+      Cookies.remove('authentication')
     }
   }
 }) 

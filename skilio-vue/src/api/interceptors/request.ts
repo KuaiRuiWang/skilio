@@ -4,9 +4,9 @@ import Cookies from 'js-cookie'
 export const requestInterceptor = {
   onFulfilled: (config: InternalAxiosRequestConfig) => {
     // 添加token到请求头，使用后端定义的token名称
-    const token = Cookies.get('wx_token')  // 使用与后端JwtProperties中wxTokenName对应的token名
+    const token = Cookies.get('token')  // 统一使用名为'token'的Cookie
     if (token) {
-      config.headers['Authorization'] = token  // 直接设置token，后端会解析Bearer前缀
+      config.headers['authentication'] = token  // 使用与后端一致的请求头名称
     }
 
     // 添加时间戳防止缓存

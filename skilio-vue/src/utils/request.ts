@@ -13,7 +13,8 @@ request.interceptors.request.use(
   config => {
     const token = Cookies.get('token')
     if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`
+      // 使用后端配置的请求头名称
+      config.headers['authentication'] = token
     }
     return config
   },

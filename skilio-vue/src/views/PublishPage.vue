@@ -518,8 +518,12 @@ const publishSkill = async (formType: 'teach' | 'learn') => {
       // 发布成功后清除草稿
       clearDraft('teach')
 
-      // 发布成功后跳转到首页或其他页面
-      router.push('/discover')
+      // 重置表单而不是跳转
+      teachForm.title = ''
+      teachForm.category = ''
+      teachForm.description = ''
+      teachForm.price = 0
+      coverUrl.value = ''
     } else {
       const learnData: LearnSkillRequest = {
         courseName: learnForm.title,
@@ -536,8 +540,12 @@ const publishSkill = async (formType: 'teach' | 'learn') => {
       // 发布成功后清除草稿
       clearDraft('learn')
 
-      // 发布成功后跳转到首页或其他页面
-      router.push('/discover')
+      // 重置表单而不是跳转
+      learnForm.title = ''
+      learnForm.category = ''
+      learnForm.description = ''
+      learnForm.price = 0
+      learnCoverUrl.value = ''
     }
   } catch (error) {
     console.error('发布失败:', error)
