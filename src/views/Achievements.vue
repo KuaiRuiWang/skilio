@@ -1,23 +1,21 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
-import { Search, Plus, Download, View, Edit, Delete, CaretRight, CaretLeft } from '@element-plus/icons-vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ref, reactive, onMounted } from 'vue';
+import { Search, Plus, Download, View, Edit, Delete, ArrowLeft, ArrowRight, Upload } from '@element-plus/icons-vue';
+import { ElMessage, ElMessageBox, ElLoading } from 'element-plus';
+import { getAchievementList, getAchievementById, addAchievement, updateAchievement, deleteAchievement } from '../api/achievement';
+import axios from 'axios';
 
 // 成就类型接口
 interface Achievement {
   id: number;
   name: string;
   description: string;
-  icon: string;
-  condition: string;
-  reward: string;
+  iconUrl: string;
+  unlockConditions: number;
+  skillcoinReward: number;
   completions: number;
-  status: string;
-  statusName: string;
+  status: number;
 }
-
-// 当前选中的标签
-const activeTab = ref('all');
 
 // 过滤条件
 const filters = reactive({
@@ -30,76 +28,68 @@ const filters = reactive({
 const pagination = reactive({
   currentPage: 1,
   pageSize: 10,
-  total: 24,
+  total: 0,
   pageSizes: [10, 20, 50, 100]
 });
 
 // 成就列表数据
-const achievementsList = ref<Achievement[]>([
-  {
-    id: 1,
-    name: '初出茅庐',
-    description: '完成第一次技能教学',
-    icon: 'Rocket',
-    condition: '完成1次技能教学',
-    reward: '10技能币',
-    completions: 1845,
-    status: 'active',
-    statusName: '已启用'
-  },
-  {
-    id: 2,
-    name: '求知若渴',
-    description: '完成5次技能学习',
-    icon: 'Reading',
-    condition: '完成5次技能学习',
-    reward: '20技能币',
-    completions: 1253,
-    status: 'active',
-    statusName: '已启用'
-  },
-  {
-    id: 3,
-    name: '好评如潮',
-    description: '获得10个5星评价',
-    icon: 'Star',
-    condition: '获得10个5星评价',
-    reward: '50技能币',
-    completions: 856,
-    status: 'active',
-    statusName: '已启用'
-  },
-  {
-    id: 4,
-    name: '技能大师',
-    description: '教授超过100小时的技能课程',
-    icon: 'Trophy',
-    condition: '教授超过100小时技能课程',
-    reward: '200技能币',
-    completions: 124,
-    status: 'active',
-    statusName: '已启用'
-  },
-  {
-    id: 5,
-    name: '神秘礼物',
-    description: '特定日期登录平台获得神秘礼物',
-    icon: 'MagicStick',
-    condition: '平台周年日登录',
-    reward: '100技能币',
-    completions: 78,
-    status: 'inactive',
-    statusName: '已禁用'
-  }
-]);
+const achievementsList = ref<Achievement[]>([]);
+const loading = ref(false);
 
-// 标签选项
-const tabs = [
-  { value: 'all', label: '全部' },
-  { value: 'beginner', label: '初级' },
-  { value: 'intermediate', label: '中级' },
-  { value: 'advanced', label: '高级' },
-  { value: 'hidden', label: '隐藏' }
+// 当前选中的成就详情
+const currentAchievement = ref<Achievement | null>(null);
+const detailDialogVisible = ref(false);
+
+// 添加和编辑成就的对话框状态
+const achievementFormVisible = ref(false);
+const achievementFormTitle = ref('添加成就');
+const isEditMode = ref(false);
+const achievementFormRef = ref(null);
+
+// 成就表单数据
+const achievementForm = reactive({
+  id: 0,
+  name: '',
+  description: '',
+  iconUrl: '',
+  unlockConditions: 1,
+  skillcoinReward: 10,
+  status: 1
+});
+
+// 上传图片相关
+const uploadLoading = ref(false);
+const imageUrl = ref('');
+
+// 成就表单验证规则
+const achievementFormRules = {
+  name: [
+    { required: true, message: '请输入成就名称', trigger: 'blur' },
+    { min: 2, max: 20, message: '长度应为2-20个字符', trigger: 'blur' }
+  ],
+  description: [
+    { required: true, message: '请输入成就描述', trigger: 'blur' },
+    { max: 100, message: '最多100个字符', trigger: 'blur' }
+  ],
+  iconUrl: [
+    { required: true, message: '请选择图标', trigger: 'change' }
+  ],
+  unlockConditions: [
+    { required: true, message: '请输入获取条件', trigger: 'blur' }
+  ],
+  skillcoinReward: [
+    { required: true, message: '请输入奖励内容', trigger: 'blur' }
+  ]
+};
+
+// 图标选项
+const iconOptions = [
+  { value: 'Trophy.png', label: '奖杯' },
+  { value: 'Star.png', label: '星星' },
+  { value: 'Medal.png', label: '奖牌' },
+  { value: 'Rocket.png', label: '火箭' },
+  { value: 'Reading.png', label: '阅读' },
+  { value: 'MagicStick.png', label: '魔杖' }
 ];
 
 // 状态选项
@@ -116,70 +106,110 @@ const sortOptions = [
   { value: 'completion', label: '完成率' }
 ];
 
-// 当前查看的成就详情
-const currentAchievement = ref<Achievement | null>(null);
-const detailDialogVisible = ref(false);
+// 自定义上传请求接口
+interface UploadRequestOptions {
+  file: File;
+  [key: string]: any;
+}
 
-// 添加和编辑成就的对话框状态
-const achievementFormVisible = ref(false);
-const achievementFormTitle = ref('添加成就');
-const isEditMode = ref(false);
-const achievementFormRef = ref(null);
-
-// 成就表单数据
-const achievementForm = reactive({
-  id: 0,
-  name: '',
-  description: '',
-  icon: 'Trophy',
-  condition: '',
-  reward: '',
-  status: 'active'
-});
-
-// 成就表单验证规则
-const achievementFormRules = {
-  name: [
-    { required: true, message: '请输入成就名称', trigger: 'blur' },
-    { min: 2, max: 20, message: '长度应为2-20个字符', trigger: 'blur' }
-  ],
-  description: [
-    { required: true, message: '请输入成就描述', trigger: 'blur' },
-    { max: 100, message: '最多100个字符', trigger: 'blur' }
-  ],
-  icon: [
-    { required: true, message: '请选择图标', trigger: 'change' }
-  ],
-  condition: [
-    { required: true, message: '请输入获取条件', trigger: 'blur' }
-  ],
-  reward: [
-    { required: true, message: '请输入奖励内容', trigger: 'blur' }
-  ]
+// 获取成就列表
+const fetchAchievements = async () => {
+  loading.value = true;
+  try {
+    const response = await getAchievementList({
+      page: pagination.currentPage,
+      pageSize: pagination.pageSize,
+      keyword: filters.searchQuery,
+      status: filters.status,
+      sort: filters.sort
+    });
+    
+    if (response && response.data) {
+      achievementsList.value = response.data.records || [];
+      pagination.total = response.data.total || 0;
+    }
+  } catch (error) {
+    console.error('获取成就列表失败:', error);
+    ElMessage.error('获取成就列表失败');
+  } finally {
+    loading.value = false;
+  }
 };
 
-// 图标选项
-const iconOptions = [
-  { value: 'Trophy', label: '奖杯' },
-  { value: 'Star', label: '星星' },
-  { value: 'Medal', label: '奖牌' },
-  { value: 'Rocket', label: '火箭' },
-  { value: 'Reading', label: '阅读' },
-  { value: 'MagicStick', label: '魔杖' }
-];
-
-// 类型选项
-const typeOptions = [
-  { value: 'beginner', label: '初级' },
-  { value: 'intermediate', label: '中级' },
-  { value: 'advanced', label: '高级' },
-  { value: 'hidden', label: '隐藏' }
-];
-
 // 查看成就详情
-const viewAchievementDetail = (achievement: Achievement) => {
-  currentAchievement.value = achievement;
-  detailDialogVisible.value = true;
+const viewAchievementDetail = async (achievement: Achievement) => {
+  try {
+    const loading = ElLoading.service({
+      lock: true,
+      text: '加载中...',
+      background: 'rgba(0, 0, 0, 0.7)',
+    });
+    
+    const response = await getAchievementById(achievement.id);
+    
+    if (response && response.data) {
+      currentAchievement.value = response.data;
+      detailDialogVisible.value = true;
+    }
+    
+    loading.close();
+  } catch (error) {
+    ElMessage.error('获取成就详情失败');
+    console.error('获取成就详情失败:', error);
+  }
+};
+
+// 图片上传
+const handleImageUpload = async (file: File) => {
+  uploadLoading.value = true;
+  
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    // 调整URL格式，适配Vite代理配置
+    const response = await axios.post('/api/common/upload/image', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        'token': localStorage.getItem('token') || '' // 确保带上token
+      }
+    });
+    
+    if (response.data && response.data.code === 1) {
+      imageUrl.value = response.data.data;
+      achievementForm.iconUrl = response.data.data;
+      ElMessage.success('图片上传成功');
+    } else {
+      ElMessage.error(response.data.msg || '图片上传失败');
+    }
+  } catch (error) {
+    console.error('图片上传失败:', error);
+    ElMessage.error('图片上传失败，请检查网络连接');
+  } finally {
+    uploadLoading.value = false;
+  }
+};
+
+// 自定义上传处理
+const customUpload = (options: any) => {
+  handleImageUpload(options.file);
+}
+
+// 图片上传前的验证
+const beforeImageUpload = (file: File) => {
+  const isJPG = file.type === 'image/jpeg';
+  const isPNG = file.type === 'image/png';
+  const isLt2M = file.size / 1024 / 1024 < 2;
+
+  if (!isJPG && !isPNG) {
+    ElMessage.error('上传图片只能是 JPG 或 PNG 格式!');
+    return false;
+  }
+  if (!isLt2M) {
+    ElMessage.error('上传图片大小不能超过 2MB!');
+    return false;
+  }
+  return true;
 };
 
 // 重置成就表单
@@ -191,28 +221,50 @@ const resetAchievementForm = () => {
   achievementForm.id = 0;
   achievementForm.name = '';
   achievementForm.description = '';
-  achievementForm.icon = 'Trophy';
-  achievementForm.condition = '';
-  achievementForm.reward = '';
-  achievementForm.status = 'active';
+  achievementForm.iconUrl = '';
+  achievementForm.unlockConditions = 1;
+  achievementForm.skillcoinReward = 10;
+  achievementForm.status = 1;
+  
+  imageUrl.value = '';
 };
 
 // 打开编辑成就对话框
-const editAchievement = (achievement: Achievement) => {
+const editAchievement = async (achievement: Achievement) => {
   resetAchievementForm();
   isEditMode.value = true;
   achievementFormTitle.value = '编辑成就';
   
-  // 填充表单数据
-  achievementForm.id = achievement.id;
-  achievementForm.name = achievement.name;
-  achievementForm.description = achievement.description;
-  achievementForm.icon = achievement.icon;
-  achievementForm.condition = achievement.condition;
-  achievementForm.reward = achievement.reward;
-  achievementForm.status = achievement.status;
-  
-  achievementFormVisible.value = true;
+  try {
+    const loading = ElLoading.service({
+      lock: true,
+      text: '加载中...',
+      background: 'rgba(0, 0, 0, 0.7)',
+    });
+    
+    const response = await getAchievementById(achievement.id);
+    
+    loading.close();
+    
+    if (response && response.data) {
+      const data = response.data;
+      
+      // 填充表单数据
+      achievementForm.id = data.id;
+      achievementForm.name = data.name;
+      achievementForm.description = data.description;
+      achievementForm.iconUrl = data.iconUrl;
+      imageUrl.value = data.iconUrl;
+      achievementForm.unlockConditions = data.unlockConditions;
+      achievementForm.skillcoinReward = data.skillcoinReward;
+      achievementForm.status = data.status;
+      
+      achievementFormVisible.value = true;
+    }
+  } catch (error) {
+    ElMessage.error('获取成就信息失败');
+    console.error('获取成就信息失败:', error);
+  }
 };
 
 // 添加新成就
@@ -227,49 +279,51 @@ const addNewAchievement = () => {
 const submitAchievementForm = async () => {
   if (!achievementFormRef.value) return;
   
-  await (achievementFormRef.value as any).validate((valid: boolean) => {
+  await (achievementFormRef.value as any).validate(async (valid: boolean) => {
     if (valid) {
-      if (isEditMode.value) {
-        // 编辑成就
-        const index = achievementsList.value.findIndex(item => item.id === achievementForm.id);
-        if (index !== -1) {
-          // 创建一个新对象来更新数组中的对象
-          const updatedAchievement = { ...achievementsList.value[index] };
-          
-          // 更新属性
-          updatedAchievement.name = achievementForm.name;
-          updatedAchievement.description = achievementForm.description;
-          updatedAchievement.icon = achievementForm.icon;
-          updatedAchievement.condition = achievementForm.condition;
-          updatedAchievement.reward = achievementForm.reward;
-          updatedAchievement.status = achievementForm.status;
-          updatedAchievement.statusName = achievementForm.status === 'active' ? '已启用' : '已禁用';
-          
-          // 更新数组
-          achievementsList.value[index] = updatedAchievement;
-          
+      try {
+        const loading = ElLoading.service({
+          lock: true,
+          text: '提交中...',
+          background: 'rgba(0, 0, 0, 0.7)',
+        });
+        
+        let result;
+        if (isEditMode.value) {
+          // 编辑成就
+          result = await updateAchievement({
+            id: achievementForm.id,
+            name: achievementForm.name,
+            description: achievementForm.description,
+            iconUrl: achievementForm.iconUrl,
+            unlockConditions: achievementForm.unlockConditions,
+            skillcoinReward: achievementForm.skillcoinReward,
+            status: achievementForm.status
+          });
           ElMessage.success(`成就 "${achievementForm.name}" 已更新`);
+        } else {
+          // 添加成就
+          result = await addAchievement({
+            name: achievementForm.name,
+            description: achievementForm.description,
+            iconUrl: achievementForm.iconUrl,
+            unlockConditions: achievementForm.unlockConditions,
+            skillcoinReward: achievementForm.skillcoinReward,
+            status: achievementForm.status
+          });
+          ElMessage.success(`成就 "${achievementForm.name}" 已添加`);
         }
-      } else {
-        // 添加成就
-        const newAchievement: Achievement = {
-          id: Math.max(...achievementsList.value.map(c => c.id), 0) + 1,
-          name: achievementForm.name,
-          description: achievementForm.description,
-          icon: achievementForm.icon,
-          condition: achievementForm.condition,
-          reward: achievementForm.reward,
-          completions: 0,
-          status: achievementForm.status,
-          statusName: achievementForm.status === 'active' ? '已启用' : '已禁用'
-        };
         
-        achievementsList.value.unshift(newAchievement);
+        loading.close();
         
-        ElMessage.success(`成就 "${achievementForm.name}" 已添加`);
+        if (result) {
+          achievementFormVisible.value = false;
+          fetchAchievements(); // 刷新列表
+        }
+      } catch (error) {
+        console.error('提交成就表单失败:', error);
+        ElMessage.error('操作失败');
       }
-      
-      achievementFormVisible.value = false;
     } else {
       ElMessage.error('表单验证失败，请检查输入');
       return false;
@@ -278,7 +332,7 @@ const submitAchievementForm = async () => {
 };
 
 // 删除成就
-const deleteAchievement = (achievement: Achievement) => {
+const deleteAchievementById = (achievement: Achievement) => {
   ElMessageBox.confirm(
     `确定要删除成就 "${achievement.name}" 吗？此操作不可恢复。`,
     '删除确认',
@@ -287,14 +341,23 @@ const deleteAchievement = (achievement: Achievement) => {
       cancelButtonText: '取消',
       type: 'warning',
     }
-  ).then(() => {
-    // 从列表中删除这个成就
-    const index = achievementsList.value.findIndex(item => item.id === achievement.id);
-    if (index !== -1) {
-      // 从数组中删除
-      achievementsList.value.splice(index, 1);
+  ).then(async () => {
+    try {
+      const loading = ElLoading.service({
+        lock: true,
+        text: '删除中...',
+        background: 'rgba(0, 0, 0, 0.7)',
+      });
+      
+      await deleteAchievement(achievement.id);
+      
+      loading.close();
       
       ElMessage.success(`成就 "${achievement.name}" 已删除`);
+      fetchAchievements(); // 刷新列表
+    } catch (error) {
+      console.error('删除成就失败:', error);
+      ElMessage.error('删除失败');
     }
   }).catch(() => {
     ElMessage.info('已取消删除');
@@ -304,22 +367,13 @@ const deleteAchievement = (achievement: Achievement) => {
 // 导出成就列表
 const exportAchievements = () => {
   ElMessage.success('开始导出成就列表，请稍候...');
-  // 导出逻辑
-};
-
-// 切换标签
-const switchTab = (tab: string) => {
-  activeTab.value = tab;
-  // 根据tab筛选数据
+  // 导出逻辑实现，后续可根据需求开发
 };
 
 // 搜索成就
 const searchAchievements = () => {
-  ElMessage.success('搜索中...');
-  // 搜索逻辑
-  setTimeout(() => {
-    ElMessage.success('搜索完成');
-  }, 1000);
+  pagination.currentPage = 1; // 重置页码
+  fetchAchievements();
 };
 
 // 重置筛选器
@@ -327,27 +381,43 @@ const resetFilters = () => {
   filters.status = 'all';
   filters.sort = 'newest';
   filters.searchQuery = '';
-  ElMessage.success('筛选条件已重置');
+  pagination.currentPage = 1; // 重置页码
+  fetchAchievements();
 };
 
 // 页码变化
 const handlePageChange = (page: number) => {
   pagination.currentPage = page;
-  // 加载对应页码的数据
-  setTimeout(() => {
-    ElMessage.success(`已加载第 ${page} 页数据`);
-  }, 800);
+  fetchAchievements();
 };
 
 // 处理每页条数变化
 const handleSizeChange = (size: number) => {
   pagination.pageSize = size;
   pagination.currentPage = 1;
-  // 加载对应页码的数据
-  setTimeout(() => {
-    ElMessage.success(`已更新每页显示 ${size} 条数据`);
-  }, 800);
+  fetchAchievements();
 };
+
+// 获取状态名称
+const getStatusName = (status: number) => {
+  return status === 1 ? '已启用' : '已禁用';
+};
+
+// 获取状态类型
+const getStatusType = (status: number) => {
+  return status === 1 ? 'success' : 'info';
+};
+
+// 清除已上传的图片
+const clearUploadedImage = () => {
+  imageUrl.value = '';
+  achievementForm.iconUrl = '';
+};
+
+// 页面加载时获取数据
+onMounted(() => {
+  fetchAchievements();
+});
 </script>
 
 <template>
@@ -359,18 +429,6 @@ const handleSizeChange = (size: number) => {
         <el-button :icon="Download" @click="exportAchievements">导出</el-button>
         <el-button type="primary" :icon="Plus" @click="addNewAchievement">添加成就</el-button>
       </div>
-    </div>
-    
-    <!-- 成就类型标签 -->
-    <div class="achievement-tabs">
-      <el-tabs v-model="activeTab" @tab-click="switchTab">
-        <el-tab-pane 
-          v-for="tab in tabs" 
-          :key="tab.value" 
-          :label="tab.label" 
-          :name="tab.value"
-        />
-      </el-tabs>
     </div>
     
     <!-- 筛选器 -->
@@ -423,6 +481,7 @@ const handleSizeChange = (size: number) => {
     
     <!-- 成就表格 -->
     <el-table 
+      v-loading="loading"
       :data="achievementsList" 
       border 
       stripe 
@@ -430,13 +489,12 @@ const handleSizeChange = (size: number) => {
       class="achievement-table"
     >
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column label="成就名称" min-width="200">
+      <el-table-column label="成就名称" min-width="150">
         <template #default="{ row }">
           <div class="achievement-info">
             <div class="achievement-icon">
-              <el-icon>
-                <component :is="row.icon" />
-              </el-icon>
+              <img :src="row.iconUrl" alt="icon" class="icon-image" v-if="row.iconUrl" />
+              <el-icon v-else><component :is="'Trophy'" /></el-icon>
             </div>
             <div>
               <div class="achievement-title">{{ row.name }}</div>
@@ -444,23 +502,23 @@ const handleSizeChange = (size: number) => {
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="condition" label="获取条件" min-width="200" />
-      <el-table-column prop="reward" label="奖励" min-width="150" />
-      <el-table-column label="完成人数" width="120" align="center">
+      <el-table-column prop="description" label="成就描述" min-width="180" />
+      <el-table-column prop="skillcoinReward" label="奖励 (技能币)" width="100" align="center" />
+      <el-table-column label="完成人数" width="100" align="center">
         <template #default="{ row }">
           {{ row.completions.toLocaleString() }}
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="100" align="center">
+      <el-table-column label="状态" width="90" align="center">
         <template #default="{ row }">
           <el-tag
-            :type="row.status === 'active' ? 'success' : 'info'"
+            :type="getStatusType(row.status)"
           >
-            {{ row.statusName }}
+            {{ getStatusName(row.status) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right" align="center">
+      <el-table-column label="操作" width="280" fixed="right" align="center">
         <template #default="{ row }">
           <div class="achievement-actions">
             <el-button type="primary" text @click="viewAchievementDetail(row)">
@@ -471,7 +529,7 @@ const handleSizeChange = (size: number) => {
               <el-icon><Edit /></el-icon>
               编辑
             </el-button>
-            <el-button type="danger" text @click="deleteAchievement(row)">
+            <el-button type="danger" text @click="deleteAchievementById(row)">
               <el-icon><Delete /></el-icon>
               删除
             </el-button>
@@ -491,21 +549,35 @@ const handleSizeChange = (size: number) => {
           :value="item"
         />
       </el-select>
-      <el-pagination
-        v-model:current-page="pagination.currentPage"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        layout="prev, pager, next"
-        @current-change="handlePageChange"
-        background
-        small
-      />
+      
+      <div class="custom-pagination">
+        <el-button 
+          size="small" 
+          :disabled="pagination.currentPage <= 1" 
+          @click="handlePageChange(pagination.currentPage - 1)" 
+          class="pagination-button"
+        >
+          <el-icon><ArrowLeft /></el-icon> 上一页
+        </el-button>
+        
+        <span class="pagination-current">{{ pagination.currentPage }} / {{ Math.ceil(pagination.total / pagination.pageSize) || 1 }}</span>
+        
+        <el-button 
+          size="small" 
+          :disabled="pagination.currentPage >= Math.ceil(pagination.total / pagination.pageSize)" 
+          @click="handlePageChange(pagination.currentPage + 1)" 
+          class="pagination-button"
+        >
+          下一页 <el-icon><ArrowRight /></el-icon>
+        </el-button>
+      </div>
+      
       <div class="pagination-jump">
         前往
         <el-input
           v-model="pagination.currentPage"
           size="small"
-          @keyup.enter="handlePageChange(pagination.currentPage)"
+          @keyup.enter="handlePageChange(Number(pagination.currentPage))"
         />
         页
       </div>
@@ -520,9 +592,8 @@ const handleSizeChange = (size: number) => {
       <div v-if="currentAchievement" class="achievement-detail">
         <div class="achievement-header">
           <div class="achievement-detail-icon">
-            <el-icon :size="40">
-              <component :is="currentAchievement.icon" />
-            </el-icon>
+            <img :src="currentAchievement.iconUrl" alt="icon" class="icon-image" v-if="currentAchievement.iconUrl" />
+            <el-icon :size="40" v-else><component :is="'Trophy'" /></el-icon>
           </div>
           <div>
             <h2 class="achievement-detail-title">{{ currentAchievement.name }}</h2>
@@ -532,14 +603,14 @@ const handleSizeChange = (size: number) => {
         <el-descriptions border direction="vertical" :column="1">
           <el-descriptions-item label="成就ID">{{ currentAchievement.id }}</el-descriptions-item>
           <el-descriptions-item label="成就描述">{{ currentAchievement.description }}</el-descriptions-item>
-          <el-descriptions-item label="获取条件">{{ currentAchievement.condition }}</el-descriptions-item>
-          <el-descriptions-item label="奖励">{{ currentAchievement.reward }}</el-descriptions-item>
+          <el-descriptions-item label="获取条件">{{ currentAchievement.unlockConditions }}</el-descriptions-item>
+          <el-descriptions-item label="奖励技能币">{{ currentAchievement.skillcoinReward }}</el-descriptions-item>
           <el-descriptions-item label="完成人数">{{ currentAchievement.completions.toLocaleString() }}</el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag
-              :type="currentAchievement.status === 'active' ? 'success' : 'info'"
+              :type="getStatusType(currentAchievement.status)"
             >
-              {{ currentAchievement.statusName }}
+              {{ getStatusName(currentAchievement.status) }}
             </el-tag>
           </el-descriptions-item>
         </el-descriptions>
@@ -570,36 +641,35 @@ const handleSizeChange = (size: number) => {
           <el-input v-model="achievementForm.description" type="textarea" :rows="2" placeholder="请输入成就描述" />
         </el-form-item>
         
-        <el-form-item label="成就图标" prop="icon">
-          <el-select v-model="achievementForm.icon" placeholder="请选择图标" style="width: 100%">
-            <el-option 
-              v-for="item in iconOptions" 
-              :key="item.value" 
-              :label="item.label" 
-              :value="item.value"
-            >
-              <div class="icon-option">
-                <div class="icon-preview">
-                  <el-icon><component :is="item.value" /></el-icon>
-                </div>
-                <span>{{ item.label }}</span>
-              </div>
-            </el-option>
-          </el-select>
+        <el-form-item label="成就图标" prop="iconUrl">
+          <el-upload
+            class="avatar-uploader"
+            action="#"
+            :show-file-list="false"
+            :before-upload="beforeImageUpload"
+            :http-request="customUpload"
+          >
+            <img v-if="imageUrl" :src="imageUrl" class="avatar" />
+            <el-icon v-else class="avatar-uploader-icon"><Upload /></el-icon>
+          </el-upload>
+          <div class="upload-tip">
+            <span>请上传 JPG/PNG 格式图片，大小不超过 2MB</span>
+            <el-button v-if="imageUrl" type="text" class="clear-image" @click.stop="clearUploadedImage">清除图片</el-button>
+          </div>
         </el-form-item>
         
-        <el-form-item label="获取条件" prop="condition">
-          <el-input v-model="achievementForm.condition" placeholder="请输入获取条件" />
+        <el-form-item label="获取条件" prop="unlockConditions">
+          <el-input v-model.number="achievementForm.unlockConditions" placeholder="请输入获取条件" type="number" />
         </el-form-item>
         
-        <el-form-item label="奖励内容" prop="reward">
-          <el-input v-model="achievementForm.reward" placeholder="请输入奖励内容" />
+        <el-form-item label="奖励技能币" prop="skillcoinReward">
+          <el-input v-model.number="achievementForm.skillcoinReward" placeholder="请输入奖励技能币数量" type="number" />
         </el-form-item>
         
         <el-form-item label="状态">
           <el-radio-group v-model="achievementForm.status">
-            <el-radio label="active">启用</el-radio>
-            <el-radio label="inactive">禁用</el-radio>
+            <el-radio :label="1">启用</el-radio>
+            <el-radio :label="0">禁用</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
@@ -634,41 +704,6 @@ const handleSizeChange = (size: number) => {
 .header-actions {
   display: flex;
   gap: 10px;
-}
-
-.achievement-tabs {
-  margin-bottom: 20px;
-  background-color: #fff;
-  border-radius: 4px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-}
-
-.achievement-tabs :deep(.el-tabs__header) {
-  margin: 0;
-}
-
-.achievement-tabs :deep(.el-tabs__nav) {
-  border: none;
-}
-
-.achievement-tabs :deep(.el-tabs__item) {
-  padding: 0 20px;
-  height: 48px;
-  line-height: 48px;
-  font-size: 14px;
-  color: #606266;
-  border-bottom: 2px solid transparent;
-  transition: all 0.3s;
-}
-
-.achievement-tabs :deep(.el-tabs__item.is-active) {
-  color: #409eff;
-  font-weight: 500;
-  border-bottom: 2px solid #409eff;
-}
-
-.achievement-tabs :deep(.el-tabs__active-bar) {
-  display: none;
 }
 
 .filter-container {
@@ -722,14 +757,6 @@ const handleSizeChange = (size: number) => {
   justify-content: flex-end;
 }
 
-/* 删除所有不需要的样式 */
-.filter-section, .filter-header, .filter-body, 
-.filter-row, .filter-item, .filter-label, 
-.filter-content, .filter-select, .filter-search, 
-.filter-actions, .filter-icon, .filter-title {
-  display: none;
-}
-
 .achievement-table {
   margin-bottom: 20px;
   border-radius: 4px;
@@ -778,18 +805,19 @@ const handleSizeChange = (size: number) => {
   font-size: 20px;
   color: #4a6bff;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.icon-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .achievement-title {
   font-weight: 500;
   margin-bottom: 4px;
   color: #303133;
-}
-
-.achievement-description {
-  font-size: 12px;
-  color: #909399;
-  line-height: 1.4;
 }
 
 .achievement-actions {
@@ -830,25 +858,33 @@ const handleSizeChange = (size: number) => {
   text-align: center;
 }
 
-.pagination-container :deep(.el-pagination) {
-  padding: 0;
-  margin: 0;
-  font-weight: normal;
+.custom-pagination {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.pagination-container :deep(.el-pagination .el-pager li) {
-  margin: 0 3px;
-  min-width: 30px;
-  height: 30px;
-  line-height: 30px;
+.pagination-button {
+  background-color: #f0f2f5;
+  border: none;
+  padding: 8px 12px;
   border-radius: 4px;
-  font-weight: normal;
+  cursor: pointer;
+  transition: background-color 0.3s;
 }
 
-.pagination-container :deep(.el-pagination .el-pager li.is-active) {
-  background-color: #409eff;
-  color: #fff;
-  font-weight: bold;
+.pagination-button:hover {
+  background-color: #e6e8eb;
+}
+
+.pagination-button:disabled {
+  background-color: #f0f2f5;
+  cursor: not-allowed;
+}
+
+.pagination-current {
+  font-weight: 500;
+  color: #409eff;
 }
 
 .pagination-jump {
@@ -891,6 +927,7 @@ const handleSizeChange = (size: number) => {
   justify-content: center;
   color: #4a6bff;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .achievement-detail-title {
@@ -904,19 +941,6 @@ const handleSizeChange = (size: number) => {
   font-weight: 500;
   color: #606266;
   width: 100px;
-}
-
-.achievement-detail-section {
-  margin-top: 25px;
-}
-
-.achievement-detail-section-title {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 15px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #eee;
-  color: #303133;
 }
 
 .icon-option {
@@ -934,6 +958,7 @@ const handleSizeChange = (size: number) => {
   align-items: center;
   justify-content: center;
   color: #4a6bff;
+  overflow: hidden;
 }
 
 /* 表单验证相关样式 */
@@ -948,5 +973,101 @@ const handleSizeChange = (size: number) => {
 :deep(.el-form-item__error) {
   padding-top: 2px;
   font-size: 12px;
+}
+
+.pagination-container :deep(.el-pagination .btn-prev i),
+.pagination-container :deep(.el-pagination .btn-next i) {
+  font-size: 12px;
+}
+
+.pagination-container :deep(.el-pagination .el-pager li) {
+  margin: 0 3px;
+  min-width: 30px;
+  height: 30px;
+  line-height: 30px;
+  border-radius: 4px;
+  font-weight: normal;
+}
+
+.pagination-container :deep(.el-pagination .el-pager li.is-active) {
+  background-color: #409eff;
+  color: #fff;
+  font-weight: bold;
+}
+
+/* 图片上传样式 */
+.avatar-uploader {
+  width: 100%;
+  text-align: center;
+}
+
+.avatar-uploader .avatar {
+  width: 120px;
+  height: 120px;
+  display: block;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.avatar-uploader .el-upload {
+  border: 1px dashed #d9d9d9;
+  border-radius: 8px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+  width: 120px;
+  height: 120px;
+  line-height: 120px;
+  text-align: center;
+  margin: 0 auto;
+}
+
+.avatar-uploader .el-upload:hover {
+  border-color: #409eff;
+}
+
+.avatar-uploader-icon {
+  font-size: 28px;
+  color: #8c939d;
+  width: 120px;
+  height: 120px;
+  line-height: 120px;
+  text-align: center;
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 10px;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.clear-image {
+  padding: 0;
+  margin-left: 5px;
+  color: #f56c6c;
+}
+
+.clear-image:hover {
+  color: #f78989;
+}
+
+/* 确保图片预览区域大小一致 */
+.avatar {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.avatar-uploader .avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
 }
 </style> 
