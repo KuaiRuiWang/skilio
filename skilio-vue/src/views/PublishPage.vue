@@ -32,8 +32,9 @@
           </div>
           <div class="form-group">
             <label class="form-label">技能分类<span>*</span></label>
-            <el-select v-model="teachForm.category" placeholder="请选择分类" class="form-select">
-              <el-option v-for="item in categories" :key="item.value" :label="item.label" :value="item.value" />
+            <el-select v-model="teachForm.category" placeholder="请选择分类" class="form-select" :loading="categoriesLoading"
+              @focus="fetchCategories">
+              <el-option v-for="item in categories" :key="item.id" :label="item.label" :value="item.value" />
             </el-select>
           </div>
         </div>
@@ -83,7 +84,7 @@
           <div class="form-group">
             <label class="form-label">总价格<span>*</span></label>
             <div class="price-input">
-              <el-input-number v-model="teachForm.price" :min="1" :max="10000" />
+              <el-input-number v-model="teachForm.price" :min="0" :max="10000" />
               <div class="price-unit">技能币</div>
             </div>
             <div class="form-hint">合理的价格更容易获得匹配</div>
@@ -92,7 +93,15 @@
 
         <div class="form-actions">
           <el-button class="btn-outline" @click="saveAsDraft('teach')">保存草稿</el-button>
+          <el-button class="btn-danger" @click="handleClearDraft('teach')">清除草稿</el-button>
           <el-button type="primary" class="btn-primary" @click="publishSkill('teach')">立即发布</el-button>
+        </div>
+        <!-- 草稿状态提示 -->
+        <div v-if="hasDraft.teach" class="draft-status">
+          <el-icon>
+            <InfoFilled />
+          </el-icon>
+          <span>有未发布的草稿 ({{ formatDraftTime(draftTimestamps.teach) }})</span>
         </div>
       </div>
 
@@ -111,8 +120,9 @@
           </div>
           <div class="form-group">
             <label class="form-label">技能分类<span>*</span></label>
-            <el-select v-model="learnForm.category" placeholder="请选择分类" class="form-select">
-              <el-option v-for="item in categories" :key="item.value" :label="item.label" :value="item.value" />
+            <el-select v-model="learnForm.category" placeholder="请选择分类" class="form-select" :loading="categoriesLoading"
+              @focus="fetchCategories">
+              <el-option v-for="item in categories" :key="item.id" :label="item.label" :value="item.value" />
             </el-select>
           </div>
         </div>
@@ -139,7 +149,7 @@
           <div class="form-group">
             <label class="form-label">总价格<span>*</span></label>
             <div class="price-input">
-              <el-input-number v-model="learnForm.price" :min="1" :max="10000" />
+              <el-input-number v-model="learnForm.price" :min="0" :max="10000" />
               <div class="price-unit">技能币</div>
             </div>
             <div class="form-hint">合理的价格更容易获得匹配</div>
@@ -148,7 +158,15 @@
 
         <div class="form-actions">
           <el-button class="btn-outline" @click="saveAsDraft('learn')">保存草稿</el-button>
+          <el-button class="btn-danger" @click="handleClearDraft('learn')">清除草稿</el-button>
           <el-button type="primary" class="btn-primary" @click="publishSkill('learn')">立即发布</el-button>
+        </div>
+        <!-- 草稿状态提示 -->
+        <div v-if="hasDraft.learn" class="draft-status">
+          <el-icon>
+            <InfoFilled />
+          </el-icon>
+          <span>有未发布的草稿 ({{ formatDraftTime(draftTimestamps.learn) }})</span>
         </div>
       </div>
     </div>
@@ -156,36 +174,62 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref, reactive, onMounted, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { useRouter } from 'vue-router'
 import {
   InfoFilled, Document, Picture, Money, Plus
 } from '@element-plus/icons-vue'
+import { publishTeachSkill, publishLearnSkill, listCategories } from '../api/course'
+import type { TeachSkillRequest, LearnSkillRequest } from '../api/course'
+
+// 分类选项类型
+interface CategoryOption {
+  id: number
+  value: string
+  label: string
+  categoryName: string
+  status: boolean
+}
 
 defineOptions({
   name: 'PublishPage'
 })
 
+const router = useRouter()
+
 // 发布类型
 const publishType = ref('teach')
 
-// 技能分类
-const categories = [
-  { value: 'programming', label: '编程开发' },
-  { value: 'design', label: '设计创意' },
-  { value: 'language', label: '语言学习' },
-  { value: 'music', label: '音乐艺术' },
-  { value: 'sports', label: '运动健身' },
-  { value: 'career', label: '职场技能' },
-  { value: 'life', label: '生活技巧' }
-]
+// 技能分类列表
+const categories = ref<CategoryOption[]>([])
+const categoriesLoading = ref(false)
+
+// 获取技能分类
+const fetchCategories = async () => {
+  categoriesLoading.value = true
+  try {
+    const result = await listCategories()
+    categories.value = result.map(item => ({
+      ...item,
+      value: item.id.toString(),
+      label: item.categoryName
+    }))
+    console.log('分类数据获取成功:', categories.value)
+  } catch (error) {
+    console.error('获取分类数据失败:', error)
+    ElMessage.error('获取分类数据失败，请刷新页面重试')
+  } finally {
+    categoriesLoading.value = false
+  }
+}
 
 // 我能教表单数据
 const teachForm = reactive({
   title: '',
   category: '',
   description: '',
-  price: 20,
+  price: 0,
 })
 
 // 想学习表单数据
@@ -193,40 +237,257 @@ const learnForm = reactive({
   title: '',
   category: '',
   description: '',
-  price: 15,
+  price: 0,
 })
 
 const coverUrl = ref('')
 
-// 保存为草稿
+// 本地存储键名
+const TEACH_DRAFT_KEY = 'skillioTeachDraft'
+const LEARN_DRAFT_KEY = 'skillioLearnDraft'
+const COVER_URL_KEY = 'skillioCoverUrl'
+
+// 草稿状态
+const hasDraft = reactive({
+  teach: false,
+  learn: false
+})
+
+// 草稿时间戳
+const draftTimestamps = reactive({
+  teach: '',
+  learn: ''
+})
+
+// 格式化草稿保存时间
+const formatDraftTime = (timestamp: string) => {
+  if (!timestamp) return '刚刚'
+
+  const draftDate = new Date(timestamp)
+  const now = new Date()
+  const diffMs = now.getTime() - draftDate.getTime()
+  const diffMins = Math.floor(diffMs / (1000 * 60))
+
+  if (diffMins < 1) return '刚刚'
+  if (diffMins < 60) return `${diffMins}分钟前`
+
+  const diffHours = Math.floor(diffMins / 60)
+  if (diffHours < 24) return `${diffHours}小时前`
+
+  const diffDays = Math.floor(diffHours / 24)
+  if (diffDays < 30) return `${diffDays}天前`
+
+  const month = draftDate.getMonth() + 1
+  const day = draftDate.getDate()
+  return `${month}月${day}日`
+}
+
+// 保存为草稿（存储到localStorage）
 const saveAsDraft = (formType: 'teach' | 'learn') => {
-  const form = formType === 'teach' ? teachForm : learnForm
-  console.log('保存草稿:', form)
-  ElMessage.success('已保存为草稿')
+  try {
+    const form = formType === 'teach' ? teachForm : learnForm
+
+    if (!form.title && !form.category && !form.description) {
+      ElMessage.warning('表单没有内容，无需保存')
+      return
+    }
+
+    const now = new Date().toISOString()
+
+    // 准备要保存的数据
+    const draftData = formType === 'teach'
+      ? {
+        title: teachForm.title,
+        category: teachForm.category,
+        description: teachForm.description,
+        price: teachForm.price,
+        timestamp: now
+      }
+      : {
+        title: learnForm.title,
+        category: learnForm.category,
+        description: learnForm.description,
+        price: learnForm.price,
+        timestamp: now
+      };
+
+    // 保存到localStorage
+    localStorage.setItem(
+      formType === 'teach' ? TEACH_DRAFT_KEY : LEARN_DRAFT_KEY,
+      JSON.stringify(draftData)
+    )
+
+    // 如果是教学技能，还需要保存封面URL
+    if (formType === 'teach' && coverUrl.value) {
+      localStorage.setItem(COVER_URL_KEY, coverUrl.value)
+    }
+
+    // 更新草稿状态
+    hasDraft[formType] = true
+    draftTimestamps[formType] = now
+
+    ElMessage.success('已保存为草稿')
+  } catch (error) {
+    console.error('保存草稿失败:', error)
+    ElMessage.error('保存草稿失败，请检查浏览器存储是否可用')
+  }
+}
+
+// 加载草稿
+const loadDraft = (formType: 'teach' | 'learn') => {
+  try {
+    const key = formType === 'teach' ? TEACH_DRAFT_KEY : LEARN_DRAFT_KEY
+    const draftJson = localStorage.getItem(key)
+
+    if (draftJson) {
+      const draft = JSON.parse(draftJson)
+      const form = formType === 'teach' ? teachForm : learnForm
+
+      // 恢复表单数据
+      form.title = draft.title || ''
+      form.category = draft.category || ''
+      form.description = draft.description || ''
+      form.price = draft.price || (formType === 'teach' ? 0 : 0)
+
+      // 更新草稿状态
+      hasDraft[formType] = true
+      draftTimestamps[formType] = draft.timestamp || ''
+
+      // 如果是教学技能，还需要恢复封面URL
+      if (formType === 'teach') {
+        coverUrl.value = localStorage.getItem(COVER_URL_KEY) || ''
+      }
+
+      ElMessage.success('已加载上次保存的草稿')
+      return true
+    }
+
+    // 没有草稿，重置状态
+    hasDraft[formType] = false
+    draftTimestamps[formType] = ''
+
+    return false
+  } catch (error) {
+    console.error('加载草稿失败:', error)
+    return false
+  }
+}
+
+// 清除草稿
+const clearDraft = (formType: 'teach' | 'learn') => {
+  const key = formType === 'teach' ? TEACH_DRAFT_KEY : LEARN_DRAFT_KEY
+  localStorage.removeItem(key)
+  if (formType === 'teach') {
+    localStorage.removeItem(COVER_URL_KEY)
+  }
+
+  // 更新草稿状态
+  hasDraft[formType] = false
+  draftTimestamps[formType] = ''
+}
+
+// 处理清除草稿按钮点击
+const handleClearDraft = (formType: 'teach' | 'learn') => {
+  ElMessageBox.confirm(
+    '确定要清除草稿吗？此操作不可恢复。',
+    '清除草稿',
+    {
+      confirmButtonText: '确定清除',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }
+  )
+    .then(() => {
+      // 清除草稿
+      clearDraft(formType)
+
+      // 重置表单
+      const form = formType === 'teach' ? teachForm : learnForm
+      form.title = ''
+      form.category = ''
+      form.description = ''
+      form.price = formType === 'teach' ? 0 : 0
+
+      // 如果是教学技能，还需要清除封面
+      if (formType === 'teach') {
+        coverUrl.value = ''
+      }
+
+      ElMessage.success('草稿已清除')
+    })
+    .catch(() => {
+      // 用户取消操作
+    })
 }
 
 // 发布技能
-const publishSkill = (formType: 'teach' | 'learn') => {
-  const form = formType === 'teach' ? teachForm : learnForm
+const publishSkill = async (formType: 'teach' | 'learn') => {
+  try {
+    const form = formType === 'teach' ? teachForm : learnForm
 
-  // 表单验证
-  if (!form.title) {
-    ElMessage.error('请填写标题')
-    return
+    // 表单验证
+    if (!form.title) {
+      ElMessage.error('请填写标题')
+      return
+    }
+
+    if (!form.category) {
+      ElMessage.error('请选择分类')
+      return
+    }
+
+    if (!form.description) {
+      ElMessage.error('请填写描述')
+      return
+    }
+
+    // 对于教授技能，需要验证封面
+    if (formType === 'teach' && !coverUrl.value) {
+      ElMessage.warning('建议上传课程封面，让你的技能更吸引人')
+    }
+
+    // 准备请求数据
+    if (formType === 'teach') {
+      const teachData: TeachSkillRequest = {
+        courseName: teachForm.title,
+        categoryId: Number(teachForm.category),
+        description: teachForm.description,
+        skillcoinPrice: teachForm.price,
+        imageUrl: coverUrl.value
+      }
+
+      // 发布教授技能
+      await publishTeachSkill(teachData)
+      ElMessage.success('发布成功！')
+
+      // 发布成功后清除草稿
+      clearDraft('teach')
+
+      // 发布成功后跳转到首页或其他页面
+      router.push('/discover')
+    } else {
+      const learnData: LearnSkillRequest = {
+        courseName: learnForm.title,
+        categoryId: Number(learnForm.category),
+        description: learnForm.description,
+        skillcoinPrice: learnForm.price,
+        imageUrl: '' // 想学习的技能可能不需要封面
+      }
+
+      // 发布学习需求
+      await publishLearnSkill(learnData)
+      ElMessage.success('发布成功！')
+
+      // 发布成功后清除草稿
+      clearDraft('learn')
+
+      // 发布成功后跳转到首页或其他页面
+      router.push('/discover')
+    }
+  } catch (error) {
+    console.error('发布失败:', error)
+    ElMessage.error('发布失败，请重试')
   }
-
-  if (!form.category) {
-    ElMessage.error('请选择分类')
-    return
-  }
-
-  if (!form.description) {
-    ElMessage.error('请填写描述')
-    return
-  }
-
-  console.log('发布技能:', form)
-  ElMessage.success('发布成功！')
 }
 
 // 上传前验证
@@ -255,6 +516,20 @@ const handleCoverSuccess = (res: any) => {
 const handleCoverError = () => {
   ElMessage.error('封面上传失败，请重试')
 }
+
+// 组件挂载时自动加载草稿
+onMounted(() => {
+  // 获取分类数据
+  fetchCategories()
+
+  // 根据当前选中的类型加载对应的草稿
+  loadDraft(publishType.value as 'teach' | 'learn')
+
+  // 监听类型切换，加载对应草稿
+  watch(publishType, (newType) => {
+    loadDraft(newType as 'teach' | 'learn')
+  })
+})
 </script>
 
 <style scoped>
@@ -412,6 +687,23 @@ const handleCoverError = () => {
   color: #ff6b4a;
 }
 
+/* 草稿状态提示 */
+.draft-status {
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  color: #1890ff;
+  font-size: 14px;
+  padding: 10px 15px;
+  background-color: #e6f7ff;
+  border-radius: 8px;
+}
+
+.draft-status .el-icon {
+  font-size: 16px;
+  margin-right: 8px;
+}
+
 /* 按钮 */
 .form-actions {
   display: flex;
@@ -428,6 +720,17 @@ const handleCoverError = () => {
 .btn-outline {
   color: #4a6bff;
   border-color: #4a6bff;
+}
+
+.btn-danger {
+  color: #f56c6c;
+  border-color: #f56c6c;
+}
+
+.btn-danger:hover {
+  background-color: #f56c6c;
+  color: white;
+  border-color: #f56c6c;
 }
 
 /* 响应式设计 */

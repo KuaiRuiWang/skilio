@@ -45,7 +45,9 @@
             <p class="-bio">{{ skill.bio }}</p>
           </div>
           <div class="-actions">
-            <el-button type="primary" size="large" class="action-btn" @click="goToBooking">立即学习</el-button>
+            <el-button type="primary" size="large" class="action-btn" @click="goToBooking">
+              {{ skill.type === 1 ? '想学习' : '我能教' }}
+            </el-button>
             <el-button size="large" class="action-btn" @click="viewProfile">查看主页</el-button>
           </div>
         </div>
@@ -111,13 +113,17 @@ const viewProfile = () => {
   router.push(`/profile?userId=${skill.value.userId}`)
 }
 
-// 跳转到预约页面
+// 跳转到预约页面，根据课程类型决定行为
 const goToBooking = () => {
+  // 获取当前课程类型
+  const courseType = skill.value.type
+
   router.push({
     path: '/booking',
     query: {
       id: skill.value.id,
-      courseName: encodeURIComponent(skill.value.courseName)
+      courseName: encodeURIComponent(skill.value.courseName),
+      actionType: courseType === 1 ? 'learn' : 'teach' // 添加动作类型
     }
   })
 }

@@ -87,11 +87,10 @@ defineOptions({
 
 const router = useRouter()
 const activeTab = ref('all')
-const activeFilter = ref('all')
+const activeFilter = ref('match')
 
 // 筛选选项
 const filters = [
-  { label: '全部', value: 'all' },
   { label: '匹配度优先', value: 'match' },
   { label: '价格低到高', value: 'price_asc' },
   { label: '价格高到低', value: 'price_desc' }
@@ -193,7 +192,7 @@ const getMatchScoreTextClass = (score: number) => {
 
 // 重置筛选条件
 const resetFilters = () => {
-  activeFilter.value = 'all'
+  activeFilter.value = 'match'
 }
 
 // 应用筛选

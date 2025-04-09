@@ -19,6 +19,33 @@ export interface Course {
   updateTime: string
 }
 
+// 发布"我能教"技能的请求参数
+export interface TeachSkillRequest {
+  userId?: number       // 用户ID，后端可能会从token获取
+  categoryId: number    // 技能分类ID
+  courseName: string    // 技能课程名称
+  description: string   // 详细描述
+  imageUrl?: string     // 课程封面图URL
+  skillcoinPrice: number // 技能币价格
+}
+
+// 发布"想学习"技能的请求参数
+export interface LearnSkillRequest {
+  userId?: number       // 用户ID，后端可能会从token获取
+  categoryId: number    // 技能分类ID
+  courseName: string    // 技能课程名称
+  description: string   // 学习需求描述
+  imageUrl?: string     // 技能图片URL (在想学习表中为必填，但前端可能不需要)
+  skillcoinPrice: number // 技能币价格
+}
+
+// API响应通用类型
+interface ApiResponse<T> {
+  code: number
+  msg: string
+  data: T
+}
+
 // 带用户信息的课程类型定义
 export interface CourseWithUser extends Course {
   userName: string
@@ -68,6 +95,39 @@ export interface SkillDetails{
   bio:string
 }
 
+/**
+ * 发布"我能教"技能
+ * @param teachData 教学技能数据
+ * @returns Promise<void> 发布成功后不需要返回值
+ */
+export function publishTeachSkill(teachData: TeachSkillRequest): Promise<void> {
+  console.log('发布"我能教"技能:', teachData)
+  return http.post<ApiResponse<any>>('/course/course/publish/teach', teachData)
+    .then(response => {
+      console.log('发布"我能教"技能成功:', response)
+    })
+    .catch(error => {
+      console.error('发布"我能教"技能失败:', error)
+      throw error
+    })
+}
+
+/**
+ * 发布"想学习"技能
+ * @param learnData 学习需求数据
+ * @returns Promise<void> 发布成功后不需要返回值
+ */
+export function publishLearnSkill(learnData: LearnSkillRequest): Promise<void> {
+  console.log('发布"想学习"技能:', learnData)
+  return http.post<ApiResponse<any>>('/course/course/publish/learn', learnData)
+    .then(response => {
+      console.log('发布"想学习"技能成功:', response)
+    })
+    .catch(error => {
+      console.error('发布"想学习"技能失败:', error)
+      throw error
+    })
+}
 
 /**
  * 根据技能ID获取技能详情
