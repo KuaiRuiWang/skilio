@@ -18,7 +18,7 @@ import com.hnuit.skilio.pojo.dto.WxUserLoginDTO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.infra.basic.entity.VerificationCodes;
 import com.hnuit.skilio.server.infra.basic.service.IVerificationCodesService;
-import com.hnuit.skilio.server.infra.basic.service.UserService;
+import com.hnuit.skilio.server.infra.basic.service.IUserService;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserInfoDTO;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserPasswordDTO;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserSignInByEmailDTO;
@@ -27,6 +27,7 @@ import com.hnuit.skilio.server.web.wxUser.service.UserDomainService;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -54,7 +55,7 @@ public class UserDomainServiceImpl  implements UserDomainService {
     private String encryptionKey;
 
     @Resource
-    private UserService userService;
+    private IUserService userService;
 
     @Resource
     private IVerificationCodesService verificationCodesService;

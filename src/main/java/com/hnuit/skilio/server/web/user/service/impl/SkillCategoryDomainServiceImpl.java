@@ -19,22 +19,20 @@ import java.util.stream.Collectors;
 @Service("webSkillCategoryDomainServiceImpl")
 public class SkillCategoryDomainServiceImpl implements SkillCategoryDomainService {
 
-  @Resource
-  private ISkillCategoriesService skillCategoriesService;
+    private ISkillCategoriesService skillCategoriesService;
 
-  @Override
-  public List<SkillCategoryVO> listCategories() {
-    // 获取所有分类
-    List<SkillCategories> categories = skillCategoriesService.list();
+    public List<SkillCategoryVO> listCategories() {
+        // 获取所有分类
+        List<SkillCategories> categories = skillCategoriesService.list();
 
-    // 转换为VO并过滤出启用的分类
-    return categories.stream()
-        .filter(SkillCategories::getStatus)
-        .map(category -> {
-          SkillCategoryVO vo = new SkillCategoryVO();
-          BeanUtils.copyProperties(category, vo);
-          return vo;
-        })
-        .collect(Collectors.toList());
-  }
+        // 转换为VO并过滤出启用的分类
+        return categories.stream()
+                .filter(SkillCategories::getStatus)
+                .map(category -> {
+                    SkillCategoryVO vo = new SkillCategoryVO();
+                    BeanUtils.copyProperties(category, vo);
+                    return vo;
+                })
+                .collect(Collectors.toList());
+    }
 }

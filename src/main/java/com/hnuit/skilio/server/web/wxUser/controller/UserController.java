@@ -32,7 +32,7 @@ import java.util.HashMap;
 @RequestMapping("/wxUser/user")
 public class UserController {
 
-    @Resource
+    @Resource(name = "wxUserDomainService")
     private UserDomainService userDomainService;
 
     @Resource

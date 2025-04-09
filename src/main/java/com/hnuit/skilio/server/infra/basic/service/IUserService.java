@@ -4,8 +4,13 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 
 /**
- * 用户服务接口，提供用户相关的业务逻辑操作
+ * <p>
+ * 用户 服务类
+ * </p>
+ *
+ * @author author
+ * @since 2025-04-05
  */
-public interface UserService extends IService<User> {
-
-}
+public interface IUserService extends IService<User> {
+    
+} 

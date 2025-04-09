@@ -27,7 +27,7 @@ public class Orders implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 自增主键
+     * 主键
      */
     private Long id;
 
@@ -60,16 +60,6 @@ public class Orders implements Serializable {
      * 订单状态(进行中,已完成)
      */
     private String status;
-
-    /**
-     * 预约开始时间
-     */
-    private LocalDateTime startTime;
-
-    /**
-     * 预约结束时间
-     */
-    private LocalDateTime endTime;
 
     /**
      * 订单创建时间

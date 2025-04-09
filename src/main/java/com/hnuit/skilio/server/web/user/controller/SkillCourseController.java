@@ -1,14 +1,14 @@
 package com.hnuit.skilio.server.web.user.controller;
 
 import com.hnuit.skilio.common.result.Result;
+import com.hnuit.skilio.server.web.user.pojo.vo.CourseDetailsVO;
 import com.hnuit.skilio.server.web.user.pojo.vo.CourseWithUserVO;
 import com.hnuit.skilio.server.web.user.service.SkillCourseDomainService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
 import javax.annotation.Resource;
 import java.util.List;
 
@@ -29,16 +29,17 @@ public class SkillCourseController {
 
     /**
      * 获取推荐课程列表
-     * 
+     *
      * @param type          课程类型，0表示想学，1表示想教
      * @param categoryId    分类ID，可选参数
      * @param searchKeyword 搜索关键字，用于模糊匹配课程名和用户名，可选参数
      * @return 包含推荐课程列表的通用结果对象
      */
+    @Operation(summary = "类型，分类，关键字查找", description = "根据类型，分类，关键字进行查找")
     @GetMapping("/recommended")
     public Result<List<CourseWithUserVO>> getRecommendedCourses(
             @RequestParam Integer type,
-            @RequestParam(required = false) Integer categoryId, // 修改为可选参数
+            @RequestParam Integer categoryId,
             @RequestParam(required = false) String searchKeyword // 添加搜索关键字参数
     ) {
         log.info("筛选的类型为：{}，分类ID为：{}，搜索关键字为：{}",
@@ -55,7 +56,23 @@ public class SkillCourseController {
         // 调用课程服务获取推荐课程列表，传入type、categoryId和searchKeyword
         List<CourseWithUserVO> courses = skillCourseDomainService.getRecommendedCourses(type, categoryId,
                 searchKeyword);
+
         // 返回包含推荐课程列表的成功结果
         return Result.success(courses);
     }
+
+    /**
+     * 课程详情查询
+     *
+     * @param courseId
+     * @return
+     */
+    @Operation(summary = "获取技能详细信息", description = "根据课程id进行技能详细信息获取包括用户基本信息")
+    @GetMapping("/details/{courseId}")
+    public Result<CourseDetailsVO> getSkillDetail(@PathVariable Long courseId) {
+        CourseDetailsVO courseDetailsVO = skillCourseDomainService.getSkillDetail(courseId);
+        return Result.success(courseDetailsVO);
+    }
+
+
 }
