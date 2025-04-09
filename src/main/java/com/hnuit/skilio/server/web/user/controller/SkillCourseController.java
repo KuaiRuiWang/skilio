@@ -1,6 +1,8 @@
 package com.hnuit.skilio.server.web.user.controller;
 
 import com.hnuit.skilio.common.result.Result;
+import com.hnuit.skilio.server.web.user.pojo.dto.LearnDTO;
+import com.hnuit.skilio.server.web.user.pojo.dto.TeachDTO;
 import com.hnuit.skilio.server.web.user.pojo.vo.CourseDetailsVO;
 import com.hnuit.skilio.server.web.user.pojo.vo.CourseWithUserVO;
 import com.hnuit.skilio.server.web.user.service.SkillCourseDomainService;
@@ -77,16 +79,42 @@ public class SkillCourseController {
     /**
      * 获取推荐课程列表
      *
-     * @param type          课程类型，0表示想学，1表示想教
-     * @param pageSize   返回数量
+     * @param type     课程类型，0表示想学，1表示想教
+     * @param pageSize 返回数量
      */
     @GetMapping("/related")
     public Result<List<CourseWithUserVO>> getRelatedByType(
             @RequestParam Integer type,
             @RequestParam Integer pageSize) {
-        List<CourseWithUserVO> courses = skillCourseDomainService.getRelatedByType(type,pageSize);
+        List<CourseWithUserVO> courses = skillCourseDomainService.getRelatedByType(type, pageSize);
         return Result.success(courses);
     }
 
+    /**
+     * 发布"我能教"技能
+     *
+     * @param teachDTO 教授技能DTO对象
+     * @return 操作结果
+     */
+    @Operation(summary = "发布教授技能", description = "发布一个新的教授技能课程")
+    @PostMapping("/publish/teach")
+    public Result<Void> publishTeachSkill(@RequestBody TeachDTO teachDTO) {
+        log.info("发布教授技能课程: {}", teachDTO);
+        skillCourseDomainService.publishTeachSkill(teachDTO);
+        return Result.success();
+    }
 
+    /**
+     * 发布"想学习"技能
+     *
+     * @param learnDTO 学习需求DTO对象
+     * @return 操作结果
+     */
+    @Operation(summary = "发布学习需求", description = "发布一个新的学习需求")
+    @PostMapping("/publish/learn")
+    public Result<Void> publishLearnSkill(@RequestBody LearnDTO learnDTO) {
+        log.info("发布学习需求: {}", learnDTO);
+        skillCourseDomainService.publishLearnSkill(learnDTO);
+        return Result.success();
+    }
 }

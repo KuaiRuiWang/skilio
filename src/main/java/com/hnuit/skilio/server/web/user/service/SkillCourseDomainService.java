@@ -1,5 +1,7 @@
 package com.hnuit.skilio.server.web.user.service;
 
+import com.hnuit.skilio.server.web.user.pojo.dto.LearnDTO;
+import com.hnuit.skilio.server.web.user.pojo.dto.TeachDTO;
 import com.hnuit.skilio.server.web.user.pojo.vo.CourseDetailsVO;
 import com.hnuit.skilio.server.web.user.pojo.vo.CourseWithUserVO;
 
@@ -26,4 +28,18 @@ public interface SkillCourseDomainService {
     CourseDetailsVO getSkillDetail(Long courseId);
 
     List<CourseWithUserVO> getRelatedByType(Integer type, Integer pageSize);
+
+    /**
+     * 发布"我能教"技能
+     *
+     * @param teachDTO 教授技能DTO对象
+     */
+    void publishTeachSkill(TeachDTO teachDTO);
+
+    /**
+     * 发布"想学习"技能
+     *
+     * @param learnDTO 学习需求DTO对象
+     */
+    void publishLearnSkill(LearnDTO learnDTO);
 }

@@ -3,12 +3,18 @@ package com.hnuit.skilio.server.web.user.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Assert;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
+import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.server.infra.basic.entity.SkillCourses;
+import com.hnuit.skilio.server.infra.basic.entity.SkillLearn;
+import com.hnuit.skilio.server.infra.basic.entity.SkillTeach;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.infra.basic.mapper.SkillCoursesMapper;
 import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;
-
+import com.hnuit.skilio.server.infra.basic.service.ISkillLearnService;
+import com.hnuit.skilio.server.infra.basic.service.ISkillTeachService;
 import com.hnuit.skilio.server.infra.basic.service.IUserService;
+import com.hnuit.skilio.server.web.user.pojo.dto.LearnDTO;
+import com.hnuit.skilio.server.web.user.pojo.dto.TeachDTO;
 import com.hnuit.skilio.server.web.user.pojo.vo.CourseDetailsVO;
 import com.hnuit.skilio.server.web.user.pojo.vo.CourseWithUserVO;
 import com.hnuit.skilio.server.web.user.service.SkillCourseDomainService;
@@ -17,6 +23,8 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -27,6 +35,12 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
 
     @Resource
     private ISkillCoursesService skillCourseService;
+
+    @Resource
+    private ISkillTeachService skillTeachService;
+
+    @Resource
+    private ISkillLearnService skillLearnService;
 
     @Resource
     private IUserService userService;
@@ -40,12 +54,14 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
         Set<Long> matchedUserIds = null;
         if (searchKeyword != null && !searchKeyword.trim().isEmpty()) {
             // 查询用户名包含关键字的用户
-            LambdaQueryWrapper<User> userQuery = new LambdaQueryWrapper<User>().like(User::getUsername, searchKeyword.trim());
+            LambdaQueryWrapper<User> userQuery = new LambdaQueryWrapper<User>().like(User::getUsername,
+                    searchKeyword.trim());
             matchedUserIds = userService.list(userQuery).stream().map(User::getId).collect(Collectors.toSet());
         }
 
         // 2. 构建课程查询条件
-        LambdaQueryWrapper<SkillCourses> queryWrapper = new LambdaQueryWrapper<SkillCourses>().eq(SkillCourses::getType, type).eq(SkillCourses::getStatus, 1) // 假设1是正常状态
+        LambdaQueryWrapper<SkillCourses> queryWrapper = new LambdaQueryWrapper<SkillCourses>()
+                .eq(SkillCourses::getType, type).eq(SkillCourses::getStatus, 1) // 假设1是正常状态
                 .eq(categoryId != null, SkillCourses::getCategoryId, categoryId); // 如果categoryId不为空，则添加分类条件
 
         // 3. 添加搜索条件：课程名称模糊匹配 OR 用户ID在匹配列表中
@@ -77,7 +93,8 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
         Set<Long> userIds = courses.stream().map(SkillCourses::getUserId).collect(Collectors.toSet());
 
         // 7. 批量查询用户信息
-        Map<Long, User> userMap = userService.listByIds(userIds).stream().collect(Collectors.toMap(User::getId, user -> user));
+        Map<Long, User> userMap = userService.listByIds(userIds).stream()
+                .collect(Collectors.toMap(User::getId, user -> user));
 
         // 8. 组装VO
         return courses.stream().map(course -> {
@@ -96,6 +113,7 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
 
     /**
      * 根据课程id查询课程详细信息
+     * 
      * @param courseId
      * @return
      */
@@ -116,12 +134,16 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
         Assert.notNull(user, "课程发布者不存在");
 
         // 3. 组装VO对象
-        return CourseDetailsVO.builder().id(course.getId()).type(course.getType()).courseName(course.getCourseName()).imageUrl(course.getImageUrl()).skillcoinPrice(course.getSkillcoinPrice().intValue()).description(course.getDescription()).userId(user.getId().intValue()).username(user.getUsername()).avatarUrl(user.getAvatarUrl()).bio(user.getBio()).build();
+        return CourseDetailsVO.builder().id(course.getId()).type(course.getType()).courseName(course.getCourseName())
+                .imageUrl(course.getImageUrl()).skillcoinPrice(course.getSkillcoinPrice().intValue())
+                .description(course.getDescription()).userId(user.getId().intValue()).username(user.getUsername())
+                .avatarUrl(user.getAvatarUrl()).bio(user.getBio()).build();
     }
 
     /**
      * 根据课程类型获取推荐课程（带用户信息）
-     * @param type 课程类型(0:想学, 1:想教)
+     * 
+     * @param type     课程类型(0:想学, 1:想教)
      * @param pageSize 返回数量
      * @return 带用户信息的课程列表
      */
@@ -145,8 +167,8 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
 
         // 3. 批量查询关联用户
         Map<Long, User> userMap = userService.listByIds(
-                courses.stream().map(SkillCourses::getUserId).collect(Collectors.toSet())
-        ).stream().collect(Collectors.toMap(User::getId, Function.identity()));
+                courses.stream().map(SkillCourses::getUserId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
 
         // 4. 组装VO对象
         return courses.stream().map(course -> {
@@ -160,5 +182,107 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
             }
             return vo;
         }).collect(Collectors.toList());
+    }
+
+    /**
+     * 发布"我能教"技能
+     *
+     * @param teachDTO 教授技能DTO对象
+     */
+    @Override
+    public void publishTeachSkill(TeachDTO teachDTO) {
+        // 获取当前登录用户ID
+        Long userId = BaseContext.getCurrentId();
+
+        // 1. 创建并保存skill_courses表的记录
+        SkillCourses course = new SkillCourses();
+        course.setUserId(userId);
+        course.setType(1); // 1表示"我能教"类型
+        course.setCourseName(teachDTO.getCourseName());
+        course.setCategoryId(teachDTO.getCategoryId().longValue());
+        course.setDescription(teachDTO.getDescription());
+        course.setImageUrl(teachDTO.getImageUrl());
+        course.setSkillcoinPrice(new BigDecimal(teachDTO.getSkillcoinPrice()));
+        course.setStatus(1); // 默认状态为可见/有效
+        course.setCreateTime(LocalDateTime.now());
+        course.setUpdateTime(LocalDateTime.now());
+
+        // 保存到数据库
+        boolean success = skillCourseService.save(course);
+        if (!success) {
+            log.error("发布教授技能失败: {}", teachDTO);
+            throw new RuntimeException("发布教授技能失败");
+        }
+
+        // 2. 创建并保存skill_teach表的记录
+        SkillTeach skillTeach = new SkillTeach();
+        skillTeach.setUserId(userId);
+        skillTeach.setCategoryId(course.getCategoryId());
+        skillTeach.setCourseName(teachDTO.getCourseName());
+        skillTeach.setDescription(teachDTO.getDescription());
+        skillTeach.setImageUrl(teachDTO.getImageUrl());
+        skillTeach.setSkillcoinPrice(new BigDecimal(teachDTO.getSkillcoinPrice()));
+        skillTeach.setStatus(1); // 默认状态为可见/有效
+        skillTeach.setCreateTime(LocalDateTime.now());
+        skillTeach.setUpdateTime(LocalDateTime.now());
+
+        boolean teachSuccess = skillTeachService.save(skillTeach);
+        if (!teachSuccess) {
+            log.error("发布教授技能详情失败: {}", teachDTO);
+            throw new RuntimeException("发布教授技能详情失败");
+        }
+
+        log.info("用户{}成功发布教授技能: {}，教授详情ID: {}", userId, course.getId(), skillTeach.getId());
+    }
+
+    /**
+     * 发布"想学习"技能
+     *
+     * @param learnDTO 学习需求DTO对象
+     */
+    @Override
+    public void publishLearnSkill(LearnDTO learnDTO) {
+        // 获取当前登录用户ID
+        Long userId = BaseContext.getCurrentId();
+
+        // 1. 创建并保存skill_courses表的记录
+        SkillCourses course = new SkillCourses();
+        course.setUserId(userId);
+        course.setType(0); // 0表示"想学习"类型
+        course.setCourseName(learnDTO.getCourseName());
+        course.setCategoryId(learnDTO.getCategoryId().longValue());
+        course.setDescription(learnDTO.getDescription());
+        course.setImageUrl(learnDTO.getImageUrl());
+        course.setSkillcoinPrice(new BigDecimal(learnDTO.getSkillcoinPrice()));
+        course.setStatus(1); // 默认状态为可见/有效
+        course.setCreateTime(LocalDateTime.now());
+        course.setUpdateTime(LocalDateTime.now());
+
+        // 保存到数据库
+        boolean success = skillCourseService.save(course);
+        if (!success) {
+            log.error("发布学习需求失败: {}", learnDTO);
+            throw new RuntimeException("发布学习需求失败");
+        }
+
+        // 2. 创建并保存skill_learn表的记录
+        SkillLearn skillLearn = new SkillLearn();
+        skillLearn.setUserId(userId);
+        skillLearn.setCategoryId(course.getCategoryId());
+        skillLearn.setCourseName(learnDTO.getCourseName());
+        skillLearn.setDescription(learnDTO.getDescription());
+        skillLearn.setImageUrl(learnDTO.getImageUrl());
+        skillLearn.setSkillcoinPrice(new BigDecimal(learnDTO.getSkillcoinPrice()));
+        skillLearn.setStatus(1); // 默认状态为可见/有效
+        skillLearn.setCreateTime(LocalDateTime.now());
+        skillLearn.setUpdateTime(LocalDateTime.now());
+
+        boolean learnSuccess = skillLearnService.save(skillLearn);
+        if (!learnSuccess) {
+            log.error("发布学习需求详情失败: {}", learnDTO);
+            throw new RuntimeException("发布学习需求详情失败");
+        }
+
+        log.info("用户{}成功发布学习需求: {}，学习详情ID: {}", userId, course.getId(), skillLearn.getId());
     }
 }
