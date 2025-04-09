@@ -33,31 +33,47 @@ public class JwtTokenUseInterceptor implements HandlerInterceptor {
      * @return
      * @throws Exception
      */
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
+            throws Exception {
 
-        //System.out.println("当前线程ID为："+Thread.currentThread().getId());
+        // System.out.println("当前线程ID为："+Thread.currentThread().getId());
 
-        //判断当前拦截到的是Controller的方法还是其他资源
+        // 判断当前拦截到的是Controller的方法还是其他资源
         if (!(handler instanceof HandlerMethod)) {
-            //当前拦截到的不是动态方法，直接放行
+            // 当前拦截到的不是动态方法，直接放行
             return true;
         }
 
-        //1、从请求头中获取令牌
+        // 1、从请求头中获取令牌（尝试多种可能的请求头名称）
         String token = request.getHeader(jwtProperties.getUserTokenName());
 
-        //2、校验令牌
+        // 如果没有找到，尝试其他可能的请求头名称
+        if (token == null || token.isEmpty()) {
+            token = request.getHeader("Authorization");
+            // 可能带有Bearer前缀，去掉
+            if (token != null && token.startsWith("Bearer ")) {
+                token = token.substring(7);
+            }
+        }
+
+        // 如果还是没找到，尝试从请求参数或cookie中获取
+        if (token == null || token.isEmpty()) {
+            token = request.getParameter("token");
+        }
+
+        // 2、校验令牌
         try {
             log.info("jwt校验:{}", token);
             Claims claims = JwtUtil.parseJWT(jwtProperties.getUserSecretKey(), token);
             Long userId = Long.valueOf(claims.get(JwtClaimsConstant.USER_ID).toString());
             log.info("当前用户id：{}", userId);
-            //设置线程变量
+            // 设置线程变量
             BaseContext.setCurrentId(userId);
-            //3、通过，放行
+            // 3、通过，放行
             return true;
         } catch (Exception ex) {
-            //4、不通过，响应401状态码
+            log.error("JWT验证失败: {}", ex.getMessage());
+            // 4、不通过，响应401状态码
             response.setStatus(401);
             return false;
         }

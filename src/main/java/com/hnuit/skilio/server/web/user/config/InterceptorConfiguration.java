@@ -20,12 +20,16 @@ public class InterceptorConfiguration implements WebMvcConfigurer {
         log.info("开始注册用户端拦截器......");
         // 网页端拦截器
         registry.addInterceptor(jwtTokenUseInterceptor)
-                .addPathPatterns("/user/**")
-                .excludePathPatterns("/user/user/login",
+                .addPathPatterns("/user/**", "/course/course/**")
+                .excludePathPatterns(
+                        "/user/user/login",
                         "/user/user/signUp",
+                        "/course/course/recommended",
+                        "/course/course/details/**",
+                        "/course/course/related",
+                        "/course/course/categories",
                         "/v3/api-docs/**",
                         "/doc.html",
-                        "/webjars/**"
-                );
+                        "/webjars/**");
     }
 }
