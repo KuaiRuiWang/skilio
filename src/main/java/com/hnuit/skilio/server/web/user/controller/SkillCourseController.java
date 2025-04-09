@@ -74,5 +74,19 @@ public class SkillCourseController {
         return Result.success(courseDetailsVO);
     }
 
+    /**
+     * 获取推荐课程列表
+     *
+     * @param type          课程类型，0表示想学，1表示想教
+     * @param pageSize   返回数量
+     */
+    @GetMapping("/related")
+    public Result<List<CourseWithUserVO>> getRelatedByType(
+            @RequestParam Integer type,
+            @RequestParam Integer pageSize) {
+        List<CourseWithUserVO> courses = skillCourseDomainService.getRelatedByType(type,pageSize);
+        return Result.success(courses);
+    }
+
 
 }

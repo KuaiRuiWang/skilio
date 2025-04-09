@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 @Service("webSkillCategoryDomainServiceImpl")
 public class SkillCategoryDomainServiceImpl implements SkillCategoryDomainService {
 
+    @Resource
     private ISkillCategoriesService skillCategoriesService;
 
     public List<SkillCategoryVO> listCategories() {

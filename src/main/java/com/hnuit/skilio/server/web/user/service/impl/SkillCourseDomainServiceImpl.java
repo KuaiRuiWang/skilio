@@ -2,8 +2,10 @@ package com.hnuit.skilio.server.web.user.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Assert;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.hnuit.skilio.server.infra.basic.entity.SkillCourses;
 import com.hnuit.skilio.server.infra.basic.entity.User;
+import com.hnuit.skilio.server.infra.basic.mapper.SkillCoursesMapper;
 import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;
 
 import com.hnuit.skilio.server.infra.basic.service.IUserService;
@@ -15,10 +17,8 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -30,6 +30,9 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
 
     @Resource
     private IUserService userService;
+
+    @Resource
+    private SkillCoursesMapper skillCoursesMapper; // 注入 SkillCoursesMapper
 
     public List<CourseWithUserVO> getRecommendedCourses(Integer type, Integer categoryId, String searchKeyword) {
 
@@ -114,5 +117,48 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
 
         // 3. 组装VO对象
         return CourseDetailsVO.builder().id(course.getId()).type(course.getType()).courseName(course.getCourseName()).imageUrl(course.getImageUrl()).skillcoinPrice(course.getSkillcoinPrice().intValue()).description(course.getDescription()).userId(user.getId().intValue()).username(user.getUsername()).avatarUrl(user.getAvatarUrl()).bio(user.getBio()).build();
+    }
+
+    /**
+     * 根据课程类型获取推荐课程（带用户信息）
+     * @param type 课程类型(0:想学, 1:想教)
+     * @param pageSize 返回数量
+     * @return 带用户信息的课程列表
+     */
+    public List<CourseWithUserVO> getRelatedByType(Integer type, Integer pageSize) {
+        // 1. 参数校验
+        if (type != 0 && type != 1) {
+            throw new IllegalArgumentException("课程类型只能是0(想学)或1(想教)");
+        }
+        pageSize = Math.max(1, pageSize); // 至少返回1条
+
+        // 2. 使用Service层方法查询课程
+        List<SkillCourses> courses = skillCourseService.lambdaQuery()
+                .eq(SkillCourses::getType, type) // 精确匹配类型
+                .orderByDesc(SkillCourses::getCreateTime) // 按最新排序
+                .last("LIMIT " + pageSize) // 限制数量
+                .list();
+
+        if (CollectionUtils.isEmpty(courses)) {
+            return Collections.emptyList();
+        }
+
+        // 3. 批量查询关联用户
+        Map<Long, User> userMap = userService.listByIds(
+                courses.stream().map(SkillCourses::getUserId).collect(Collectors.toSet())
+        ).stream().collect(Collectors.toMap(User::getId, Function.identity()));
+
+        // 4. 组装VO对象
+        return courses.stream().map(course -> {
+            CourseWithUserVO vo = new CourseWithUserVO();
+            BeanUtils.copyProperties(course, vo);
+
+            User user = userMap.get(course.getUserId());
+            if (user != null) {
+                vo.setUserName(user.getUsername());
+                vo.setUserAvatar(user.getAvatarUrl());
+            }
+            return vo;
+        }).collect(Collectors.toList());
     }
 }

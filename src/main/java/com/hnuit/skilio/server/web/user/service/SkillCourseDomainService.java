@@ -24,4 +24,6 @@ public interface SkillCourseDomainService {
      * @return
      */
     CourseDetailsVO getSkillDetail(Long courseId);
+
+    List<CourseWithUserVO> getRelatedByType(Integer type, Integer pageSize);
 }
