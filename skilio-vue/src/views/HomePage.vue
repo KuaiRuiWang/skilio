@@ -8,10 +8,10 @@
           <h3>为你推荐</h3>
           <div class="right-section">
             <div class="type-switch">
-              <button :class="['switch-btn', { active: currentType === 0 }]" @click="currentType = 0">
+              <button :class="['switch-btn', { active: currentType === 0 }]" @click="handleTypeChange(0)">
                 <i class="fas fa-graduation-cap"></i> 想学
               </button>
-              <button :class="['switch-btn', { active: currentType === 1 }]" @click="currentType = 1">
+              <button :class="['switch-btn', { active: currentType === 1 }]" @click="handleTypeChange(1)">
                 <i class="fas fa-chalkboard-teacher"></i> 想教
               </button>
             </div>
@@ -36,7 +36,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, watchEffect } from 'vue'
+import { defineComponent, ref, watch } from 'vue'
 import SearchSection from '../components/SearchSection.vue'
 import SkillTags from '../components/SkillTags.vue'
 import SkillCard from '../components/SkillCard.vue'
@@ -53,20 +53,14 @@ export default defineComponent({
     SkillCard
   },
   setup() {
-    // 获取分类 store
     const categoryStore = useCategoryStore()
-    // 获取搜索 store
     const searchStore = useSearchStore()
 
-    // 当前选中的类型（0: 想学, 1: 想教）
     const currentType = ref(0)
-    // 推荐课程列表
     const recommendedCourses = ref<CourseWithUser[]>([])
 
-    // 获取推荐课程
     const fetchRecommendedCourses = async () => {
       try {
-        // 从 store 中获取当前分类 ID 和搜索关键字
         const categoryId = categoryStore.currentCategoryId
         const keyword = searchStore.searchKeyword
         console.log('当前搜索条件:', {
@@ -85,26 +79,34 @@ export default defineComponent({
       }
     }
 
-    // 同时监听类型、分类和搜索关键字变化
-    watchEffect(() => {
-      // 显式地访问所有需要监听的响应式变量
-      const categoryId = categoryStore.currentCategoryId
-      const keyword = searchStore.searchKeyword
-      const type = currentType.value
-      console.log('状态变化:', { type, categoryId, keyword })
-      fetchRecommendedCourses()
-    })
+    // 监听分类变化
+    watch(
+      () => categoryStore.currentCategoryId,
+      (newVal) => {
+        if (newVal !== null) {
+          fetchRecommendedCourses()
+        }
+      }
+    )
+
+    // 手动处理类型切换
+    const handleTypeChange = (type: number) => {
+      currentType.value = type
+      if (categoryStore.currentCategoryId !== null) {
+        fetchRecommendedCourses()
+      }
+    }
 
     return {
       currentType,
       recommendedCourses,
       categoryStore,
-      searchStore
+      searchStore,
+      handleTypeChange
     }
   }
 })
 </script>
-
 <style scoped>
 .main-content {
   margin-top: 80px;
