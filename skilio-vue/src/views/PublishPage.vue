@@ -143,6 +143,29 @@
         <div class="form-section">
           <h3>
             <el-icon>
+              <Picture />
+            </el-icon> 课程封面
+          </h3>
+          <div class="form-group">
+            <div class="cover-upload">
+              <el-upload class="upload-container" action="/api/upload" :show-file-list="false"
+                :on-success="handleLearnCoverSuccess" :before-upload="beforeCoverUpload" :on-error="handleCoverError">
+                <div v-if="!learnCoverUrl" class="upload-placeholder">
+                  <el-icon class="upload-icon">
+                    <Plus />
+                  </el-icon>
+                  <div class="upload-text">点击上传课程封面图</div>
+                  <div class="upload-tip">支持 JPG、PNG 格式，建议尺寸 800x600px</div>
+                </div>
+                <img v-else :src="learnCoverUrl" class="cover-preview">
+              </el-upload>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>
+            <el-icon>
               <Money />
             </el-icon> 价格设置
           </h3>
@@ -241,11 +264,14 @@ const learnForm = reactive({
 })
 
 const coverUrl = ref('')
+// 为"想学习"添加封面URL
+const learnCoverUrl = ref('')
 
 // 本地存储键名
 const TEACH_DRAFT_KEY = 'skillioTeachDraft'
 const LEARN_DRAFT_KEY = 'skillioLearnDraft'
 const COVER_URL_KEY = 'skillioCoverUrl'
+const LEARN_COVER_URL_KEY = 'skillioLearnCoverUrl'
 
 // 草稿状态
 const hasDraft = reactive({
@@ -322,6 +348,11 @@ const saveAsDraft = (formType: 'teach' | 'learn') => {
       localStorage.setItem(COVER_URL_KEY, coverUrl.value)
     }
 
+    // 如果是学习需求，也保存封面URL
+    if (formType === 'learn' && learnCoverUrl.value) {
+      localStorage.setItem(LEARN_COVER_URL_KEY, learnCoverUrl.value)
+    }
+
     // 更新草稿状态
     hasDraft[formType] = true
     draftTimestamps[formType] = now
@@ -358,6 +389,11 @@ const loadDraft = (formType: 'teach' | 'learn') => {
         coverUrl.value = localStorage.getItem(COVER_URL_KEY) || ''
       }
 
+      // 如果是学习需求，也恢复封面URL
+      if (formType === 'learn') {
+        learnCoverUrl.value = localStorage.getItem(LEARN_COVER_URL_KEY) || ''
+      }
+
       ElMessage.success('已加载上次保存的草稿')
       return true
     }
@@ -379,6 +415,9 @@ const clearDraft = (formType: 'teach' | 'learn') => {
   localStorage.removeItem(key)
   if (formType === 'teach') {
     localStorage.removeItem(COVER_URL_KEY)
+  }
+  if (formType === 'learn') {
+    localStorage.removeItem(LEARN_COVER_URL_KEY)
   }
 
   // 更新草稿状态
@@ -411,6 +450,11 @@ const handleClearDraft = (formType: 'teach' | 'learn') => {
       // 如果是教学技能，还需要清除封面
       if (formType === 'teach') {
         coverUrl.value = ''
+      }
+
+      // 如果是学习需求，也清除封面
+      if (formType === 'learn') {
+        learnCoverUrl.value = ''
       }
 
       ElMessage.success('草稿已清除')
@@ -446,6 +490,11 @@ const publishSkill = async (formType: 'teach' | 'learn') => {
       ElMessage.warning('建议上传课程封面，让你的技能更吸引人')
     }
 
+    // 对于学习需求，也验证封面
+    if (formType === 'learn' && !learnCoverUrl.value) {
+      ElMessage.warning('建议上传课程封面，让你的需求更吸引人')
+    }
+
     // 准备请求数据
     if (formType === 'teach') {
       const teachData: TeachSkillRequest = {
@@ -471,7 +520,7 @@ const publishSkill = async (formType: 'teach' | 'learn') => {
         categoryId: Number(learnForm.category),
         description: learnForm.description,
         skillcoinPrice: learnForm.price,
-        imageUrl: '' // 想学习的技能可能不需要封面
+        imageUrl: learnCoverUrl.value // 添加学习需求封面URL
       }
 
       // 发布学习需求
@@ -509,6 +558,12 @@ const beforeCoverUpload = (file: File) => {
 // 上传成功回调
 const handleCoverSuccess = (res: any) => {
   coverUrl.value = res.url
+  ElMessage.success('封面上传成功')
+}
+
+// 学习需求封面上传成功回调
+const handleLearnCoverSuccess = (res: any) => {
+  learnCoverUrl.value = res.url
   ElMessage.success('封面上传成功')
 }
 
