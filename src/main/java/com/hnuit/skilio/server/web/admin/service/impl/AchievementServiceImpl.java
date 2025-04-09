@@ -20,6 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AchievementServiceImpl extends ServiceImpl<AchievementMapper, Achievement> implements AchievementService {
 
+    /**
+     * 分页查询成就
+     * @param queryDTO 查询参数
+     * @return 分页结果
+     * @param queryDTO 查询参数
+     * @return
+     */
     @Override
     public IPage<AchievementVO> pageAchievements(AchievementQueryDTO queryDTO) {
         // 创建分页对象
@@ -33,6 +40,11 @@ public class AchievementServiceImpl extends ServiceImpl<AchievementMapper, Achie
                 queryDTO.getSort());
     }
 
+    /**
+     * 根据ID获取成就
+     * @param id 成就ID
+     * @return 成就信息
+     */
     @Override
     public AchievementVO getAchievementById(Long id) {
         // 获取成就基础信息
@@ -52,6 +64,11 @@ public class AchievementServiceImpl extends ServiceImpl<AchievementMapper, Achie
         return vo;
     }
 
+    /**
+     * 新增成就
+     * @param achievementDTO 成就DTO
+     * @return 是否成功
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean addAchievement(AchievementDTO achievementDTO) {
@@ -64,6 +81,11 @@ public class AchievementServiceImpl extends ServiceImpl<AchievementMapper, Achie
         return save(achievement);
     }
 
+    /**
+     * 更新成就
+     * @param achievementDTO 成就DTO
+     * @return 是否成功
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateAchievement(AchievementDTO achievementDTO) {
@@ -81,6 +103,11 @@ public class AchievementServiceImpl extends ServiceImpl<AchievementMapper, Achie
         return updateById(achievement);
     }
 
+    /**
+     * 删除成就
+     * @param id 成就ID
+     * @return 是否成功
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteAchievement(Long id) {

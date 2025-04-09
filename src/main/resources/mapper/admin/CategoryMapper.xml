@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hnuit.skilio.server.web.admin.mapper.CategoryMapper">
+
+    <!-- 分页查询分类列表 -->
+    <select id="getCategoryPage" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.CategoryVO">
+        SELECT 
+            c.id,
+            c.category_name as name,
+            IFNULL(COUNT(s.id), 0) as skillCount,
+            c.status,
+            c.create_time,
+            c.update_time
+        FROM 
+            skill_categories c
+        LEFT JOIN 
+            skill_courses s ON c.id = s.category_id
+        <where>
+            <if test="name != null and name != ''">
+                AND c.category_name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="status != null">
+                AND c.status = #{status}
+            </if>
+        </where>
+        GROUP BY 
+            c.id
+        ORDER BY 
+            c.create_time DESC
+    </select>
+    
+    <!-- 获取分类详情 -->
+    <select id="getCategoryById" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.CategoryVO">
+        SELECT 
+            c.id,
+            c.category_name as name,
+            IFNULL(COUNT(s.id), 0) as skillCount,
+            c.status,
+            c.create_time,
+            c.update_time
+        FROM 
+            skill_categories c
+        LEFT JOIN 
+            skill_courses s ON c.id = s.category_id
+        WHERE 
+            c.id = #{id}
+        GROUP BY 
+            c.id
+    </select>
+    
+    <!-- 查询分类下是否有技能课程 -->
+    <select id="countSkillsByCategoryId" resultType="int">
+        SELECT 
+            COUNT(id)
+        FROM 
+            skill_courses
+        WHERE 
+            category_id = #{categoryId}
+    </select>
+</mapper> 
