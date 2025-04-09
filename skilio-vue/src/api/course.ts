@@ -75,7 +75,16 @@ export interface SkillDetails{
  * @returns Promise<SkillDetails> 技能详情
  */
 export function getSkillDetails(courseId: number): Promise<SkillDetails> {
-  return http.get<{ code: number; msg: string; data: SkillDetails }>(`/course/course/details/${courseId}`) as unknown as Promise<SkillDetails>
+  console.log('调用获取技能详情API, 课程ID:', courseId)
+  return http.get<{ code: number; msg: string; data: SkillDetails }>(`/course/course/details/${courseId}`)
+    .then(response => {
+      console.log('获取技能详情成功:', response)
+      return response as unknown as SkillDetails
+    })
+    .catch(error => {
+      console.error('获取技能详情失败:', error)
+      throw error
+    })
 }
 
 
@@ -124,12 +133,21 @@ export function getRecommendedCourses(
 
 /**
  * 获取指定分类的相关技能推荐课程
- * @param categoryId 分类ID
+ * @param type 课程类型
  * @returns Promise<CourseWithUser[]> 带用户信息的课程列表
  */
 export function getRelatedSkillsByType(
   type: number
 ): Promise<CourseWithUser[]> {
+  console.log('调用获取相关技能API, 类型:', type)
   const params = { type, pageSize: 3 };
-  return http.get('/course/course/related', { params }) as unknown as Promise<CourseWithUser[]>
+  return http.get<CourseWithUserResponse>('/course/course/related', { params })
+    .then(response => {
+      console.log('获取相关技能成功:', response)
+      return response as unknown as CourseWithUser[]
+    })
+    .catch(error => {
+      console.error('获取相关技能失败:', error)
+      return [] // 返回空数组避免页面崩溃
+    })
 }

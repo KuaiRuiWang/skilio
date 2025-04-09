@@ -41,6 +41,10 @@ export default defineComponent({
     skill: {
       type: Object as () => Skill,
       required: true
+    },
+    routePrefix: {
+      type: String,
+      default: '/skill' // 默认路由前缀
     }
   },
   setup(props) {
@@ -48,7 +52,7 @@ export default defineComponent({
 
     const goToDetail = () => {
       router.push({
-        path: `/skill/${props.skill.id}`,
+        path: `${props.routePrefix}/${props.skill.id}`,
         query: {
           type: props.skill.type,
           title: props.skill.title

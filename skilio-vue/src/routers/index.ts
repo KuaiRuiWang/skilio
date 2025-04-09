@@ -39,6 +39,11 @@ const router = createRouter({
       component: () => import('../views/SkillDetailPage.vue')
     },
     {
+      path: '/discover/:id',
+      name: 'DiscoverDetail',
+      component: () => import('../views/SkillDetailPage.vue')
+    },
+    {
       path: '/booking',
       name: 'Booking',
       component: () => import('../views/BookingPage.vue')

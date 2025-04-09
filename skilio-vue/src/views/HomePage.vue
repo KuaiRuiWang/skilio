@@ -28,7 +28,7 @@
             price: course.skillcoinPrice,
             userName: course.userName,
             userAvatar: course.userAvatar
-          }" />
+          }" route-prefix="/discover" />
         </div>
       </div>
     </div>

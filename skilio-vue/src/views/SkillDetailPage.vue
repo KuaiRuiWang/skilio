@@ -4,8 +4,8 @@
       <!-- 面包屑导航 -->
       <el-breadcrumb separator="/" class="breadcrumb">
         <el-breadcrumb-item :to="{ path: '/discover' }">首页</el-breadcrumb-item>
-        <!-- 修改为只传入课程 id 作为路径参数 -->
-        <el-breadcrumb-item :to="{ path: `/discover/${skill.id}` }">
+        <el-breadcrumb-item>
+          {{ skill.courseName || '技能详情' }}
         </el-breadcrumb-item>
       </el-breadcrumb>
 
@@ -66,7 +66,7 @@
             price: course.skillcoinPrice,
             userName: course.userName,
             userAvatar: course.userAvatar
-          }" />
+          }" route-prefix="/discover" />
         </div>
       </div>
     </div>
@@ -74,8 +74,7 @@
 </template>
 
 <script setup lang="ts">
-// ... existing code ...
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SkillCard from '../components/SkillCard.vue'
 import { Document } from '@element-plus/icons-vue'
@@ -123,10 +122,15 @@ const goToBooking = () => {
   })
 }
 
-onMounted(async () => {
+// 加载技能详情的函数
+const loadSkillDetails = async (skillId: number) => {
   try {
-    // 从面包屑导航中获取技能ID
-    const skillId = Number(route.params.id)
+    console.log('开始加载技能详情, ID:', skillId)
+
+    if (!skillId || isNaN(skillId)) {
+      console.error('无效的技能ID:', skillId)
+      return
+    }
 
     // 调用接口获取技能详情
     const details = await getSkillDetails(skillId)
@@ -150,11 +154,28 @@ onMounted(async () => {
     console.error('获取数据失败:', error)
     // 这里可以添加错误处理逻辑，比如显示错误提示
   }
+}
+
+// 监听路由参数变化，实现同一组件内的导航刷新
+watch(
+  () => route.params.id,
+  (newId) => {
+    console.log('路由参数发生变化:', newId)
+    if (newId) {
+      loadSkillDetails(Number(newId))
+    }
+  }
+)
+
+onMounted(async () => {
+  // 从路由参数中获取技能ID
+  const skillId = Number(route.params.id)
+  console.log('组件挂载，当前路由参数:', route.params)
+  console.log('尝试获取技能ID:', skillId)
+
+  // 加载技能详情
+  await loadSkillDetails(skillId)
 })
-// ... existing code ...
-
-
-
 </script>
 
 <style scoped>
