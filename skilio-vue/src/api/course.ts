@@ -6,7 +6,7 @@ import http from './http'
 
 // 课程类型定义
 export interface Course {
-  id: number
+  id: string
   userId: number
   categoryId: number
   type: number // 0: 想学, 1: 想教
@@ -83,7 +83,7 @@ export interface SkillCategoryResponse {
 
 //技能详细信息
 export interface SkillDetails{
-  id:number
+  id:string
   type:number
   courseName:string
   imageUrl:string
@@ -134,7 +134,7 @@ export function publishLearnSkill(learnData: LearnSkillRequest): Promise<void> {
  * @param id 技能ID
  * @returns Promise<SkillDetails> 技能详情
  */
-export function getSkillDetails(courseId: number): Promise<SkillDetails> {
+export function getSkillDetails(courseId: string): Promise<SkillDetails> {
   console.log('调用获取技能详情API, 课程ID:', courseId)
   return http.get<{ code: number; msg: string; data: SkillDetails }>(`/course/course/details/${courseId}`)
     .then(response => {

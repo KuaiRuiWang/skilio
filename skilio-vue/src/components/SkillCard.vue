@@ -25,7 +25,7 @@ import { defineComponent } from 'vue'
 import { useRouter } from 'vue-router'
 
 export interface Skill {
-  id: number
+  id: string
   type: number
   title: string
   description: string

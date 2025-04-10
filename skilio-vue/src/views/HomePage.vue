@@ -20,7 +20,7 @@
         </div>
         <div class="skill-cards">
           <SkillCard v-for="course in recommendedCourses" :key="course.id" :skill="{
-            id: course.id,
+            id: String(course.id),
             type: course.type,
             title: course.courseName,
             description: course.description || '',

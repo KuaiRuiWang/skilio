@@ -38,13 +38,13 @@
         </div>
 
         <!-- 用户信息 -->
-        <div class="-info">
-          <el-avatar :size="80" :src="skill.avatarUrl" class="-avatarUrl" />
-          <div class="-details">
-            <h3 class="-courseName">{{ skill.courseName }}</h3>
-            <p class="-bio">{{ skill.bio }}</p>
+        <div class="user-info">
+          <el-avatar :size="80" :src="skill.avatarUrl" class="user-avatarUrl" />
+          <div class="user-details">
+            <h3 class="user-name">{{ skill.username }}</h3>
+            <p class="user-bio">{{ skill.bio }}</p>
           </div>
-          <div class="-actions">
+          <div class="user-actions">
             <el-button type="primary" size="large" class="action-btn" @click="goToBooking">
               {{ skill.type === 1 ? '想学习' : '我能教' }}
             </el-button>
@@ -60,7 +60,7 @@
         </div>
         <div class="skill-cards">
           <SkillCard v-for="course in relatedSkills" :key="course.id" :skill="{
-            id: course.id,
+            id: String(course.id),
             type: course.type,
             title: course.courseName,
             description: course.description || '',
@@ -84,7 +84,7 @@ import type { SkillDetails, CourseWithUser } from '../api/course'
 import { getSkillDetails, getRelatedSkillsByType } from '../api/course'
 
 const initialSkill: SkillDetails = {
-  id: 0,
+  id: '',
   type: 0,
   courseName: '',
   imageUrl: '',
@@ -129,14 +129,9 @@ const goToBooking = () => {
 }
 
 // 加载技能详情的函数
-const loadSkillDetails = async (skillId: number) => {
+const loadSkillDetails = async (skillId: string) => {
   try {
     console.log('开始加载技能详情, ID:', skillId)
-
-    if (!skillId || isNaN(skillId)) {
-      console.error('无效的技能ID:', skillId)
-      return
-    }
 
     // 调用接口获取技能详情
     const details = await getSkillDetails(skillId)
@@ -168,14 +163,15 @@ watch(
   (newId) => {
     console.log('路由参数发生变化:', newId)
     if (newId) {
-      loadSkillDetails(Number(newId))
+      // 直接传递字符串ID，不进行Number()转换
+      loadSkillDetails(newId as string)
     }
   }
 )
 
 onMounted(async () => {
-  // 从路由参数中获取技能ID
-  const skillId = Number(route.params.id)
+  // 从路由参数中获取技能ID，作为字符串保留原始格式
+  const skillId = route.params.id as string
   console.log('组件挂载，当前路由参数:', route.params)
   console.log('尝试获取技能ID:', skillId)
 
@@ -185,6 +181,18 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* 主内容区 */
+.main-content {
+  margin-top: 80px;
+  padding-bottom: 50px;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 15px;
+}
+
 /* 面包屑导航 */
 .breadcrumb {
   margin-bottom: 20px;
@@ -281,8 +289,8 @@ onMounted(async () => {
   margin-bottom: 20px;
 }
 
-/* 教师信息 */
-.-info {
+/* 用户信息 - 修复类名缺失问题 */
+.user-info {
   padding: 25px;
   display: flex;
   align-items: center;
@@ -291,29 +299,29 @@ onMounted(async () => {
   border-bottom: 1px solid #f0f0f0;
 }
 
-.-avatarUrl {
+.user-avatarUrl {
   width: 80px;
   height: 80px;
 }
 
-.-details {
+.user-details {
   flex: 1;
   min-width: 200px;
 }
 
-.-courseName {
+.user-name {
   font-size: 18px;
   font-weight: 600;
   margin-bottom: 10px;
 }
 
-.-bio {
+.user-bio {
   color: #666;
   font-size: 14px;
   line-height: 1.6;
 }
 
-.-actions {
+.user-actions {
   display: flex;
   flex-direction: row;
   gap: 15px;
@@ -326,6 +334,12 @@ onMounted(async () => {
   border-radius: 8px;
   padding: 12px 24px;
   height: auto;
+  transition: all 0.3s ease;
+}
+
+.action-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 /* 相关技能推荐 */
@@ -353,6 +367,14 @@ onMounted(async () => {
 
 /* 响应式设计 */
 @media (max-width: 768px) {
+  .main-content {
+    margin-top: 70px;
+  }
+
+  .container {
+    padding: 0 10px;
+  }
+
   .skill-image {
     height: 200px;
   }
@@ -369,15 +391,41 @@ onMounted(async () => {
     grid-template-columns: 1fr;
   }
 
-  .-actions {
+  .user-info {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .user-details {
     width: 100%;
-    margin-top: 10px;
+    text-align: center;
+  }
+
+  .user-actions {
+    width: 100%;
+    margin-top: 15px;
     justify-content: center;
+    flex-wrap: wrap;
   }
 
   .action-btn {
     flex: 1;
+    min-width: 140px;
     max-width: 200px;
+    font-size: 14px;
+    padding: 10px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .user-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .action-btn {
+    max-width: 100%;
+    width: 100%;
   }
 }
 </style>
