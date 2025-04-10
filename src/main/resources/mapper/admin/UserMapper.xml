@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hnuit.skilio.server.web.admin.mapper.UserMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.hnuit.skilio.server.infra.basic.entity.User">
+        <id column="id" property="id" />
+        <result column="openid" property="openid" />
+        <result column="name" property="name" />
+        <result column="username" property="username" />
+        <result column="phone" property="phone" />
+        <result column="email" property="email" />
+        <result column="password" property="password" />
+        <result column="sex" property="sex" />
+        <result column="id_number" property="idNumber" />
+        <result column="avatar_url" property="avatarUrl" />
+        <result column="bio" property="bio" />
+        <result column="location" property="location" />
+        <result column="personal_url" property="personalUrl" />
+        <result column="status" property="status" />
+        <result column="last_online" property="lastOnline" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+    
+    <!-- 用户详情结果映射 -->
+    <resultMap id="UserDetailMap" type="com.hnuit.skilio.server.web.admin.pojo.vo.UserVO" extends="BaseResultMap">
+        <result column="skillcoin_balance" property="skillcoinBalance" />
+        <result column="teach_count" property="teachCount" />
+        <result column="learn_count" property="learnCount" />
+        <result column="skill_count" property="skillCount" />
+    </resultMap>
+    
+    <!-- 获取用户总数 -->
+    <select id="getUserTotalCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM user WHERE status != 'deleted'
+    </select>
+    
+    <!-- 获取今日新增用户数 -->
+    <select id="getTodayNewUserCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM user 
+        WHERE status != 'deleted' 
+        AND DATE(create_time) = CURDATE()
+    </select>
+    
+    <!-- 分页查询用户 -->
+    <select id="pageUsers" resultMap="UserDetailMap">
+        SELECT u.*, 
+               sb.skillcoin_balance,
+               l.teach_count,
+               l.learn_count,
+               l.skill_count
+        FROM user u
+        LEFT JOIN skillcoin_balances sb ON u.id = sb.user_id
+        LEFT JOIN leaderboard l ON u.id = l.user_id
+        <where>
+            u.status != 'deleted'
+            <if test="dto.name != null and dto.name != ''">
+                AND u.name LIKE CONCAT('%', #{dto.name}, '%')
+            </if>
+            <if test="dto.email != null and dto.email != ''">
+                AND u.email LIKE CONCAT('%', #{dto.email}, '%')
+            </if>
+            <if test="dto.phone != null and dto.phone != ''">
+                AND u.phone LIKE CONCAT('%', #{dto.phone}, '%')
+            </if>
+            <if test="dto.status != null and dto.status != ''">
+                AND u.status = #{dto.status}
+            </if>
+            <if test="dto.sex != null and dto.sex != ''">
+                AND u.sex = #{dto.sex}
+            </if>
+            <if test="dto.beginTime != null and dto.beginTime != ''">
+                AND DATE(u.create_time) >= #{dto.beginTime}
+            </if>
+            <if test="dto.endTime != null and dto.endTime != ''">
+                AND DATE(u.create_time) &lt;= #{dto.endTime}
+            </if>
+        </where>
+        ORDER BY u.create_time DESC
+    </select>
+    
+    <!-- 根据ID查询用户详情 -->
+    <select id="getUserById" resultMap="UserDetailMap">
+        SELECT u.*, 
+               sb.skillcoin_balance,
+               l.teach_count,
+               l.learn_count,
+               l.skill_count
+        FROM user u
+        LEFT JOIN skillcoin_balances sb ON u.id = sb.user_id
+        LEFT JOIN leaderboard l ON u.id = l.user_id
+        WHERE u.id = #{id} AND u.status != 'deleted'
+    </select>
+    
+    <!-- 批量删除用户 -->
+    <update id="batchDeleteUsers">
+        UPDATE user SET status = 'deleted', update_time = NOW()
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+</mapper> 
