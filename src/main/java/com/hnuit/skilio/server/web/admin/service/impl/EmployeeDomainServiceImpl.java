@@ -169,7 +169,7 @@ public class EmployeeDomainServiceImpl implements EmployeeDomainService {
         }
         
         // 构建分页结果对象
-        return new PageResult(result.getTotal(), result.getRecords());
+        return new PageResult((int)pageInfo.getCurrent(), (int)pageInfo.getSize(), result.getTotal(), result.getRecords());
     }
 
     /**

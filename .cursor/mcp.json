@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "file-tools": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "mcp-local-file-reader"
+      ],
+      "env": {
+        "FILE_TOOLS_API_KEY": ""
+      }
+    },
+    "mysql": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "mysql_mcp_server"
+      ],
+      "env": {
+        "MYSQL_HOST": "8.134.185.186",
+        "MYSQL_PORT": "3307",
+        "MYSQL_USER": "skilio",
+        "MYSQL_PASSWORD": "726GwHysSBFnKTQ2",
+        "MYSQL_DATABASE": "skilio"
+      }
+    }
+  }
+}

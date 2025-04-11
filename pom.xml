@@ -25,6 +25,8 @@
         <springdoc-openapi-ui.version>1.6.14</springdoc-openapi-ui.version>
         <knife4j-openapi3-jakarta.version>4.1.0</knife4j-openapi3-jakarta.version>
         <pagehelper>1.4.6</pagehelper>
+        <!--springBoot2.6.13对应Elasticsearch7.15.2版本-->
+        <elasticsearch.version>7.15.2</elasticsearch.version>
     </properties>
 
     <dependencies>
@@ -176,6 +178,62 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+
+        <!-- 引入easy-es最新版本的依赖-->
+        <dependency>
+            <groupId>org.dromara.easy-es</groupId>
+            <artifactId>easy-es-boot-starter</artifactId>
+            <!--这里使用实际版本号-->
+            <version>2.0.0</version>
+        </dependency>
+
+        <!-- 排除springboot中内置的es依赖,以防和easy-es中的依赖冲突-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.elasticsearch.client</groupId>
+                    <artifactId>elasticsearch-rest-high-level-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.elasticsearch</groupId>
+                    <artifactId>elasticsearch</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        
+        <!-- 删除重复和冲突的依赖 -->
+        
+        <!-- 统一Elasticsearch相关依赖版本 -->
+        <dependency>
+            <groupId>org.elasticsearch.client</groupId>
+            <artifactId>elasticsearch-rest-high-level-client</artifactId>
+            <version>7.15.2</version>
+        </dependency>
+        <dependency>
+            <groupId>org.elasticsearch</groupId>
+            <artifactId>elasticsearch</artifactId>
+            <version>7.15.2</version>
+        </dependency>
+        <!-- 增加elasticsearch核心依赖，解决XContentType找不到的问题 -->
+        <dependency>
+            <groupId>org.elasticsearch</groupId>
+            <artifactId>elasticsearch-core</artifactId>
+            <version>7.15.2</version>
+        </dependency>
+        <!-- 增加elasticsearch-xcontent依赖 -->
+        <dependency>
+            <groupId>org.elasticsearch</groupId>
+            <artifactId>elasticsearch-x-content</artifactId>
+            <version>7.15.2</version>
+        </dependency>
+
+        <!--AMQP依赖，包含RabbitMQ-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
     </dependencies>

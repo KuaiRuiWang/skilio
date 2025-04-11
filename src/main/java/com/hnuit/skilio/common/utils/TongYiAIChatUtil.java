@@ -74,8 +74,8 @@ public class TongYiAIChatUtil {
         conn.setRequestProperty("Content-Type", "application/json");
         conn.setRequestProperty("Authorization", "Bearer " + apiKey);
         conn.setDoOutput(true);
-        conn.setConnectTimeout(5000);  // 5秒连接超时
-        conn.setReadTimeout(15000);    // 15秒读取超时
+        conn.setConnectTimeout(10000); // 10秒连接超时
+        conn.setReadTimeout(60000);   // 60秒读取超时
         return conn;
     }
 
