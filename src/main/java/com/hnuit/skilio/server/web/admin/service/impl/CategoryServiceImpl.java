@@ -50,6 +50,8 @@ public class CategoryServiceImpl implements CategoryService {
         
         // 返回分页结果
         return new PageResult(
+                (int) pageResult.getCurrent(),
+                (int) pageResult.getSize(),
                 pageResult.getTotal(),
                 pageResult.getRecords()
         );

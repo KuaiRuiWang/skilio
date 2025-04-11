@@ -117,4 +117,6 @@ public interface CourseDomainService {
      * @return 课程列表
      */
     List<CourseVO> getCoursesByCategoryId(Long categoryId);
+
+    CourseVO getCourseById(Long courseId);
 }

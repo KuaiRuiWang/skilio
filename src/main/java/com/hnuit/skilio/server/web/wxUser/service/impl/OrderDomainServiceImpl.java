@@ -117,10 +117,10 @@ public class OrderDomainServiceImpl implements OrderDomainService {
         skillcoinBalancesService.updateById(buyerBalance);
         
         // 4. 更新卖方余额（增加）
-        BigDecimal newSellerBalance = sellerBalance.getSkillcoinBalance().add(coursePrice);
-        sellerBalance.setSkillcoinBalance(newSellerBalance);
-        sellerBalance.setUpdateTime(LocalDateTime.now());
-        skillcoinBalancesService.updateById(sellerBalance);
+//        BigDecimal newSellerBalance = sellerBalance.getSkillcoinBalance().add(coursePrice);
+//        sellerBalance.setSkillcoinBalance(newSellerBalance);
+//        sellerBalance.setUpdateTime(LocalDateTime.now());
+//        skillcoinBalancesService.updateById(sellerBalance);
         
         // 5. 记录买方支出交易
         SkillcoinRecords buyerRecord = new SkillcoinRecords();
@@ -133,14 +133,14 @@ public class OrderDomainServiceImpl implements OrderDomainService {
         skillcoinRecordsService.save(buyerRecord);
         
         // 6. 记录卖方收入交易
-        SkillcoinRecords sellerRecord = new SkillcoinRecords();
-        sellerRecord.setAccountId(sellerBalance.getId());
-        sellerRecord.setTransactionType("教学收入");
-        sellerRecord.setTransactionAmount(coursePrice); // 正数表示收入
-        sellerRecord.setTransactionMethod(orderCreateDTO.getTransactionMethod());
-        sellerRecord.setTransactionTime(LocalDateTime.now());
-        sellerRecord.setTransactionDescription("售出课程《" + course.getCourseName() + "》");
-        skillcoinRecordsService.save(sellerRecord);
+//        SkillcoinRecords sellerRecord = new SkillcoinRecords();
+//        sellerRecord.setAccountId(sellerBalance.getId());
+//        sellerRecord.setTransactionType("教学收入");
+//        sellerRecord.setTransactionAmount(coursePrice); // 正数表示收入
+//        sellerRecord.setTransactionMethod(orderCreateDTO.getTransactionMethod());
+//        sellerRecord.setTransactionTime(LocalDateTime.now());
+//        sellerRecord.setTransactionDescription("售出课程《" + course.getCourseName() + "》");
+//        skillcoinRecordsService.save(sellerRecord);
         
         // 返回订单信息
         return convertToOrderVO(order, course);

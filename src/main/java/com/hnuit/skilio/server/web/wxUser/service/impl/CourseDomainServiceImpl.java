@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.common.result.PageResult;
+import com.hnuit.skilio.common.utils.BeanCopyUtils;
 import com.hnuit.skilio.server.infra.basic.entity.Leaderboard;
 import com.hnuit.skilio.server.infra.basic.entity.SkillCategories;
 import com.hnuit.skilio.server.infra.basic.entity.SkillCourses;
@@ -695,5 +696,13 @@ public class CourseDomainServiceImpl implements CourseDomainService {
         
         List<SkillCourses> courses = skillCoursesService.list(queryWrapper);
         return convertToVOList(courses);
+    }
+
+    @Override
+    public CourseVO getCourseById(Long courseId) {
+        SkillCourses courses = skillCoursesService.getById(courseId);
+        CourseVO courseVO = new CourseVO();
+        BeanUtils.copyProperties(courses, courseVO);
+        return courseVO;
     }
 } 

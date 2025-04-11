@@ -96,7 +96,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         
         IPage<UserVO> userPage = adminUserMapper.pageUsers(page, userPageQueryDTO);
         
-        return new PageResult(userPage.getTotal(), userPage.getRecords());
+        // 封装PageResult对象
+        return new PageResult(
+                (int) userPage.getCurrent(), // 添加页码并转换类型
+                (int) userPage.getSize(),    // 添加页面大小并转换类型
+                userPage.getTotal(),
+                userPage.getRecords()
+        );
     }
 
     /**
