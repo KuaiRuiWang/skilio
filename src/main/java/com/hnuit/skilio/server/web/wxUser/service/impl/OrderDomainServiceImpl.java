@@ -1,21 +1,15 @@
 package com.hnuit.skilio.server.web.wxUser.service.impl;
 
+import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.common.exception.BusinessException;
-import com.hnuit.skilio.server.infra.basic.entity.Orders;
-import com.hnuit.skilio.server.infra.basic.entity.SkillCourses;
-import com.hnuit.skilio.server.infra.basic.entity.SkillcoinBalances;
-import com.hnuit.skilio.server.infra.basic.entity.SkillcoinRecords;
-import com.hnuit.skilio.server.infra.basic.entity.User;
-import com.hnuit.skilio.server.infra.basic.service.IOrdersService;
-import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;
-import com.hnuit.skilio.server.infra.basic.service.ISkillcoinBalancesService;
-import com.hnuit.skilio.server.infra.basic.service.ISkillcoinRecordsService;
-import com.hnuit.skilio.server.infra.basic.service.IUserService;
+import com.hnuit.skilio.server.infra.basic.entity.*;
+import com.hnuit.skilio.server.infra.basic.service.*;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.OrderCreateDTO;
 import com.hnuit.skilio.server.web.wxUser.pojo.vo.OrderVO;
 import com.hnuit.skilio.server.web.wxUser.service.OrderDomainService;
+import com.hnuit.skilio.server.web.wxUser.websocket.WebSocketServer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -25,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -46,6 +42,11 @@ public class OrderDomainServiceImpl implements OrderDomainService {
     private final IUserService userService;
     private final ISkillcoinBalancesService skillcoinBalancesService;
     private final ISkillcoinRecordsService skillcoinRecordsService;
+
+    private final IChatSessionsService chatSessionsService;
+
+
+    private final WebSocketServer webSocketServer;
 
     /**
      * 创建订单
@@ -238,7 +239,58 @@ public class OrderDomainServiceImpl implements OrderDomainService {
         
         return convertToOrderVO(order, course);
     }
-    
+
+    /**
+     * 邀请客户
+     * @param sessionsId 课程ID
+     * @return 邀请结果
+     */
+    @Override
+    public String inviteCustomer(Long sessionsId) {
+        Long userId = BaseContext.getCurrentId();
+        ChatSessions sessions = chatSessionsService.getOne(new LambdaQueryWrapper<ChatSessions>().eq(ChatSessions::getId, sessionsId));
+        
+        // 获取订单和课程信息
+        Orders order = ordersService.getById(sessions.getOrdersId());
+        SkillCourses course = skillCoursesService.getById(sessions.getCourseId());
+        
+        // 创建包含订单和课程信息的消息对象
+        Map<String, Object> messageObj = new HashMap<>();
+        messageObj.put("type", "invitation");
+        messageObj.put("sessionsId", sessionsId);
+        
+        // 添加订单信息
+        Map<String, Object> orderInfo = new HashMap<>();
+        if (order != null) {
+            orderInfo.put("id", order.getId());
+            orderInfo.put("status", order.getStatus());
+            orderInfo.put("totalAmount", order.getTotalAmount());
+            orderInfo.put("createTime", order.getCreateTime());
+        }
+        messageObj.put("order", orderInfo);
+        
+        // 添加课程信息
+        Map<String, Object> courseInfo = new HashMap<>();
+        if (course != null) {
+            courseInfo.put("id", course.getId());
+            courseInfo.put("courseName", course.getCourseName());
+            courseInfo.put("imageUrl", course.getImageUrl());
+            courseInfo.put("description", course.getDescription());
+            courseInfo.put("skillcoinPrice", course.getSkillcoinPrice());
+        }
+        messageObj.put("course", courseInfo);
+        
+        // 转换为JSON字符串
+        String message = JSON.toJSONString(messageObj);
+        
+        if (sessions.getUserBuyId().equals(userId)) {
+            webSocketServer.sendOneMessage(sessions.getUserSellId().toString(), message);
+        } else if (sessions.getUserSellId().equals(userId)) {
+            webSocketServer.sendOneMessage(sessions.getUserBuyId().toString(), message);
+        }
+        return "邀请已发送";
+    }
+
     /**
      * 将Orders对象转换为OrderVO对象
      * @param order Orders对象

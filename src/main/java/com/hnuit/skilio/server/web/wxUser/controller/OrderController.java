@@ -43,7 +43,13 @@ public class OrderController {
         return Result.success(orderVO);
     }
 
-
+    @PostMapping("/invite/{sessionsId}")
+    @Operation(summary = "邀请客户进行授课", description = "邀请客户进行授课")
+    public Result<String> inviteCustomer(@PathVariable("sessionsId") Long sessionsId) {
+        log.info("邀请客户进行授课：{}", sessionsId);
+        String result = orderDomainService.inviteCustomer(sessionsId);
+        return Result.success(result);
+    }
 
 
     /**

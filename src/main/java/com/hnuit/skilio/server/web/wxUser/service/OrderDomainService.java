@@ -46,4 +46,6 @@ public interface OrderDomainService {
      * @return 订单VO
      */
     OrderVO getOrderById(Long orderId);
+
+    String inviteCustomer(Long sessionsId);
 } 

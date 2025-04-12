@@ -34,6 +34,12 @@ public class ChatSessions implements Serializable {
     private Long id;
 
     /**
+     * 关联订单ID
+     */
+    private Long ordersId;
+
+
+    /**
      * 关联课程ID
      */
     private Long courseId;

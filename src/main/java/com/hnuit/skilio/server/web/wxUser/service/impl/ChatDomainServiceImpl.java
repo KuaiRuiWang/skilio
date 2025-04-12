@@ -257,11 +257,11 @@ public class ChatDomainServiceImpl implements ChatDomainService {
             session = chatSessionsService.getById(chatId);
             if (session == null) {
                 log.warn("指定的会话ID {} 不存在，将创建新会话", chatId);
-                session = findOrCreateSession(fromUserId, toUserId, courseId);
+                session = findOrCreateSession(fromUserId, toUserId, courseId,actualMessage);
             }
         } else {
             // 如果没有提供chatId，创建或查找会话
-            session = findOrCreateSession(fromUserId, toUserId, courseId);
+            session = findOrCreateSession(fromUserId, toUserId, courseId,actualMessage);
         }
         
         log.info("获取到会话ID: {}", session.getId());
@@ -432,7 +432,7 @@ public class ChatDomainServiceImpl implements ChatDomainService {
         }
 
         // 调用辅助方法查找或创建会话
-        ChatSessions session = findOrCreateSession(currentUserId, toUserId, courseId);
+        ChatSessions session = findOrCreateSession(currentUserId, toUserId, courseId,createSessionsDTO.getMessage());
 
         log.info("成功获取（或创建）会话，会话ID: {}", session.getId());
 
@@ -455,7 +455,7 @@ public class ChatDomainServiceImpl implements ChatDomainService {
                  notificationPayload.put("creatorAvatar", "");
             }
             notificationPayload.put("courseId", courseId);
-
+            notificationPayload.put("lastMessage", createSessionsDTO.getMessage());
             String jsonNotification = JSON.toJSONString(notificationPayload);
             log.info("准备向用户 {} 发送新会话建立通知: {}", toUserId, jsonNotification);
             webSocketServer.sendOneMessage(String.valueOf(toUserId), jsonNotification);
@@ -473,7 +473,7 @@ public class ChatDomainServiceImpl implements ChatDomainService {
      * @param courseId 关联的课程ID (可选)
      * @return 找到的或新创建的 ChatSessions 实体
      */
-    private ChatSessions findOrCreateSession(Long buyerId, Long sellerId, Long courseId) {
+    private ChatSessions findOrCreateSession(Long buyerId, Long sellerId, Long courseId,String message) {
         // 注意：根据实际业务逻辑确定buyer和seller，这里简化为第一个参数是买方，第二个是卖方
         
         // 构建查询条件
@@ -503,7 +503,7 @@ public class ChatDomainServiceImpl implements ChatDomainService {
                 .userBuyId(buyerId)
                 .userSellId(sellerId)
                 .courseId(courseId)
-                .lastMessage("")
+                .lastMessage(message)
                 .updateTime(LocalDateTime.now())
                 .build();
 

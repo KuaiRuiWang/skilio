@@ -703,6 +703,9 @@ public class CourseDomainServiceImpl implements CourseDomainService {
         SkillCourses courses = skillCoursesService.getById(courseId);
         CourseVO courseVO = new CourseVO();
         BeanUtils.copyProperties(courses, courseVO);
+        courseVO.setUserName(userService.getById(courses.getUserId()).getName());
+        courseVO.setCategoryName(
+                skillCategoriesService.getById(courses.getCategoryId()).getCategoryName());
         return courseVO;
     }
 } 
