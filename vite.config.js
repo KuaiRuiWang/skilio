@@ -54,6 +54,13 @@ export default defineConfig(({ command, mode, ssrBuild }) => {
           changeOrigin: true,
           ws: true, // 开启websocket代理
         },
+        // Proxy for the specific image domain
+        '^/image-proxy/(.*)': {
+          target: 'http://8.134.185.186:10000',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/image-proxy/, ''),
+          secure: false
+        }
       },
     },
     // 全局Scss变量
