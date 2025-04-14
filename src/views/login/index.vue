@@ -1,7 +1,12 @@
 <template>
   <div class="login-container" :style="{ backgroundImage: `url(${BgLogin})` }">
     <div class="wrapper">
-      <div class="welcome">HELLO</div>
+      <div class="logo-wrapper">
+        <img src="@/assets/logo.png" alt="Skilio Logo" v-if="logoExists" />
+        <div class="text">Skilio</div>
+      </div>
+      <div class="welcome">欢迎回来</div>
+      <div class="slogan">高效视频教学平台，让学习更简单</div>
       <div class="title">用户登录</div>
       <LoginPassword />
     </div>
@@ -11,6 +16,23 @@
 <script setup>
 import BgLogin from "@/assets/bg-login.jpg"
 import LoginPassword from "./LoginPassword.vue"
+import { ref, onMounted } from 'vue'
+
+const logoExists = ref(true)
+
+// 处理logo加载错误
+onMounted(() => {
+  try {
+    const img = new Image()
+    img.src = new URL('@/assets/logo.png', import.meta.url).href
+    img.onerror = () => {
+      logoExists.value = false
+    }
+  } catch (e) {
+    logoExists.value = false
+    console.error('Logo加载失败', e)
+  }
+})
 </script>
 
 <style lang="scss">
@@ -40,16 +62,23 @@ import LoginPassword from "./LoginPassword.vue"
 
 .wrapper {
   width: 400px;
-  //border: 1px dashed black;
-  gap: 80px;
   background: white;
-  padding: 20px;
+  padding: 30px;
   border-radius: 10px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
 
   .welcome {
     font-size: 30px;
-    font-weight: lighter;
-    color: #999;
+    font-weight: bold;
+    color: #333;
+    margin-top: 20px;
+  }
+  
+  .slogan {
+    font-size: 16px;
+    color: #666;
+    margin-top: 10px;
+    margin-bottom: 20px;
   }
 
   .title {
