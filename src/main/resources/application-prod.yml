@@ -1,0 +1,20 @@
+server:
+  port: 9090
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/access_system?characterEncoding=utf8&useSSL=false&allowMultiQueries=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: mbto6Li0
+
+log:
+  level:
+    root: info
+    sql: error
+    my: debug
+  file: logs
+  maxsize: 2MB
+
+# 控制swagger文档开关
+swagger: false

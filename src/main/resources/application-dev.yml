@@ -1,0 +1,23 @@
+server:
+  port: 9090
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://YOUR_SERVER_HOST:3307/skilio?useSSL=false&serverTimezone=UTC
+    username: skilio
+    password: YOUR_MYSQL_PASSWORD
+
+log:
+  level:
+    root: info
+    sql: debug
+    my: debug
+  file: logs
+  maxsize: 2MB
+
+# 控制swagger文档开关
+swagger: true
+
+skilio:
+  password-key: YOUR_PASSWORD_KEY=

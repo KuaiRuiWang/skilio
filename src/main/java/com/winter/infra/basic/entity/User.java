@@ -1,0 +1,115 @@
+package com.winter.infra.basic.entity;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.IdType;
+import java.time.LocalDateTime;
+import com.baomidou.mybatisplus.annotation.TableId;
+import java.io.Serializable;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.Accessors;
+
+/**
+ * <p>
+ * 用户表（存储用户核心信息）
+ * </p>
+ *
+ * @author author
+ * @since 2025-04-14
+ */
+@Data
+@EqualsAndHashCode(callSuper = false)
+@Accessors(chain = true)
+@TableName("user")
+public class User implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 主键ID
+     */
+    @TableId(value = "id", type = IdType.AUTO)
+    private Long id;
+
+    /**
+     * 微信开放ID
+     */
+    private String openid;
+
+    /**
+     * 真实姓名
+     */
+    private String name;
+
+    /**
+     * 平台唯一昵称
+     */
+    private String username;
+
+    /**
+     * 加密手机号
+     */
+    private String phone;
+
+    /**
+     * 加密邮箱
+     */
+    private String email;
+
+    /**
+     * 加密密码
+     */
+    private String password;
+
+    /**
+     * 性别
+     */
+    private String sex;
+
+    /**
+     * 加密身份证号
+     */
+    private String idNumber;
+
+    /**
+     * 头像云存储路径
+     */
+    private String avatarUrl;
+
+    /**
+     * 简介内容
+     */
+    private String bio;
+
+    /**
+     * 地理位置
+     */
+    private String location;
+
+    /**
+     * 个人主页URL
+     */
+    private String personalUrl;
+
+    /**
+     * 账号状态
+     */
+    private String status;
+
+    /**
+     * 最后在线时间戳
+     */
+    private Long lastOnline;
+
+    /**
+     * 注册时间
+     */
+    private LocalDateTime createTime;
+
+    /**
+     * 最后更新时间
+     */
+    private LocalDateTime updateTime;
+
+
+}
