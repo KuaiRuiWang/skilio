@@ -1,0 +1,22 @@
+/**
+ *
+ * @Description: message-type
+ * @Author: Mr.Li
+ * @E-mail:
+ * @Date: 10/27/2024 23:43
+ */
+export default {
+  CONNECT_SUCCESS: 'CONNECT_SUCCESS',
+  PING: 'PING',
+  PONG: 'PONG',
+  OFFER: 'OFFER',
+  ANSWER: 'ANSWER',
+  CANDIDATE: 'CANDIDATE',
+  JOIN_CONFIRM: 'JOIN_CONFIRM',
+  JOIN: 'JOIN',
+  JOIN_RESOLVE: 'JOIN_RESOLVE',
+  JOIN_REJECT: 'JOIN_REJECT',
+  ENTER: 'ENTER',
+  HANGUP: 'HANGUP',
+  HANGUP_SUCCESS: 'HANGUP_SUCCESS',
+};

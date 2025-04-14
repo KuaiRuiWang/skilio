@@ -1,0 +1,213 @@
+$dom: html, body, div, p, h1, h2, h3, h4, h5, h6, dl, dt, dd, ul, ol, li, pre, form, fieldset, input, textarea,
+blockquote;
+#{$dom} {
+  box-sizing: border-box;
+  margin: 0;
+  //padding: 0;
+}
+
+div::-webkit-scrollbar {
+  width: 6px;
+}
+
+div::-webkit-scrollbar-thumb {
+  background: #ccc; // 滑块颜色
+  border-radius: 5px; // 滑块圆角
+}
+
+
+body {
+  min-width: 1200px;
+  background-color: var(--bg-color);
+  overflow-y: hidden;
+  color: var(--el-text-color-regular);
+  // 统一mac、windows字体样式
+  font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, PingFang SC, Microsoft YaHei, Source Han Sans SC,
+  Noto Sans CJK SC, WenQuanYi Micro Hei, sans-serif;
+}
+
+div,
+span {
+  word-wrap: break-word;
+  word-break: break-all;
+}
+
+a:focus,
+a:active {
+  outline: none;
+}
+
+a,
+a:focus,
+a:hover {
+  cursor: pointer;
+  text-decoration: none;
+  //color: $--primary-color;
+}
+
+img {
+  -webkit-user-drag: none; //防止图片被拖拽
+}
+
+.link {
+  color: $--primary-color;
+  cursor: pointer;
+}
+
+.success {
+  color: $--success-color;
+}
+
+.error,
+.danger {
+  color: $--error-color;
+}
+
+.warning {
+  color: $--warning-color;
+}
+
+.secondary {
+  color: $--secondary-color;
+}
+
+.primary {
+  color: $--primary-color;
+}
+
+/*
+ 计算常用的间距，半径
+ margin .mt-10 .mr-10 .mb-10 .ml-10
+ padding .pt-10 .pr-10 .pb-10 .pl-10
+ border-radius radius-10
+ */
+$sizes: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 30, 35, 40, 45, 50;
+$ts: 't', 'r', 'b', 'l';
+$ps: 'top', 'right', 'bottom', 'left';
+@for $i from 1 through length($sizes) {
+  $number: nth($sizes, $i);
+  .radius-#{$number} {
+    border-radius: #{($number * 1px)};
+  }
+  @for $j from 1 through length($ts) {
+    $t: nth($ts, $j);
+    .m#{$t}-#{$number} {
+      margin-#{nth($ps, $j)}: #{($number * 1px)};
+    }
+    .p#{$t}-#{$number} {
+      padding-#{nth($ps, $j)}: #{($number * 1px)};
+    }
+    .ma-#{$number} {
+      margin: #{($number * 1px)};
+    }
+    .pa-#{$number} {
+      padding: #{($number * 1px)};
+    }
+  }
+}
+
+/*
+  计算常用的字体大小
+ */
+$fontSizes: 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 38, 40, 42;
+@for $i from 1 through length($fontSizes) {
+  $number: nth($fontSizes, $i);
+  .font-#{$number} {
+    font-size: #{($number * 1px)};
+  }
+}
+
+/*
+ text-align: center | left | right
+ */
+$aligns: 'center', 'left', 'right';
+@for $i from 1 through length($aligns) {
+  $item: nth($aligns, $i);
+  .text-#{$item} {
+    text-align: #{$item};
+  }
+}
+
+.flex-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.flex-column-center {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.flex-start {
+  display: flex !important;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.flex-end {
+  display: flex !important;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+.pointer {
+  cursor: pointer;
+}
+
+.app-container,
+.base-box {
+  padding: 20px;
+}
+
+.ellipsis {
+  @include ellipsis();
+}
+
+.page-wrapper {
+  margin-top: 15px;
+}
+
+// button 阴影
+button.shadow {
+  box-shadow: 0 4px 8px 0 rgba($--primary-color, 0.4);
+}
+
+.shadow {
+  box-shadow: 0 2px 7px 0 rgb(5 34 97 / 10%);
+}
+
+.el-title {
+  font-size: 20px;
+  margin-bottom: 15px;
+  position: relative;
+
+  &:before {
+    position: absolute;
+    top: 4px;
+    left: -10px;
+    content: '';
+    display: inline-block;
+    width: 4px;
+    background-color: $--primary-color;
+    height: 20px;
+  }
+}
+
+// 保留空白符序列\n正常换行,处理字母数字自动换行
+.word-wrap {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
