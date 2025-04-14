@@ -30,3 +30,7 @@ export function joinMeeting({ meetingId, password }) {
 export function getUserInfo() {
   return request.get('/user/info');
 }
+
+export function getUserDetailedInfo() {
+  return request.get('/user/detailedInfo');
+}
