@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hnuit.skilio.server.web.admin.mapper.TransactionMapper">
+
+    <!-- 分页查询交易列表 -->
+    <select id="pageTransaction" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO">
+        SELECT
+            o.id,
+            o.total_amount AS amount,
+            o.status,
+            o.transaction_method AS transactionMethod,
+            o.create_time AS createTime,
+            o.update_time AS updateTime,
+            sc.course_name as courseName,
+            sc.type as courseType,
+            sc.image_url as courseImageUrl,
+            sell.name as teacherName,
+            sell.avatar_url as teacherAvatar,
+            buy.name as studentName,
+            buy.avatar_url as studentAvatar
+        FROM
+            orders o
+            LEFT JOIN skill_courses sc ON o.course_id = sc.id
+            LEFT JOIN user sell ON o.user_sell_id = sell.id
+            LEFT JOIN user buy ON o.user_buy_id = buy.id
+        <where>
+            <if test="orderId != null">
+                AND o.id = #{orderId}
+            </if>
+            <if test="courseName != null and courseName != ''">
+                AND sc.course_name LIKE CONCAT('%', #{courseName}, '%')
+            </if>
+            <if test="userName != null and userName != ''">
+                AND (
+                    sell.name LIKE CONCAT('%', #{userName}, '%')
+                    OR buy.name LIKE CONCAT('%', #{userName}, '%')
+                    OR sell.username LIKE CONCAT('%', #{userName}, '%')
+                    OR buy.username LIKE CONCAT('%', #{userName}, '%')
+                )
+            </if>
+            <if test="status != null and status != ''">
+                AND o.status = #{status}
+            </if>
+            <if test="startTime != null">
+                AND o.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND o.create_time &lt;= #{endTime}
+            </if>
+            <if test="minAmount != null">
+                AND o.total_amount &gt;= #{minAmount}
+            </if>
+            <if test="maxAmount != null">
+                AND o.total_amount &lt;= #{maxAmount}
+            </if>
+        </where>
+        ORDER BY o.create_time DESC
+    </select>
+    
+    <!-- 根据ID查询交易详情 -->
+    <select id="getTransactionDetail" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO">
+        SELECT
+            o.id,
+            o.total_amount AS amount,
+            o.status,
+            o.transaction_method AS transactionMethod,
+            o.create_time AS createTime,
+            o.update_time AS updateTime,
+            sc.course_name as courseName,
+            sc.type as courseType,
+            sc.image_url as courseImageUrl,
+            sell.name as teacherName,
+            sell.avatar_url as teacherAvatar,
+            buy.name as studentName,
+            buy.avatar_url as studentAvatar
+        FROM
+            orders o
+            LEFT JOIN skill_courses sc ON o.course_id = sc.id
+            LEFT JOIN user sell ON o.user_sell_id = sell.id
+            LEFT JOIN user buy ON o.user_buy_id = buy.id
+        WHERE
+            o.id = #{orderId}
+    </select>
+</mapper> 
