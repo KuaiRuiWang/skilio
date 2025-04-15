@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
-import { Search, Download, View, ArrowRight, ArrowDown } from '@element-plus/icons-vue';
+import { ref, reactive, onMounted, computed } from 'vue';
+import { Search, Download, View, ArrowRight, ArrowDown, ArrowLeft } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { getTransactionList, getTransactionDetail, updateTransactionStatus, exportTransactions } from '../api/transaction';
 
 // 交易接口
 interface Transaction {
@@ -27,9 +28,12 @@ interface Transaction {
     };
   };
   amount: string;
-  time: string;
+  time?: string;
+  createTime?: string;
+  updateTime?: string;
   status: string;
-  statusName: string;
+  statusName?: string;
+  transactionMethod?: string;
   platformFee?: string;
   feePercentage?: string;
   actualIncome?: string;
@@ -37,18 +41,21 @@ interface Transaction {
     rating: string;
     comment: string;
   };
+  courseName?: string;
+  courseType?: number;
+  teacherName?: string;
+  studentName?: string;
+  teacherAvatar?: string;
+  studentAvatar?: string;
 }
 
 // 过滤条件
 const filters = reactive({
   status: 'all',
-  timeRange: 'all',
   amountRange: 'all',
-  searchQuery: ''
+  searchQuery: '',
+  searchType: 'orderId'
 });
-
-// 自定义日期范围
-const customDateRange = ref([]);
 
 // 分页数据
 const pagination = reactive({
@@ -70,15 +77,6 @@ const statusOptions = [
   { value: 'refunded', label: '已退款' }
 ];
 
-// 时间范围选项
-const timeRangeOptions = [
-  { value: 'all', label: '全部时间' },
-  { value: 'today', label: '今天' },
-  { value: 'week', label: '本周' },
-  { value: 'month', label: '本月' },
-  { value: 'custom', label: '自定义' }
-];
-
 // 金额范围选项
 const amountRangeOptions = [
   { value: 'all', label: '全部金额' },
@@ -89,123 +87,7 @@ const amountRangeOptions = [
 ];
 
 // 交易列表数据
-const transactionsList = ref<Transaction[]>([
-  {
-    id: 'TX202308150001',
-    skill: {
-      name: 'Python数据分析入门到精通',
-      type: 'teach',
-      typeName: '我能教',
-      icon: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      price: '25币',
-      duration: '1小时'
-    },
-    users: {
-      teacher: {
-        name: '李数据',
-        avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-        email: 'lidata@example.com'
-      },
-      student: {
-        name: '王学习',
-        avatar: 'https://randomuser.me/api/portraits/women/32.jpg',
-        email: 'wangxuexi@example.com'
-      }
-    },
-    amount: '25币',
-    time: '2023-08-15 14:30',
-    status: 'completed',
-    statusName: '已完成',
-    platformFee: '2.5币',
-    feePercentage: '10%',
-    actualIncome: '22.5币',
-    review: {
-      rating: '4.5/5',
-      comment: '老师讲解很清晰，知识点覆盖得很全面，对初学者非常友好。希望有进阶课程。'
-    }
-  },
-  {
-    id: 'TX202308140002',
-    skill: {
-      name: '商业计划书撰写指导',
-      type: 'teach',
-      typeName: '我能教',
-      icon: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      price: '30币',
-      duration: '1小时'
-    },
-    users: {
-      teacher: {
-        name: '赵专家',
-        avatar: 'https://randomuser.me/api/portraits/women/42.jpg',
-        email: 'zhaozj@example.com'
-      },
-      student: {
-        name: '钱创业',
-        avatar: 'https://randomuser.me/api/portraits/men/22.jpg',
-        email: 'qiancy@example.com'
-      }
-    },
-    amount: '30币',
-    time: '2023-08-14 10:15',
-    status: 'pending',
-    statusName: '进行中'
-  },
-  {
-    id: 'TX202308130003',
-    skill: {
-      name: '高效学习方法指导',
-      type: 'learn',
-      typeName: '想学习',
-      icon: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      price: '18币',
-      duration: '1小时'
-    },
-    users: {
-      teacher: {
-        name: '孙老师',
-        avatar: 'https://randomuser.me/api/portraits/men/42.jpg',
-        email: 'sunls@example.com'
-      },
-      student: {
-        name: '周同学',
-        avatar: 'https://randomuser.me/api/portraits/women/32.jpg',
-        email: 'zhoutx@example.com'
-      }
-    },
-    amount: '18币',
-    time: '2023-08-13 16:45',
-    status: 'cancelled',
-    statusName: '已取消'
-  },
-  {
-    id: 'TX202308120004',
-    skill: {
-      name: '居家健身计划指导',
-      type: 'teach',
-      typeName: '我能教',
-      icon: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      price: '25币',
-      duration: '1小时'
-    },
-    users: {
-      teacher: {
-        name: '吴健身',
-        avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-        email: 'wujs@example.com'
-      },
-      student: {
-        name: '郑减肥',
-        avatar: 'https://randomuser.me/api/portraits/women/22.jpg',
-        email: 'zhengjf@example.com'
-      }
-    },
-    amount: '25币',
-    time: '2023-08-12 09:30',
-    status: 'refunded',
-    statusName: '已退款'
-  }
-]);
+const transactionsList = ref<Transaction[]>([]);
 
 // 当前查看的交易详情
 const currentTransaction = ref<Transaction | null>(null);
@@ -218,63 +100,205 @@ const confirmDialogContent = ref('');
 const confirmDialogAction = ref('');
 const confirmDialogTransactionId = ref('');
 
-// 查看交易详情
-const viewTransactionDetail = (transaction: Transaction) => {
-  currentTransaction.value = transaction;
-  detailDialogVisible.value = true;
+// 页面跳转变量
+const jumpPage = ref('');
+
+// 计算分页按钮
+const paginationPages = computed(() => {
+  const totalPages = Math.ceil(pagination.total / pagination.pageSize) || 1;
+  const current = pagination.currentPage;
+  const pages: number[] = [];
+  
+  // 显示当前页附近的5个页码
+  const maxVisiblePages = 5;
+  const halfVisible = Math.floor(maxVisiblePages / 2);
+  
+  let startPage = Math.max(1, current - halfVisible);
+  const endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+  
+  if (endPage - startPage + 1 < maxVisiblePages) {
+    startPage = Math.max(1, endPage - maxVisiblePages + 1);
+  }
+  
+  for (let i = startPage; i <= endPage; i++) {
+    pages.push(i);
+  }
+  
+  return pages;
+});
+
+// 获取交易列表数据
+const loadTransactions = async () => {
+  tableLoading.value = true;
+  
+  try {
+    // 构建查询参数
+    const params: any = {
+      page: pagination.currentPage,
+      pageSize: pagination.pageSize
+    };
+    
+    // 处理状态筛选
+    if (filters.status && filters.status !== 'all') {
+      // 转换状态值为后端接受的格式
+      switch (filters.status) {
+        case 'completed':
+          params.status = '已完成';
+          break;
+        case 'pending':
+          params.status = '进行中';
+          break;
+        case 'cancelled':
+          params.status = '已取消';
+          break;
+        case 'refunded':
+          params.status = '已退款';
+          break;
+      }
+    }
+    
+    // 处理搜索关键词
+    if (filters.searchQuery && filters.searchQuery.trim()) {
+      const query = filters.searchQuery.trim();
+      
+      // 根据搜索类型执行不同查询
+      switch (filters.searchType) {
+        case 'orderId':
+          // 订单ID精准查询
+          if (/^\d+$/.test(query)) {
+            params.orderId = parseInt(query);
+          } else {
+            ElMessage.warning('订单ID应为纯数字');
+            return;
+          }
+          break;
+        case 'userName':
+          // 用户名模糊查询
+          params.userName = query;
+          break;
+        case 'courseName':
+          // 技能名模糊查询
+          params.courseName = query;
+          break;
+        default:
+          // 默认情况下判断是否为纯数字
+          if (/^\d+$/.test(query)) {
+            params.orderId = parseInt(query);
+          } else {
+            // 其他情况同时搜索课程名和用户名
+            params.courseName = query;
+            params.userName = query;
+          }
+      }
+    }
+    
+    // 处理金额范围
+    if (filters.amountRange && filters.amountRange !== 'all') {
+      if (filters.amountRange === '0-50') {
+        params.minAmount = 0;
+        params.maxAmount = 50;
+      } else if (filters.amountRange === '51-100') {
+        params.minAmount = 51;
+        params.maxAmount = 100;
+      } else if (filters.amountRange === '101-200') {
+        params.minAmount = 101;
+        params.maxAmount = 200;
+      } else if (filters.amountRange === '201+') {
+        params.minAmount = 201;
+      }
+    }
+    
+    console.log('查询参数:', params);
+    
+    // 调用API获取数据
+    const res = await getTransactionList(params);
+    console.log('获取到的交易数据:', res);
+    
+    if (res && res.data) {
+      // 更新表格数据
+      transactionsList.value = res.data.records || [];
+      
+      // 更新分页数据
+      pagination.total = res.data.total || 0;
+      
+      if (transactionsList.value.length > 0) {
+        ElMessage.success('数据加载成功');
+      } else {
+        ElMessage.warning('没有查询到符合条件的数据');
+      }
+    } else {
+      ElMessage.warning('未获取到数据');
+      transactionsList.value = [];
+      pagination.total = 0;
+    }
+  } catch (error) {
+    console.error('加载交易数据失败:', error);
+    ElMessage.error('加载数据失败，请重试');
+    transactionsList.value = [];
+    pagination.total = 0;
+  } finally {
+    tableLoading.value = false;
+  }
 };
 
-// 导出交易数据
-const exportTransactions = () => {
-  ElMessage.success('开始导出交易数据，请稍候...');
-  // 导出逻辑
-  setTimeout(() => {
-    ElMessage.success('交易数据导出成功');
-  }, 1500);
+// 查看交易详情
+const viewTransactionDetail = async (transaction: Transaction) => {
+  tableLoading.value = true;
+  
+  try {
+    // 调用API获取详细数据
+    const res = await getTransactionDetail(transaction.id);
+    console.log('获取到的交易详情:', res);
+    
+    if (res && res.data) {
+      currentTransaction.value = res.data;
+      detailDialogVisible.value = true;
+    } else {
+      ElMessage.warning('无法获取交易详情');
+    }
+  } catch (error) {
+    console.error('获取交易详情失败:', error);
+    ElMessage.error('获取交易详情失败，请重试');
+  } finally {
+    tableLoading.value = false;
+  }
 };
 
 // 搜索交易
 const searchTransactions = () => {
-  tableLoading.value = true;
-  ElMessage.success('搜索中...');
-  // 搜索逻辑
-  setTimeout(() => {
-    tableLoading.value = false;
-    ElMessage.success('搜索完成');
-  }, 1000);
+  pagination.currentPage = 1; // 重置为第一页
+  loadTransactions();
 };
 
 // 重置筛选条件
 const resetFilters = () => {
+  // 重置所有筛选条件
   filters.status = 'all';
-  filters.timeRange = 'all';
   filters.amountRange = 'all';
   filters.searchQuery = '';
-  customDateRange.value = [];
-  ElMessage.info('已重置筛选条件');
+  filters.searchType = 'orderId';
+  
+  // 重新加载数据
+  pagination.currentPage = 1;
+  loadTransactions();
+  
+  ElMessage({
+    message: '已重置所有筛选条件',
+    type: 'info'
+  });
 };
 
 // 页码变化
 const handlePageChange = (page: number) => {
   pagination.currentPage = page;
-  tableLoading.value = true;
-  // 加载对应页码的数据
-  setTimeout(() => {
-    tableLoading.value = false;
-    ElMessage.success(`已加载第 ${page} 页数据`);
-  }, 800);
+  loadTransactions();
 };
 
 // 处理每页条数变化
 const handleSizeChange = (size: number) => {
   pagination.pageSize = size;
   pagination.currentPage = 1;
-  tableLoading.value = true;
-  // 加载对应页码的数据
-  setTimeout(() => {
-    tableLoading.value = false;
-    ElMessage.success(`已更新每页显示 ${size} 条数据`);
-  }, 800);
+  loadTransactions();
 };
 
 // 处理交易状态变更
@@ -296,31 +320,175 @@ const showConfirmDialog = (title: string, content: string, action: string, trans
 };
 
 // 确认操作
-const confirmAction = () => {
+const confirmAction = async () => {
   const action = confirmDialogAction.value;
   const transactionId = confirmDialogTransactionId.value;
+  tableLoading.value = true;
   
-  // 模拟API调用
-  setTimeout(() => {
-    const index = transactionsList.value.findIndex(t => t.id === transactionId);
-    if (index !== -1) {
-      const transaction = { ...transactionsList.value[index] };
-      
-      if (action === 'complete') {
-        transaction.status = 'completed';
-        transaction.statusName = '已完成';
-        ElMessage.success('交易已标记为完成');
-      } else if (action === 'cancel') {
-        transaction.status = 'cancelled';
-        transaction.statusName = '已取消';
-        ElMessage.warning('交易已取消');
-      }
-      
-      transactionsList.value[index] = transaction;
+  try {
+    let newStatus = '';
+    
+    if (action === 'complete') {
+      newStatus = '已完成';
+    } else if (action === 'cancel') {
+      newStatus = '已取消';
     }
     
+    if (!newStatus) {
+      ElMessage.error('无效的操作类型');
+      confirmDialogVisible.value = false;
+      return;
+    }
+    
+    // 调用API更新状态
+    const res = await updateTransactionStatus(transactionId, newStatus);
+    console.log('更新交易状态结果:', res);
+    
+    if (res && res.code === 1) {
+      ElMessage.success(res.msg || '操作成功');
+      
+      // 更新本地数据状态
+      const index = transactionsList.value.findIndex(t => t.id === transactionId);
+      if (index !== -1) {
+        transactionsList.value[index].status = newStatus;
+        transactionsList.value[index].statusName = getStatusName(newStatus);
+      }
+      
+      // 如果当前正在查看详情，也要更新详情的状态
+      if (currentTransaction.value && currentTransaction.value.id === transactionId) {
+        currentTransaction.value.status = newStatus;
+        currentTransaction.value.statusName = getStatusName(newStatus);
+      }
+      
+      // 刷新数据
+      loadTransactions();
+    } else {
+      ElMessage.error(res?.msg || '操作失败');
+    }
+  } catch (error) {
+    console.error('交易状态更新失败:', error);
+    ElMessage.error('操作失败，请重试');
+  } finally {
+    tableLoading.value = false;
     confirmDialogVisible.value = false;
-  }, 1000);
+  }
+};
+
+// 导出交易数据
+const exportTransactionData = async () => {
+  try {
+    ElMessage.info('开始导出数据，请稍候...');
+    
+    // 构建导出参数，与查询参数相同
+    const params: any = {};
+    
+    // 处理状态筛选
+    if (filters.status && filters.status !== 'all') {
+      // 转换状态值为后端接受的格式
+      switch (filters.status) {
+        case 'completed':
+          params.status = '已完成';
+          break;
+        case 'pending':
+          params.status = '进行中';
+          break;
+        case 'cancelled':
+          params.status = '已取消';
+          break;
+        case 'refunded':
+          params.status = '已退款';
+          break;
+      }
+    }
+    
+    // 处理搜索关键词
+    if (filters.searchQuery && filters.searchQuery.trim()) {
+      const query = filters.searchQuery.trim();
+      
+      // 根据搜索类型执行不同查询
+      switch (filters.searchType) {
+        case 'orderId':
+          // 订单ID精准查询
+          if (/^\d+$/.test(query)) {
+            params.orderId = parseInt(query);
+          } else {
+            ElMessage.warning('订单ID应为纯数字');
+            return;
+          }
+          break;
+        case 'userName':
+          // 用户名模糊查询
+          params.userName = query;
+          break;
+        case 'courseName':
+          // 技能名模糊查询
+          params.courseName = query;
+          break;
+        default:
+          // 默认情况下判断是否为纯数字
+          if (/^\d+$/.test(query)) {
+            params.orderId = parseInt(query);
+          } else {
+            // 其他情况同时搜索课程名和用户名
+            params.courseName = query;
+            params.userName = query;
+          }
+      }
+    }
+    
+    // 处理金额范围
+    if (filters.amountRange && filters.amountRange !== 'all') {
+      if (filters.amountRange === '0-50') {
+        params.minAmount = 0;
+        params.maxAmount = 50;
+      } else if (filters.amountRange === '51-100') {
+        params.minAmount = 51;
+        params.maxAmount = 100;
+      } else if (filters.amountRange === '101-200') {
+        params.minAmount = 101;
+        params.maxAmount = 200;
+      } else if (filters.amountRange === '201+') {
+        params.minAmount = 201;
+      }
+    }
+    
+    console.log('导出参数:', params);
+    
+    // 调用导出API
+    const response = await exportTransactions(params);
+    
+    // 创建下载链接
+    const blob = new Blob([response.data]);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `交易数据_${new Date().toISOString().substring(0, 10)}.xlsx`;
+    link.click();
+    
+    ElMessage.success('数据导出成功');
+  } catch (error) {
+    console.error('导出数据失败:', error);
+    ElMessage.error('导出失败，请重试');
+  }
+};
+
+// 获取状态名称
+const getStatusName = (status: string): string => {
+  switch (status) {
+    case 'completed':
+    case '已完成':
+      return '已完成';
+    case 'pending':
+    case '进行中':
+      return '进行中';
+    case 'cancelled':
+    case '已取消':
+      return '已取消';
+    case 'refunded':
+    case '已退款':
+      return '已退款';
+    default:
+      return '未知状态';
+  }
 };
 
 // 导出交易详情
@@ -330,6 +498,58 @@ const exportTransactionDetail = (transaction: Transaction) => {
     ElMessage.success('导出成功');
   }, 1000);
 };
+
+// 获取状态样式类名
+const getStatusClass = (status: string): string => {
+  switch (status) {
+    case '已完成':
+      return 'completed';
+    case '进行中':
+      return 'pending';
+    case '已取消':
+      return 'cancelled';
+    case '已退款':
+      return 'refunded';
+    default:
+      return 'unknown';
+  }
+};
+
+// 获取搜索占位符
+const getSearchPlaceholder = () => {
+  switch (filters.searchType) {
+    case 'orderId':
+      return '搜索订单ID';
+    case 'userName':
+      return '搜索用户名';
+    case 'courseName':
+      return '搜索技能名';
+    default:
+      return '搜索交易ID、技能或用户';
+  }
+};
+
+// 处理页码跳转
+const handleJumpPage = () => {
+  if (!jumpPage.value) return;
+  
+  const page = parseInt(jumpPage.value);
+  if (isNaN(page)) return;
+  
+  const maxPage = Math.ceil(pagination.total / pagination.pageSize) || 1;
+  if (page < 1 || page > maxPage) {
+    ElMessage.warning(`请输入1-${maxPage}之间的页码`);
+    return;
+  }
+  
+  handlePageChange(page);
+  jumpPage.value = '';
+};
+
+// 初始加载
+onMounted(() => {
+  loadTransactions();
+});
 </script>
 
 <template>
@@ -338,7 +558,7 @@ const exportTransactionDetail = (transaction: Transaction) => {
     <div class="page-header">
       <div class="page-title">交易管理</div>
       <div class="header-actions">
-        <el-button :icon="Download" @click="exportTransactions">导出数据</el-button>
+        <el-button :icon="Download" @click="exportTransactionData">导出数据</el-button>
       </div>
     </div>
     
@@ -355,28 +575,6 @@ const exportTransactionDetail = (transaction: Transaction) => {
                 :value="item.value" 
               />
             </el-select>
-          </el-form-item>
-          
-          <el-form-item label="交易时间">
-            <el-select v-model="filters.timeRange" placeholder="选择时间范围" style="width: 140px">
-              <el-option 
-                v-for="item in timeRangeOptions" 
-                :key="item.value" 
-                :label="item.label" 
-                :value="item.value" 
-              />
-            </el-select>
-            
-            <el-date-picker
-              v-if="filters.timeRange === 'custom'"
-              v-model="customDateRange"
-              type="daterange"
-              range-separator="至"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
-              format="YYYY-MM-DD"
-              style="margin-left: 10px; width: 260px"
-            />
           </el-form-item>
           
           <el-form-item label="金额范围">
@@ -398,17 +596,24 @@ const exportTransactionDetail = (transaction: Transaction) => {
       </div>
       
       <div class="filter-right">
-        <el-input 
-          v-model="filters.searchQuery" 
-          placeholder="搜索交易ID、技能或用户" 
-          :prefix-icon="Search"
-          @keyup.enter="searchTransactions"
-          style="width: 300px"
-        >
-          <template #append>
-            <el-button @click="searchTransactions">搜索</el-button>
-          </template>
-        </el-input>
+        <div class="search-container">
+          <el-select v-model="filters.searchType" placeholder="搜索类型" style="width: 100px">
+            <el-option label="订单ID" value="orderId" />
+            <el-option label="用户名" value="userName" />
+            <el-option label="技能名" value="courseName" />
+          </el-select>
+          <el-input 
+            v-model="filters.searchQuery" 
+            :placeholder="getSearchPlaceholder()"
+            @keyup.enter="searchTransactions"
+            style="width: 220px; margin-left: 10px;"
+            clearable
+          >
+            <template #append>
+              <el-button @click="searchTransactions">搜索</el-button>
+            </template>
+          </el-input>
+        </div>
       </div>
     </div>
     
@@ -428,51 +633,66 @@ const exportTransactionDetail = (transaction: Transaction) => {
           <div class="transaction-id">{{ row.id }}</div>
         </template>
       </el-table-column>
+      
+      <!-- 简化的技能信息列 -->
       <el-table-column label="技能信息" min-width="250">
         <template #default="{ row }">
           <div class="transaction-skill">
-            <div class="skill-icon">
-              <el-image :src="row.skill.icon" fit="cover" :preview-src-list="[row.skill.icon]" />
-            </div>
             <div class="skill-info">
-              <div class="skill-title">{{ row.skill.name }}</div>
-              <div class="skill-type" :class="row.skill.type === 'teach' ? 'type-teach' : 'type-learn'">
-                {{ row.skill.typeName }}
+              <div class="skill-title">{{ row.courseName || '未知技能' }}</div>
+              <div :class="row.courseType === 1 ? 'type-teach' : 'type-learn'">
+                {{ row.courseType === 1 ? '我能教' : '想学习' }}
               </div>
             </div>
           </div>
         </template>
       </el-table-column>
+      
+      <!-- 简化的交易双方列 -->
       <el-table-column label="交易双方" min-width="200">
         <template #default="{ row }">
           <div class="transaction-users">
             <div class="user-info-compact">
-              <el-avatar :size="30" :src="row.users.teacher.avatar" />
-              <span class="user-name-compact">{{ row.users.teacher.name }}</span>
+              <el-avatar :size="30" :src="row.teacherAvatar || ''" />
+              <span class="user-name-compact">{{ row.teacherName || '未知' }}</span>
             </div>
             <div class="transaction-arrow">
               <el-icon><ArrowRight /></el-icon>
             </div>
             <div class="user-info-compact">
-              <el-avatar :size="30" :src="row.users.student.avatar" />
-              <span class="user-name-compact">{{ row.users.student.name }}</span>
+              <el-avatar :size="30" :src="row.studentAvatar || ''" />
+              <span class="user-name-compact">{{ row.studentName || '未知' }}</span>
             </div>
           </div>
         </template>
       </el-table-column>
+      
       <el-table-column label="交易金额" min-width="100">
         <template #default="{ row }">
           <div class="transaction-amount">{{ row.amount }}</div>
         </template>
       </el-table-column>
-      <el-table-column prop="time" label="交易时间" min-width="150" />
+      
+      <el-table-column label="交易时间" min-width="150">
+        <template #default="{ row }">
+          {{ row.createTime || '' }}
+        </template>
+      </el-table-column>
+      
       <el-table-column label="状态" min-width="100">
         <template #default="{ row }">
-          <div class="transaction-status" :class="`status-${row.status}`">
-            {{ row.statusName }}
+          <div class="transaction-status" :class="`status-${getStatusClass(row.status)}`">
+            {{ row.status }}
           </div>
         </template>
       </el-table-column>
+      
+      <el-table-column label="支付方式" min-width="130">
+        <template #default="{ row }">
+          {{ row.transactionMethod }}
+        </template>
+      </el-table-column>
+      
       <el-table-column label="操作" min-width="180" fixed="right">
         <template #default="{ row }">
           <div class="transaction-actions">
@@ -487,8 +707,8 @@ const exportTransactionDetail = (transaction: Transaction) => {
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item v-if="row.status === 'pending'" @click="handleTransactionAction('complete', row)">确认完成</el-dropdown-item>
-                  <el-dropdown-item v-if="row.status === 'pending'" @click="handleTransactionAction('cancel', row)">取消交易</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status === '进行中'" @click="handleTransactionAction('complete', row)">确认完成</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status === '进行中'" @click="handleTransactionAction('cancel', row)">取消交易</el-dropdown-item>
                   <el-dropdown-item @click="exportTransactionDetail(row)">导出详情</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
@@ -501,34 +721,62 @@ const exportTransactionDetail = (transaction: Transaction) => {
     <!-- 分页 -->
     <div class="pagination-container">
       <div class="pagination-info">
-        共 {{ pagination.total }} 条
+        共 <span class="highlight">{{ pagination.total }}</span> 条记录，
+        每页 <span class="highlight">{{ pagination.pageSize }}</span> 条，
+        当前第 <span class="highlight">{{ pagination.currentPage }}</span> / {{ Math.ceil(pagination.total / pagination.pageSize) || 1 }} 页
       </div>
-      <div class="pagination-size-select">
-        <el-select v-model="pagination.pageSize" @change="handleSizeChange" size="small">
-          <el-option
-            v-for="item in pagination.pageSizes"
-            :key="item"
-            :label="`${item}条/页`"
-            :value="item"
-          />
-        </el-select>
-      </div>
-      <el-pagination
-        v-model:current-page="pagination.currentPage"
-        :page-size="pagination.pageSize"
-        :total="pagination.total"
-        layout="prev, pager, next"
-        @current-change="handlePageChange"
-        background
-      />
-      <div class="pagination-jump">
-        前往
-        <el-input 
-          v-model="pagination.currentPage" 
+      
+      <div class="pagination-buttons">
+        <el-button 
           size="small" 
-          @keyup.enter="handlePageChange(pagination.currentPage)"
+          :disabled="pagination.currentPage <= 1" 
+          @click="pagination.currentPage > 1 && handlePageChange(1)"
+        >首页</el-button>
+        
+        <el-button 
+          size="small" 
+          :disabled="pagination.currentPage <= 1" 
+          @click="pagination.currentPage > 1 && handlePageChange(pagination.currentPage - 1)"
+        >
+          <el-icon><ArrowLeft /></el-icon> 上一页
+        </el-button>
+        
+        <div class="page-buttons">
+          <el-button
+            v-for="page in paginationPages"
+            :key="page"
+            size="small"
+            :type="page === pagination.currentPage ? 'primary' : ''"
+            @click="handlePageChange(page)"
+          >
+            {{ page }}
+          </el-button>
+        </div>
+        
+        <el-button 
+          size="small" 
+          :disabled="pagination.currentPage >= Math.ceil(pagination.total / pagination.pageSize)" 
+          @click="pagination.currentPage < Math.ceil(pagination.total / pagination.pageSize) && handlePageChange(pagination.currentPage + 1)"
+        >
+          下一页 <el-icon><ArrowRight /></el-icon>
+        </el-button>
+        
+        <el-button 
+          size="small" 
+          :disabled="pagination.currentPage >= Math.ceil(pagination.total / pagination.pageSize)" 
+          @click="handlePageChange(Math.ceil(pagination.total / pagination.pageSize))"
+        >尾页</el-button>
+      </div>
+      
+      <div class="pagination-jump">
+        <span>跳至</span>
+        <el-input 
+          v-model="jumpPage" 
+          size="small" 
+          @keyup.enter="handleJumpPage"
         />
-        页
+        <span>页</span>
+        <el-button size="small" @click="handleJumpPage">确定</el-button>
       </div>
     </div>
     
@@ -545,10 +793,10 @@ const exportTransactionDetail = (transaction: Transaction) => {
           <div class="detail-title">基本信息</div>
           <el-descriptions :column="2" border>
             <el-descriptions-item label="交易ID">{{ currentTransaction.id }}</el-descriptions-item>
-            <el-descriptions-item label="交易时间">{{ currentTransaction.time }}</el-descriptions-item>
+            <el-descriptions-item label="交易时间">{{ currentTransaction.time || currentTransaction.createTime }}</el-descriptions-item>
             <el-descriptions-item label="交易状态">
-              <div class="transaction-status" :class="`status-${currentTransaction.status}`">
-                {{ currentTransaction.statusName }}
+              <div class="transaction-status" :class="`status-${getStatusClass(currentTransaction.status)}`">
+                {{ currentTransaction.statusName || getStatusName(currentTransaction.status) }}
               </div>
             </el-descriptions-item>
           </el-descriptions>
@@ -557,13 +805,17 @@ const exportTransactionDetail = (transaction: Transaction) => {
         <div class="detail-section">
           <div class="detail-title">技能信息</div>
           <el-descriptions :column="2" border>
-            <el-descriptions-item label="技能名称">{{ currentTransaction.skill.name }}</el-descriptions-item>
+            <el-descriptions-item label="技能名称">
+              {{ currentTransaction.courseName || '未知技能' }}
+            </el-descriptions-item>
             <el-descriptions-item label="技能类型">
-              <div class="skill-type" :class="currentTransaction.skill.type === 'teach' ? 'type-teach' : 'type-learn'">
-                {{ currentTransaction.skill.typeName }}
+              <div :class="currentTransaction.courseType === 1 ? 'type-teach' : 'type-learn'">
+                {{ currentTransaction.courseType === 1 ? '我能教' : '想学习' }}
               </div>
             </el-descriptions-item>
-            <el-descriptions-item label="技能价格">{{ currentTransaction.skill.price }}</el-descriptions-item>
+            <el-descriptions-item label="技能价格">
+              {{ currentTransaction.amount + '币' }}
+            </el-descriptions-item>
           </el-descriptions>
         </div>
         
@@ -572,26 +824,22 @@ const exportTransactionDetail = (transaction: Transaction) => {
           <el-descriptions :column="2" border>
             <el-descriptions-item label="教授方">
               <div class="user-info">
-                <el-avatar :size="40" :src="currentTransaction.users.teacher.avatar" />
-                <div>
-                  {{ currentTransaction.users.teacher.name }}
-                </div>
+                <el-avatar :size="40" :src="currentTransaction.teacherAvatar || ''" />
+                <span class="user-name">{{ currentTransaction.teacherName || '未知' }}</span>
               </div>
             </el-descriptions-item>
             <el-descriptions-item label="学习方">
               <div class="user-info">
-                <el-avatar :size="40" :src="currentTransaction.users.student.avatar" />
-                <div>
-                  {{ currentTransaction.users.student.name }}
-                </div>
+                <el-avatar :size="40" :src="currentTransaction.studentAvatar || ''" />
+                <span class="user-name">{{ currentTransaction.studentName || '未知' }}</span>
               </div>
             </el-descriptions-item>
           </el-descriptions>
         </div>
         
         <div class="detail-actions">
-          <el-button v-if="currentTransaction.status === 'pending'" type="success" @click="handleTransactionAction('complete', currentTransaction)">确认完成交易</el-button>
-          <el-button v-if="currentTransaction.status === 'pending'" type="danger" @click="handleTransactionAction('cancel', currentTransaction)">取消交易</el-button>
+          <el-button v-if="currentTransaction.status === '进行中'" type="success" @click="handleTransactionAction('complete', currentTransaction)">确认完成交易</el-button>
+          <el-button v-if="currentTransaction.status === '进行中'" type="danger" @click="handleTransactionAction('cancel', currentTransaction)">取消交易</el-button>
           <el-button type="info" @click="exportTransactionDetail(currentTransaction)">打印交易记录</el-button>
         </div>
       </div>
@@ -652,8 +900,15 @@ const exportTransactionDetail = (transaction: Transaction) => {
 }
 
 .filter-right {
-  min-width: 300px;
+  min-width: 340px;
   margin-top: 10px;
+  display: flex;
+  align-items: center;
+}
+
+.search-container {
+  display: flex;
+  align-items: center;
 }
 
 .transactions-table {
@@ -669,13 +924,6 @@ const exportTransactionDetail = (transaction: Transaction) => {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.skill-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 8px;
-  overflow: hidden;
 }
 
 .skill-info {
@@ -764,10 +1012,12 @@ const exportTransactionDetail = (transaction: Transaction) => {
 
 .pagination-container {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   margin-top: 20px;
   align-items: center;
-  gap: 15px;
+  padding: 15px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
 }
 
 .pagination-info {
@@ -775,8 +1025,42 @@ const exportTransactionDetail = (transaction: Transaction) => {
   font-size: 14px;
 }
 
-.pagination-size-select {
-  width: 100px;
+.pagination-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pagination-jump {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  color: #606266;
+}
+
+.pagination-jump .el-input {
+  width: 50px;
+  margin: 0 5px;
+}
+
+.pagination-jump :deep(.el-input__inner) {
+  text-align: center;
+  padding: 0 5px;
+}
+
+.transaction-detail-dialog :deep(.el-dialog__body) {
+  padding-top: 10px;
+}
+
+.page-buttons {
+  display: flex;
+  gap: 5px;
+}
+
+.highlight {
+  color: #409eff;
+  font-weight: bold;
 }
 
 .detail-section {
@@ -806,28 +1090,6 @@ const exportTransactionDetail = (transaction: Transaction) => {
   border-top: 1px solid #eee;
 }
 
-.pagination-jump {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 14px;
-  color: #606266;
-}
-
-.pagination-jump .el-input {
-  width: 50px;
-  margin: 0 5px;
-}
-
-.pagination-jump :deep(.el-input__inner) {
-  text-align: center;
-  padding: 0 5px;
-}
-
-.transaction-detail-dialog :deep(.el-dialog__body) {
-  padding-top: 10px;
-}
-
 @media (max-width: 992px) {
   .filter-left, .filter-right {
     width: 100%;
@@ -840,6 +1102,21 @@ const exportTransactionDetail = (transaction: Transaction) => {
   
   .transaction-detail-dialog {
     width: 95% !important;
+  }
+
+  .pagination-container {
+    flex-direction: column;
+    gap: 15px;
+    align-items: stretch;
+  }
+
+  .pagination-info, .pagination-buttons, .pagination-jump {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .pagination-buttons {
+    flex-wrap: wrap;
   }
 }
 </style>

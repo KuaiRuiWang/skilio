@@ -4,12 +4,13 @@ import { useRouter } from 'vue-router';
 import { 
   Menu as IconMenu, Document, User, Setting, Money, 
   Grid, Folder, Trophy, Warning, List, CreditCard,
-  ArrowRight, Bell, Lock, SwitchButton, Avatar,
-  ArrowDown
+  ArrowRight, Lock, SwitchButton, Avatar,
+  ArrowDown, Close, Position
 } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useAdminStore } from '../stores/admin';
 import { getEmployeeById } from '../api/admin';
+import axios from 'axios';
 
 const router = useRouter();
 const adminStore = useAdminStore();
@@ -237,6 +238,109 @@ const handleCommand = async (command: string) => {
       });
   }
 };
+
+// 打开AI助手
+const openAIAssistant = () => {
+  aiDialogVisible.value = true;
+  // 如果有历史消息，滚动到底部
+  setTimeout(() => {
+    scrollToBottom();
+  }, 100);
+};
+
+// AI对话相关
+const aiDialogVisible = ref(false);
+const aiInput = ref('');
+const aiMessages = ref<Array<{content: string, type: 'user' | 'assistant', time: string}>>([
+  { content: '你好，我是Skilio智能助手，有什么可以帮助你的吗？', type: 'assistant', time: formatTime(new Date()) }
+]);
+const aiLoading = ref(false);
+const chatContainerRef = ref<HTMLElement | null>(null);
+
+// 格式化时间
+function formatTime(date: Date): string {
+  const hours = date.getHours().toString().padStart(2, '0');
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+// 发送消息给AI
+const sendMessageToAI = async () => {
+  if (!aiInput.value.trim()) return;
+  
+  // 添加用户消息
+  const userMessage = {
+    content: aiInput.value,
+    type: 'user' as const,
+    time: formatTime(new Date())
+  };
+  aiMessages.value.push(userMessage);
+  
+  // 清空输入框
+  const userInput = aiInput.value;
+  aiInput.value = '';
+  
+  // 滚动到底部
+  scrollToBottom();
+  
+  // 显示加载状态
+  aiLoading.value = true;
+  
+  try {
+    // 调用后端API
+    const response = await axios.post('/api/ai/getMessage', {
+      userInput: userInput,
+      userId: adminStore.adminInfo?.id || 'admin',
+      model: 'qwen-turbo'
+    });
+    
+    // 添加AI回复
+    if (response.data && response.data.code === 1) {
+      aiMessages.value.push({
+        content: response.data.data || '抱歉，我暂时无法回答这个问题。',
+        type: 'assistant',
+        time: formatTime(new Date())
+      });
+    } else {
+      // 错误处理
+      aiMessages.value.push({
+        content: '抱歉，系统出现错误，请稍后再试。',
+        type: 'assistant',
+        time: formatTime(new Date())
+      });
+    }
+  } catch (error) {
+    console.error('调用AI助手接口出错:', error);
+    // 错误处理
+    aiMessages.value.push({
+      content: '网络错误，请检查网络连接后重试。',
+      type: 'assistant',
+      time: formatTime(new Date())
+    });
+  } finally {
+    // 关闭加载状态
+    aiLoading.value = false;
+    // 滚动到底部
+    scrollToBottom();
+  }
+};
+
+// 滚动到底部
+const scrollToBottom = () => {
+  setTimeout(() => {
+    if (chatContainerRef.value) {
+      chatContainerRef.value.scrollTop = chatContainerRef.value.scrollHeight;
+    }
+  }, 50);
+};
+
+// 按Enter键发送消息
+const handleKeyDown = (e: KeyboardEvent) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessageToAI();
+  }
+};
 </script>
 
 <template>
@@ -322,8 +426,113 @@ const handleCommand = async (command: string) => {
     
     <!-- 主内容区域 -->
     <div class="main-content">
+      <!-- 顶部操作栏 -->
+      <div class="top-actions-bar">
+        <div class="page-breadcrumb">
+          <span class="current-page">{{ $route.meta.title || '首页' }}</span>
+        </div>
+        <div class="action-buttons">
+          <el-button 
+            type="primary" 
+            size="small" 
+            @click="openAIAssistant"
+            class="ai-assistant-btn"
+          >
+            <i class="ai-icon">AI</i>
+            智能助手
+          </el-button>
+        </div>
+      </div>
       <router-view />
     </div>
+    
+    <!-- AI助手对话框 -->
+    <el-dialog
+      v-model="aiDialogVisible"
+      title="Skilio智能助手"
+      width="650px"
+      class="ai-dialog"
+      :close-on-click-modal="false"
+      :show-close="false"
+      destroy-on-close
+    >
+      <template #header>
+        <div class="ai-dialog-header">
+          <div class="ai-logo">
+            <span class="ai-icon-large">AI</span>
+            <span class="ai-title">Skilio智能助手</span>
+          </div>
+          <el-tooltip content="关闭" placement="top">
+            <el-button 
+              class="close-btn" 
+              @click="aiDialogVisible = false" 
+              circle 
+              plain
+            >
+              <el-icon><Close /></el-icon>
+            </el-button>
+          </el-tooltip>
+        </div>
+      </template>
+      <div class="ai-dialog-content">
+        <!-- 聊天记录 -->
+        <div class="ai-chat-container" ref="chatContainerRef">
+          <div 
+            v-for="(message, index) in aiMessages" 
+            :key="index" 
+            :class="['message-item', message.type === 'user' ? 'message-user' : 'message-assistant']"
+          >
+            <div class="message-avatar">
+              <el-avatar 
+                :size="40" 
+                :src="message.type === 'user' ? '' : '/ai-avatar.png'"
+                :class="message.type === 'assistant' ? 'ai-assistant-avatar' : ''"
+              >
+                {{ message.type === 'user' ? currentUser.name.charAt(0).toUpperCase() : 'AI' }}
+              </el-avatar>
+            </div>
+            <div class="message-content">
+              <div class="message-header">
+                <span class="message-sender">{{ message.type === 'user' ? currentUser.name : 'Skilio AI' }}</span>
+                <span class="message-time">{{ message.time }}</span>
+              </div>
+              <div class="message-text" v-html="message.content.replace(/\n/g, '<br>')"></div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 加载提示 -->
+        <div class="ai-loading" v-if="aiLoading">
+          <span class="loading-dot"></span>
+          <span class="loading-dot"></span>
+          <span class="loading-dot"></span>
+        </div>
+        
+        <!-- 输入框 -->
+        <div class="ai-input-container">
+          <el-input
+            v-model="aiInput"
+            type="textarea"
+            :rows="3"
+            placeholder="输入您的问题..."
+            resize="none"
+            @keydown="handleKeyDown"
+            class="ai-input"
+          ></el-input>
+          <el-button 
+            type="primary" 
+            @click="sendMessageToAI" 
+            :disabled="!aiInput.trim() || aiLoading"
+            class="send-button"
+            :loading="aiLoading"
+            round
+          >
+            <el-icon class="send-icon"><Position /></el-icon>
+            发送
+          </el-button>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -505,5 +714,290 @@ const handleCommand = async (command: string) => {
 
 .logout-button {
   display: none;
+}
+
+.top-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  margin-bottom: 20px;
+}
+
+.page-breadcrumb {
+  display: flex;
+  align-items: center;
+}
+
+.current-page {
+  font-size: 16px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+}
+
+.ai-assistant-btn {
+  margin-right: 10px;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, #4a6bff 0%, #6a8cff 100%);
+  border: none;
+  box-shadow: 0 2px 8px rgba(74, 107, 255, 0.3);
+  transition: all 0.3s ease;
+}
+
+.ai-assistant-btn:hover {
+  background: linear-gradient(135deg, #3a5bff 0%, #5a7cff 100%);
+  box-shadow: 0 4px 12px rgba(74, 107, 255, 0.5);
+  transform: translateY(-1px);
+}
+
+.ai-icon {
+  margin-right: 5px;
+  font-style: normal;
+  font-weight: bold;
+  color: white;
+}
+
+.ai-dialog :deep(.el-dialog) {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.ai-dialog :deep(.el-dialog__header) {
+  margin: 0;
+  padding: 0;
+}
+
+.ai-dialog :deep(.el-dialog__body) {
+  padding: 0;
+}
+
+.ai-dialog-content {
+  display: flex;
+  flex-direction: column;
+  height: 550px;
+}
+
+.ai-chat-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  background-color: #f9f9f9;
+  background-image: linear-gradient(rgba(255,255,255,0.7) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,0.7) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.message-item {
+  display: flex;
+  margin-bottom: 25px;
+  position: relative;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.message-user {
+  flex-direction: row-reverse;
+}
+
+.message-avatar {
+  flex-shrink: 0;
+  margin: 0 10px;
+}
+
+.ai-assistant-avatar {
+  background: linear-gradient(135deg, #4a6bff 0%, #6a8cff 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(74, 107, 255, 0.3);
+}
+
+.message-content {
+  max-width: 70%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  position: relative;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.message-user .message-content {
+  background-color: #e1efff;
+  border-top-right-radius: 0;
+  text-align: right;
+}
+
+.message-assistant .message-content {
+  background-color: #ffffff;
+  border-top-left-radius: 0;
+  border: 1px solid #eaeaea;
+}
+
+.message-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.message-user .message-header {
+  justify-content: flex-end;
+}
+
+.message-sender {
+  font-weight: 600;
+  color: #333;
+}
+
+.message-time {
+  color: #999;
+  margin-left: 10px;
+  font-size: 11px;
+}
+
+.message-text {
+  line-height: 1.6;
+  word-break: break-word;
+  font-size: 14px;
+}
+
+.ai-loading {
+  display: flex;
+  justify-content: center;
+  padding: 15px 0;
+}
+
+.loading-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #4a6bff;
+  margin: 0 3px;
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.loading-dot:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.loading-dot:nth-child(2) {
+  animation-delay: -0.16s;
+}
+
+@keyframes bounce {
+  0%, 80%, 100% { 
+    transform: scale(0);
+  } 40% { 
+    transform: scale(1.0);
+  }
+}
+
+.ai-input-container {
+  display: flex;
+  padding: 15px;
+  border-top: 1px solid #eaeaea;
+  background-color: #fff;
+  align-items: flex-end;
+}
+
+.ai-input {
+  flex: 1;
+}
+
+.ai-input :deep(.el-textarea__inner) {
+  border-radius: 8px;
+  resize: none;
+  padding: 12px;
+  height: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dcdfe6;
+  transition: all 0.3s ease;
+  font-size: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) inset;
+}
+
+.ai-input :deep(.el-textarea__inner:focus) {
+  border-color: #4a6bff;
+  box-shadow: 0 0 0 2px rgba(74, 107, 255, 0.2);
+}
+
+.send-button {
+  margin-left: 10px;
+  align-self: flex-end;
+  height: 40px;
+  padding: 0 20px;
+  font-weight: bold;
+  background: linear-gradient(135deg, #4a6bff 0%, #6a8cff 100%);
+  border: none;
+  box-shadow: 0 2px 8px rgba(74, 107, 255, 0.3);
+  transition: all 0.3s ease;
+}
+
+.send-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3a5bff 0%, #5a7cff 100%);
+  box-shadow: 0 4px 12px rgba(74, 107, 255, 0.5);
+  transform: translateY(-1px);
+}
+
+.send-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.send-icon {
+  margin-right: 5px;
+}
+
+.ai-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #f1f3f5 100%);
+  border-bottom: 1px solid #eaeaea;
+}
+
+.ai-logo {
+  display: flex;
+  align-items: center;
+}
+
+.ai-icon-large {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4a6bff 0%, #6a8cff 100%);
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  margin-right: 12px;
+  box-shadow: 0 2px 8px rgba(74, 107, 255, 0.3);
+}
+
+.ai-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+  background: linear-gradient(90deg, #333 0%, #666 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.close-btn {
+  margin-left: auto;
 }
 </style> 
