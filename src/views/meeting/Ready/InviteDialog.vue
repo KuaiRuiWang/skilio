@@ -55,6 +55,7 @@ defineExpose({
   width: 360px;
   border-radius: 10px;
   box-shadow: 0 0 5px 5px rgba(0, 0, 0, 0.1);
+  z-index: 10;
 }
 
 .header {
@@ -97,5 +98,16 @@ defineExpose({
   justify-content: space-between;
   align-content: center;
   font-size: 16px;
+}
+
+@media (max-width: 768px) {
+  .wrapper {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 360px;
+  }
 }
 </style>

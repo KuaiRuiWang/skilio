@@ -117,8 +117,15 @@ onUnmounted(() => {
 
 <style scoped lang="scss">
 .form-wrapper {
-  width: 350px;
-  height: 450px;
+  width: 340px;
+  height: 460px;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-radius: 8px;
+  padding: 25px 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
 }
 
 .item {
@@ -127,38 +134,66 @@ onUnmounted(() => {
 
 .title {
   text-align: center;
-  font-size: 20px;
-  font-weight: bold;
+  font-size: 18px;
+  font-weight: 600;
   color: #333;
-  padding: 10px;
+  padding: 0 0 12px;
+  position: relative;
+  margin-bottom: 5px;
+  
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 2px;
+    background: #5468ff;
+    border-radius: 2px;
+  }
 }
 
 .img-wrapper {
   display: flex;
-  justify-content: flex-start;
+  justify-content: center;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
   font-size: 0;
+  padding: 5px 0;
+  max-height: 230px;
+  overflow-y: auto;
+  margin: 0 -10px;
+  padding: 5px 10px;
 
   .avatar {
     position: relative;
+    margin: 2px;
+    cursor: pointer;
 
     img {
-      width: 63px;
-      height: 63px;
+      width: 50px;
+      height: 50px;
       border-radius: 50%;
+      transition: all 0.2s ease;
+      border: 2px solid transparent;
+      
+      &:hover {
+        transform: scale(1.05);
+        border-color: #5468ff;
+      }
     }
 
     .icon {
       position: absolute;
       right: 0;
       bottom: 0;
-      width: 20px;
-      height: 20px;
-      background-color: $--success-color;
+      width: 18px;
+      height: 18px;
+      background: #5468ff;
       color: white;
-      font-size: 16px;
+      font-size: 14px;
       border-radius: 50%;
       display: flex;
       justify-content: center;
@@ -167,12 +202,87 @@ onUnmounted(() => {
   }
 }
 
+.img-wrapper::-webkit-scrollbar {
+  width: 4px;
+}
+
+.img-wrapper::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 2px;
+}
+
+.img-wrapper::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 2px;
+}
+
+.img-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #aaa;
+}
+
 .btn-wrapper {
-  margin-top: 30px;
+  margin-top: auto;
   text-align: center;
+  padding-top: 10px;
 
   .btn {
     width: 100%;
+    height: 45px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 8px;
+    background: #5468ff;
+    border: none;
+    color: white;
+    transition: all 0.2s ease;
+    
+    &:hover {
+      background: #4353db;
+      transform: translateY(-2px);
+    }
+    
+    &:active {
+      transform: translateY(0);
+    }
+  }
+}
+
+@media (max-width: 1200px) {
+  .form-wrapper {
+    width: 320px;
+    padding: 20px 15px;
+    height: 430px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .form-wrapper {
+    width: 520px;
+    height: auto;
+    min-height: 400px;
+  }
+  
+  .avatar img {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (max-width: 768px) {
+  .form-wrapper {
+    width: 100%;
+    max-width: 500px;
+  }
+}
+
+@media (max-width: 480px) {
+  .title {
+    font-size: 16px;
+  }
+  
+  .avatar img {
+    width: 45px;
+    height: 45px;
   }
 }
 </style>

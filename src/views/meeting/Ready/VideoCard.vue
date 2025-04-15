@@ -43,15 +43,19 @@ initDevice();
 
 <style scoped lang="scss">
 .video-wrapper {
-  background: #202020;
-  width: 800px;
-  height: 450px;
-  border-radius: 10px;
+  background: #1a212e;
+  width: 600px;
+  height: 460px;
+  border-radius: 8px;
   position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  z-index: 1;
 
   video {
     width: 100%;
     height: 100%;
+    object-fit: cover;
   }
 
   .tip {
@@ -60,11 +64,13 @@ initDevice();
     display: flex;
     justify-content: center;
     align-items: center;
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 26px;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 22px;
     position: absolute;
     top: 0;
     left: 0;
+    text-align: center;
+    padding: 0 20px;
   }
 
   .bottom {
@@ -76,7 +82,6 @@ initDevice();
     justify-content: space-between;
     align-items: center;
     height: 80px;
-    //border: 1px dashed white;
 
     .left {
       height: 80px;
@@ -95,6 +100,34 @@ initDevice();
       width: 50px;
       height: 80px;
     }
+  }
+}
+
+@media (max-width: 1200px) {
+  .video-wrapper {
+    width: 570px;
+    height: 430px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .video-wrapper {
+    width: 520px;
+    height: 400px;
+  }
+}
+
+@media (max-width: 768px) {
+  .video-wrapper {
+    width: 100%;
+    max-width: 500px;
+    height: 380px;
+  }
+}
+
+@media (max-width: 480px) {
+  .video-wrapper {
+    height: 350px;
   }
 }
 </style>

@@ -1,15 +1,38 @@
 .container {
-  background: white;
-  height: 100vh;
+  background: #f5f7fa;
+  min-height: 100vh;
+  width: 100%;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
+  padding: 0;
+  position: relative;
 }
 
 .content {
-  //width: 1300px;
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: 80px;
+  align-items: flex-start;
+  gap: 30px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 1000px) {
+  .content {
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 120px; /* Add padding to ensure space for the invite dialog */
+  }
+}
+
+@media (max-width: 480px) {
+  .content {
+    padding-bottom: 150px; /* Additional padding for smaller screens */
+  }
 }
