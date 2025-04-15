@@ -1,240 +1,465 @@
 # 兴趣技能交换平台项目介绍 (Skilio)
 
-## 项目背景
-本项目旨在为大学生和职场新人提供一个低成本学习技能的平台。用户可以通过平台发布自己能够教授的技能（如Vue前端）以及想要学习的技能（如吉他），平台通过算法推荐匹配对象，帮助用户实现技能交换。
+## 1. 项目背景
+本项目旨在为大学生和职场新人提供一个创新、互助、低成本的学习与技能提升平台。在这个快节奏的时代，许多人渴望学习新技能，同时也拥有可以分享的专长。Skilio 通过连接这两者，让用户可以通过教授自己擅长的技能（如 Vue 前端开发、平面设计）来换取学习他人技能（如吉他演奏、摄影技巧）的机会。平台利用智能匹配算法，高效地为用户找到合适的技能交换伙伴，构建一个互利共赢的学习社区。
 
-## 核心功能
+## 2. 核心功能
 
-### 技能匹配
-- **我能教**：用户可以发布自己擅长的技能，如编程、设计等。
-- **想学**：用户可以发布自己想要学习的技能，如吉他、摄影等。
-- **算法推荐**：平台通过算法为用户推荐匹配的技能交换对象。
+*   **技能发布与发现**:
+    *   **我能教**: 用户可以详细描述自己掌握的技能（如"精通 Java Spring Boot 开发，3年经验"）、经验水平（初级/中级/高级）、可授课时间段、期望的教学方式（线上/线下）以及对学习者的要求。
+    *   **我想学**: 用户可以发布自己渴望学习的技能（如"想系统学习油画入门技巧"）、当前基础（零基础/有一定了解）、学习目标（达到能独立创作的水平）以及可接受的学习方式。
+    *   **分类与标签**: 提供多级技能分类（如"编程语言 -> Java"、"艺术 -> 绘画 -> 油画"）和丰富的标签（如"后端开发"、"Web"、"人像摄影"、"零基础友好"），方便用户精确查找和系统浏览。
+*   **智能匹配推荐**:
+    *   **双向匹配**: 算法核心是寻找"A想学B，B想教A"或更复杂的交换链（A教B，B教C，C教A）。匹配时会综合考虑技能标签的重合度、用户的地理位置（针对线下教学）、空闲时间段的匹配度、用户评分等因素。
+    *   **个性化推荐**: 系统会记录用户的浏览历史、收藏记录、成功交换记录等行为，结合用户的技能画像和兴趣偏好，主动推荐可能感兴趣的技能或潜在的交换伙伴。
+*   **虚拟货币体系 (技能币)**:
+    *   **获取**: 技能币的获取机制与教学时长和质量挂钩。例如，完成一次1小时且获得好评的教学可获得10个技能币。平台也可能设置签到、完成特定任务（如完善个人资料）等方式奖励技能币。
+    *   **消费**: 学习不同技能或向不同用户学习可能需要消耗不同数量的技能币，由"教师"用户设定价格范围，平台进行指导和管理。技能币也可用于购买平台的增值服务，如"优先推荐"、"技能认证"等。
+    *   **流通**: 技能币仅在平台内部流通，不可提现，旨在鼓励用户通过分享知识来获取学习资源，而非直接的金钱交易。
+*   **成就与激励系统**:
+    *   **学习/教学时长排行榜**: 分别设有总榜、周榜、月榜，增加竞争性和活跃度。
+    *   **技能徽章/证书**: 例如，"完成10小时吉他教学"可获得"吉他导师"徽章，"成功学习并掌握Python基础"可获得"Python新星"证书。证书可包含学习时长、技能描述、评价等信息。
+    *   **分享**: 用户可以将获得的徽章、证书或学习成果一键分享到微信朋友圈、微博等社交媒体。
+*   **用户互动与沟通**:
+    *   **站内信/即时通讯**: 基于 WebSocket 实现，支持文本、表情、图片消息，方便用户在匹配成功后或学习过程中进行实时沟通、文件传输、课时预约等。
+    *   **评价体系**: 交换完成后，双方可以从教学态度、内容质量、准时性等多个维度进行匿名或实名评价和打分，评分将影响用户的信誉和后续匹配权重。
+*   **AI 智能辅助**:
+    *   **智能问答**: 用户在学习或发布技能时遇到问题，可直接向集成在平台的 AI 助手提问（基于通义千问 `qwen-plus` 等模型），获取即时解答或相关知识链接。
+    *   **学习路径建议**: 例如，用户想学习"Web全栈开发"，AI 可以根据用户的现有基础（如"了解 HTML/CSS"）推荐先学习 JavaScript 基础，再学习 Vue/React，然后是 Node.js 或 Spring Boot 后端，并提供相应的学习资源建议。
 
-### 虚拟货币体系
-- **技能币**：用户通过教授技能获得"技能币"，每教授1小时可获得一定数量的技能币。
-- **兑换学习资格**：用户可以使用技能币兑换其他技能的学习资格。
+## 3. 技术架构
 
-### 成就系统
-- **学习时长排行榜**：展示用户的学习时长排名，激励用户持续学习。
-- **技能证书**：用户完成一定时长的学习后，可获得技能证书，并可分享到朋友圈。
+选择这些技术主要是基于成熟度、社区活跃度、性能以及团队熟悉度等因素的考量。
 
-## 技术架构
+### 3.1 后端技术栈
 
-### 后端架构
-- **开发框架**：Spring Boot 2.6.13
-- **数据库**：MySQL
-- **ORM框架**：MyBatis-Plus 3.5.3.1
-- **数据库连接池**：Druid 1.2.21
-- **身份认证**：JWT (JSON Web Token)
-- **文档工具**：SpringDoc + Knife4j 4.1.0
-- **文件存储**：MinIO 对象存储服务
-- **缓存**：Redis
-- **AI集成**：通义大模型API
+| 技术              | 名称与版本                                      | 选用理由与说明                                                                 |
+| :---------------- | :---------------------------------------------- | :----------------------------------------------------------------------------- |
+| **核心框架**      | Spring Boot 2.6.13                            | 业界主流，快速开发，生态完善，简化配置，易于集成各种组件。                           |
+| **数据库**        | MySQL 8.0+                                    | 成熟稳定、广泛使用的开源关系型数据库，满足大部分结构化数据存储需求。                       |
+| **ORM 框架**      | MyBatis-Plus 3.5.3.1                          | 在 MyBatis 基础上增强，提供强大的 CRUD 功能和代码生成器，简化开发，同时保留 SQL 灵活性。       |
+| **数据库连接池**  | Druid 1.2.21                                  | 阿里巴巴出品，功能强大，提供丰富的监控和扩展功能，性能优异。                             |
+| **身份认证**      | JWT (JSON Web Token) - jjwt 0.9.1             | 无状态认证机制，适合分布式系统，服务端无需存储 Session，易于水平扩展。Token 包含用户信息和过期时间。 |
+| **API 文档**      | SpringDoc (1.6.14) + Knife4j (4.1.0)          | SpringDoc 遵循 OpenAPI 3 规范，Knife4j 提供更友好的 UI 和增强功能，方便前后端协作与测试。 |
+| **文件存储**      | MinIO (8.2.1)                                 | 高性能、兼容 S3 协议的开源对象存储服务，易于部署和扩展，适合存储用户头像、技能展示图片/视频等。     |
+| **缓存**          | Redis (Spring Boot Data Redis)                | 高性能 Key-Value 内存数据库，用于缓存热点数据（如用户信息、技能分类、排行榜），提升系统响应速度。     |
+| **消息队列**      | RabbitMQ (Spring Boot AMQP)                   | 成熟可靠的消息中间件，基于 AMQP 协议，用于应用解耦（如注册成功后发送欢迎邮件）和异步处理（如批量通知）。 |
+| **搜索引擎**      | Elasticsearch 7.15.2 (via Easy-ES 2.0.0)      | 强大的分布式搜索引擎，提供全文搜索、复杂查询、聚合分析能力，用于实现高效的技能和用户搜索。Easy-ES 简化集成。 |
+| **实时通信**      | WebSocket (Spring Boot WebSocket)             | 基于 TCP 的全双工通信协议，用于实现站内信、实时通知、在线状态等需要服务端主动推送消息的场景。         |
+| **AI 集成**       | 阿里云通义大模型 API (`qwen-plus` 等)             | 国内领先的大模型服务，提供强大的自然语言处理能力，用于赋能智能问答、推荐系统等。                 |
+| **JSON 处理**     | FastJSON2 2.0.53                              | 国产高性能 JSON 库，在序列化和反序列化方面有较好的性能表现。                             |
+| **分页插件**      | PageHelper 1.4.6                              | MyBatis 的物理分页插件，无侵入式地实现分页查询，简化分页逻辑。                             |
+| **工具库**        | Lombok, Apache Commons Lang3                  | Lombok 通过注解减少样板代码，Commons Lang3 提供丰富的工具类，提升开发效率。               |
+| **邮件服务**      | Spring Boot Mail                              | Spring Boot 对 JavaMailSender 的封装，简化邮件发送配置和实现。                        |
+| **模板引擎**      | Thymeleaf                                     | 功能强大，与 Spring Boot 良好集成，常用于渲染动态 HTML 页面，此处主要用于生成格式化的邮件内容。   |
+| **测试框架**      | Spring Boot Test, JUnit, Mockito              | 提供完善的单元测试和集成测试支持，保障代码质量。Mockito 用于模拟依赖对象。                 |
 
-### 前端技术
-- **用户端**：Vue.js + 微信小程序
-- **后台管理**：Vue.js
 
-## 项目结构
+*   **JWT 认证流程**: 用户登录成功后，后端生成包含用户ID、角色等信息的 JWT Token 返回给前端。前端在后续请求的 Header 中携带此 Token (`Authorization: Bearer <token>`)。后端通过 Filter/Interceptor 拦截请求，校验 Token 的有效性（签名、过期时间），解析出用户信息并存入 `ThreadLocal` (如 `BaseContext`)，供后续业务逻辑使用。
+*   **Redis 缓存策略**: 主要缓存变化频率不高但读取频繁的数据。例如：
+    *   用户基本信息 (Key: `user:{userId}`, Value: User Object)
+    *   技能分类树 (Key: `skill:categories`, Value: Category Tree)
+    *   热门技能排行榜 (Key: `rank:skill:hot`, Value: Sorted Set)
+    采用 Cache-Aside (旁路缓存) 模式，设置合理的过期时间，并通过 `@Cacheable`, `@CacheEvict` 等注解简化操作。
+*   **RabbitMQ 消息队列**: 定义不同的交换机 (Exchange) 和队列 (Queue) 处理不同业务。
+    *   例如，用户注册成功后，向 `user_event_exchange` (Direct 类型) 发送消息，路由到 `email_notification_queue` 和 `welcome_bonus_queue`，由不同的消费者处理发送邮件和发放技能币的任务。
+    *   消息格式通常为 JSON，包含必要的业务数据。
+*   **Elasticsearch 搜索**: 主要索引 `User` 和 `Skill` 实体。
+    *   索引字段包括用户昵称、技能名称、技能描述、标签、地理位置等。
+    *   支持关键词搜索、按分类/标签/评分/距离筛选、按相关度/时间/热度排序。
+    *   使用 Easy-ES 提供的 API 进行索引创建、数据同步和查询操作。
+*   **WebSocket 通信**: 使用 Stomp 协议的 WebSocket 实现。
+    *   用户连接后订阅特定主题 (如 `/user/queue/notifications`, `/topic/chat/{chatId}`)
+    *   服务端通过 `@MessageMapping` 处理客户端发送的消息，通过 `SimpMessagingTemplate` 向特定用户或主题推送消息。
+    *   常见事件：`NEW_MESSAGE`, `MATCH_FOUND`, `SYSTEM_NOTICE`, `USER_STATUS_UPDATE`。
+
+### 3.2 前端技术栈
+
+*   **用户端**: 优先考虑 **微信小程序** 以触达更广泛的用户群体，利用其便捷的登录和分享能力。技术栈：原生小程序 WXML/WXSS/JavaScript 或选择成熟的小程序框架如 **uni-app / Taro** (基于 Vue.js / React)，便于跨端开发和利用现有 Web 生态。UI 库可选 **Vant Weapp / uView UI**。
+*   **后台管理系统**: **Vue.js 3** + **Vite** + **Element Plus / Ant Design Vue**。Vue 3 提供了更好的性能和开发体验 (Composition API)，Vite 提供极速的开发服务器启动和热更新，Element Plus / Ant Design Vue 提供丰富的后台管理组件。
+
+*(注：前端具体框架和库可根据实际开发选型确定)*
+
+## 4. 项目结构
+
 ```
-src/
-├── main/
-│   ├── java/
-│   │   └── com/
-│   │       └── hnuit/
-│   │           └── skilio/
-│   │               ├── common/           # 通用功能
-│   │               │   ├── constant/     # 常量定义
-│   │               │   ├── context/      # 上下文
-│   │               │   ├── enumeration/  # 枚举类型
-│   │               │   ├── exception/    # 异常类
-│   │               │   ├── properties/   # 配置属性
-│   │               │   ├── result/       # 结果封装
-│   │               │   └── utils/        # 工具类
-│   │               ├── pojo/             # 数据模型
-│   │               │   ├── dto/          # 数据传输对象
-│   │               │   └── vo/           # 视图对象
-│   │               ├── server/           # 服务层
-│   │               │   ├── annotation/   # 注解定义
-│   │               │   ├── aspect/       # AOP切面
-│   │               │   ├── config/       # 配置类
-│   │               │   ├── filter/       # 过滤器
-│   │               │   ├── handler/      # 处理器
-│   │               │   ├── infra/        # 基础设施
-│   │               │   └── web/          # Web控制器
-│   │               └── SkilioApplication.java  # 应用入口
-│   └── resources/
-│       ├── mapper/           # MyBatis映射文件
-│       ├── static/           # 静态资源
-│       ├── application.yml   # 主配置文件
-│       └── application-dev.yml  # 开发环境配置
-└── test/                     # 测试代码
+skilio/
+├── pom.xml                         # Maven 项目配置文件
+├── README.md                       # 项目说明文档
+├── .gitignore                      # Git 忽略配置
+├── database_documentation.md       # 数据库设计文档
+├── HELP.md                         # Spring Boot 帮助文档
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/
+│   │   │       └── hnuit/
+│   │   │           └── skilio/
+│   │   │               ├── SkilioApplication.java  # Spring Boot 启动类
+│   │   │               ├── common/           # 通用模块
+│   │   │               │   ├── constant/     # 常量定义
+│   │   │               │   ├── context/      # 线程上下文 (如用户ID)
+│   │   │               │   ├── enumeration/  # 枚举类型
+│   │   │               │   ├── exception/    # 自定义异常及全局异常处理
+│   │   │               │   ├── properties/   # 配置属性类 (类型安全)
+│   │   │               │   ├── result/       # API 统一响应结果封装
+│   │   │               │   └── utils/        # 工具类 (日期、加密、字符串等)
+│   │   │               ├── config/           # 配置类 (非业务相关, 如 MybatisPlus, Redis, WebMvc, WebSocket 等)
+│   │   │               ├── pojo/             # 数据对象模型
+│   │   │               │   ├── dto/          # 数据传输对象 (Data Transfer Object) - 用于层间数据传递
+│   │   │               │   ├── entity/       # 数据库实体对象 (Entity) - 与数据库表映射
+│   │   │               │   └── vo/           # 视图对象 (View Object) - 用于前端展示
+│   │   │               └── server/           # 业务逻辑核心模块
+│   │   │                   ├── annotation/   # 自定义注解
+│   │   │                   ├── aspect/       # AOP 切面 (如日志、权限校验)
+│   │   │                   ├── config/       # 业务相关配置 (如 AI, MinIO, RabbitMQ)
+│   │   │                   ├── filter/       # Web 过滤器 (如 JWT 校验)
+│   │   │                   ├── handler/      # 特定处理器 (如全局异常处理、WebSocket 消息处理)
+│   │   │                   ├── infra/        # 基础设施层
+│   │   │                   │   ├── dao/      # 数据访问对象 (Data Access Object)
+│   │   │                   │   │   ├── mapper/ # MyBatis Mapper 接口
+│   │   │                   │   │   └── impl/   # DAO 实现 (如有复杂逻辑)
+│   │   │                   │   └── manager/  # 可重用业务组件或对第三方服务的封装 (如 RedisManager, MinIOManager)
+│   │   │                   └── web/          # Web 层 (Controller)
+│   │   │                       ├── admin/    # 后台管理接口
+│   │   │                       ├── common/   # 通用接口 (如文件上传、验证码)
+│   │   │                       └── user/     # 用户端接口
+│   │   │                           ├── controller/ # 控制器 (处理 HTTP 请求)
+│   │   │                           ├── interceptor/ # 拦截器 (特定于用户端的)
+│   │   │                           ├── mq/       # 消息队列相关 (生产者、消费者)
+│   │   │                           ├── service/  # 业务逻辑服务接口
+│   │   │                           │   └── impl/ # 业务逻辑服务实现
+│   │   │                           └── task/     # 定时任务
+│   │   └── resources/
+│   │       ├── mapper/           # MyBatis XML 映射文件
+│   │       ├── static/           # 静态资源 (CSS, JavaScript, 图片等)
+│   │       ├── templates/        # 模板文件 (如 Thymeleaf 邮件模板)
+│   │       ├── application.yml   # Spring Boot 主配置文件
+│   │       └── application-dev.yml # 开发环境配置文件
+│   └── test/                     # 单元测试与集成测试代码
+└── docs/                           # 项目文档目录 (可放置需求文档、设计文档等)
+└── scripts/                        # 辅助脚本目录 (如部署脚本、数据库迁移脚本)
+
 ```
 
-## 核心功能模块
+## 5. 核心模块详解
 
-### 用户认证
-- 支持普通用户注册、登录
-- 支持微信小程序用户登录
-- 支持员工账号管理
+### 5.1 用户认证与管理 (`user` & `admin` controllers/services)
+*   **注册登录**: 支持普通账号密码注册、邮箱验证码登录、微信小程序授权登录。
+*   **权限控制**: 基于 JWT 实现 API 接口访问权限控制，区分用户和管理员角色。
+*   **用户信息**: 用户个人资料管理、密码修改、头像上传等。
+*   **员工管理**: (后台) 管理员账号的增删改查与权限分配。
 
-### 技能管理
-- 技能分类与标签体系
-- 技能发布与搜索
-- 技能推荐算法
+### 5.2 技能发布与管理 (`skill` related services)
+*   **分类标签**: 完善的技能分类和标签体系，支持后台管理。
+*   **技能发布**: 用户发布 "我能教" 和 "我想学" 的技能信息，包含详细描述、图片/视频、定价 (技能币) 等。
+*   **技能搜索**: 基于 Elasticsearch 实现高效、精准的技能搜索功能。
+*   **技能审核**: (后台) 对用户发布的技能进行审核管理。
 
-### 交换匹配
-- 智能匹配算法
-- 匹配结果推送
-- 交换进度跟踪
+### 5.3 智能匹配与交换 (`match` related services)
+*   **匹配算法**: 实现基于用户画像、技能标签、时间可用性等多维度的智能匹配算法。
+*   **匹配推荐**: 向用户推送潜在的技能交换伙伴。
+*   **交换流程**: 用户确认交换意向，建立交换关系，跟踪交换进度 (如课时安排、完成确认)。
 
-### 虚拟货币
-- 技能币获取与消费
-- 技能币交易记录
-- 兑换与消费规则
+### 5.4 虚拟货币系统 (`currency` or integrated in user/skill services)
+*   **技能币管理**: 记录用户技能币的获取 (教学完成)、消费 (学习兑换)、流水。
+*   **交易规则**: 定义清晰的技能币定价、兑换和交易规则。
+*   **钱包功能**: 用户可以查看自己的技能币余额和交易历史。
 
-### 消息通知
-- 系统消息推送
-- 匹配成功通知
-- 技能课程提醒
+### 5.5 消息与通知 (`message`/`notification` services, WebSocket, RabbitMQ)
+*   **系统通知**: 发布平台公告、活动信息等。
+*   **业务通知**: 匹配成功、交换请求、课程提醒、评价通知等通过站内信或 WebSocket 推送。
+*   **邮件通知**: 重要事件 (如注册验证、密码找回) 通过邮件发送。
+*   **异步消息**: 使用 RabbitMQ 处理耗时或需要解耦的通知任务。
 
-### 安全保障
-- 高级密码加密（AES-256-CBC + PBKDF2）
-- API接口鉴权
-- 敏感数据保护
+### 5.6 文件存储 (`common` controller, `MinIOManager`)
+*   **MinIO 集成**: 封装 MinIO 客户端操作，提供统一的文件上传、下载、删除接口。
+*   **文件类型/大小限制**: 在配置文件或代码中定义允许上传的文件类型和大小限制。
+*   **访问控制**: 生成带签名的临时访问 URL，保证私有文件的安全访问。
+*   **图片处理**: (可选) 集成图片处理库进行缩放、裁剪等操作。
 
-### AI赋能
-- 通义AI模型集成
-- 智能技能匹配
-- 学习建议生成
+### 5.7 AI 能力集成 (`AIService`)
+*   **通义模型封装**: `AIServiceImpl` 中封装了对阿里云 SDK 或 HTTP API 的调用。配置 `aliyun.ak`, `aliyun.sk`, `ai.tongyi.apiKey` 等参数。核心方法如 `chat(List<Message> messages, String model)`，其中 `Message` 对象包含 `role` (system, user, assistant) 和 `content`。
+*   **System Prompt**: 为不同的 AI 应用场景设置特定的 System Prompt。例如，用于学习建议的 Prompt 可能包含："你是一个资深的教育规划专家，请根据用户的基础和目标，为他推荐一个合理的技能学习路径，并给出每个阶段的学习重点和资源建议。"
+*   **上下文管理**: 对于多轮对话场景，需要将历史对话记录 (控制长度) 一并发送给 API。
+*   **应用场景接口**: 例如：
+    *   `generateLearningSuggestion(String skillName, String userProfile)`: 调用 AI 生成学习建议。
+    *   `answerQuestion(String question, List<Message> history)`: 调用 AI 回答用户在特定场景下的问题。
+    *   `generateSkillDescription(String skillKeywords)`: 辅助用户生成更吸引人的技能描述。
+*   **错误处理**: 捕获并处理 API 调用超时、认证失败、内容安全风险等异常，并记录日志。
 
-## 安全特性
+### 5.8 安全保障 (`JwtTokenAdminInterceptor`, `PasswordEncryption`, `GlobalExceptionHandler`)
+*   **密码加密**: `PasswordEncryption` 使用 PBKDF2WithHmacSHA256 进行密钥派生，迭代次数设置为 65536 次，盐长度 16 字节，随机生成。AES 使用 256 位密钥和 CBC 模式，IV 长度 16 字节，也随机生成。存储格式为 `Salt(16B) + IV(16B) + CipherText`，确保即使主密码泄露，也需要针对每个用户的盐进行破解。**主密码 (`master-password`) 绝不能硬编码，必须通过环境变量或安全的配置管理服务注入。**
+*   **API 鉴权**: `JwtTokenAdminInterceptor` 和 `JwtTokenUserInterceptor` 分别拦截管理端和用户端接口。校验 Token 签名、过期时间，并检查 Token 中的角色信息是否符合接口要求。
+*   **防 XSS/CSRF**: 主要依赖前端框架的内置防护机制（如 Vue 的内容绑定默认防 XSS）。后端对用户输入进行必要的清理（如使用 OWASP Java HTML Sanitizer）。CSRF 防护可通过 SameSite Cookie 属性、校验 Origin/Referer 或使用 CSRF Token (对于传统 Web 应用更常见)。
+*   **输入验证**: 使用 `javax.validation` (Hibernate Validator 实现) 对 DTO 的字段进行注解式验证（如 `@NotBlank`, `@Email`, `@Size`），在 Controller 层自动触发校验。对于复杂业务规则，在 Service 层进行手动校验。
+*   **全局异常处理**: `GlobalExceptionHandler` 使用 `@RestControllerAdvice` 和 `@ExceptionHandler` 捕获不同类型的异常（如 `BusinessException`, `ValidationException`, `Exception`），返回统一格式的错误响应 (`Result` 对象)，避免向客户端暴露堆栈信息。
+*   **依赖安全**: 定期使用 Maven 插件 (如 `dependency-check-maven`) 扫描项目依赖，检查是否存在已知的安全漏洞。
+*   **HTTPS**: 生产环境必须使用 HTTPS 保证传输安全。
 
-### 密码加密方案
-我们采用AES-256-CBC + PBKDF2算法保护敏感数据，具体实现如下：
+## 6. 数据库设计
+详细的数据库表结构、字段说明及关系图请参考项目根目录下的 `database_documentation.md` 文件。
 
-**技术参数**
-| 参数                | 值                   | 说明                              |
-|---------------------|---------------------|----------------------------------|
-| 加密算法            | AES-256-CBC         | 军事级加密标准                     |
-| 密钥派生算法        | PBKDF2WithHmacSHA256| 迭代次数65536次                   |
-| 盐长度              | 16 bytes            | 每次加密随机生成                   |
-| IV长度              | 16 bytes            | 保证CBC模式安全性                  |
+## 7. 开发指南
 
-**加密流程**
-1. 随机生成16字节盐和16字节IV
-2. 使用PBKDF2算法派生256位密钥
-3. 执行AES-CBC加密
-4. 组合结构：`Salt(16B) + IV(16B) + CipherText`
+### 7.1 环境准备
+*   **JDK**: 17 或更高版本
+*   **Maven**: 3.8 或更高版本
+*   **MySQL**: 8.0 或更高版本
+*   **Redis**: 6.0 或更高版本 (配置密码，如有)
+*   **MinIO**: 启动 MinIO 服务，并创建一个 Bucket (桶)
+*   **RabbitMQ**: 启动 RabbitMQ 服务
+*   **Elasticsearch**: 7.15.2 版本 (确保与 Easy-ES 兼容)
+*   **IDE**: IntelliJ IDEA 或 Eclipse (推荐 IDEA)
+*   **Node.js**: (用于前端开发) 推荐 LTS 版本
 
-#### 使用示例
-```java
-// 加密
-String encrypted = PasswordEncryption.encrypt("敏感数据", "master_password");
+### 7.2 项目获取与配置
+1.  **克隆代码**:
+    ```bash
+    git clone https://github.com/yourusername/skilio.git # 替换为你的仓库地址
+    cd skilio
+    ```
+2.  **配置 application-dev.yml**:
+    *   将 `src/main/resources/application-dev.yml.example` (如果存在) 复制为 `application-dev.yml`，或者直接修改 `application-dev.yml`。
+    *   **数据库**: 配置 MySQL 的 URL、用户名、密码。
+    *   **Redis**: 配置 Redis 的地址、端口、密码 (如有)。
+    *   **MinIO**: 配置 MinIO 的 Endpoint (URL)、Access Key、Secret Key 以及使用的 Bucket 名称。
+    *   **RabbitMQ**: 配置 RabbitMQ 的地址、端口、用户名、密码、Virtual Host。
+    *   **Elasticsearch**: 配置 Elasticsearch 的地址和端口。
+    *   **JWT**: 配置 JWT 密钥 (`secret-key`) 和过期时间 (`ttl`)。
+    *   **AI**: 配置阿里云通义大模型的 API Key。
+    *   **邮箱**: 配置邮箱服务器 (SMTP) 地址、端口、用户名、密码/授权码以及发件人地址。
+    *   **密码加密主密钥**: 配置 `PasswordEncryption` 使用的主密码 (`skilio.security.master-password`)。**首次启动前或部署时**，务必执行以下 Java 代码生成一个强随机密钥，并将其配置到环境变量 `SKILIO_MASTER_PASSWORD` 或其他安全的位置，然后在 `application-dev.yml` (或对应环境的配置文件) 中引用该环境变量：
+        ```java
+        // 在一个临时的 main 方法或测试用例中执行
+        public static void main(String[] args) {
+            System.out.println("Generated Master Key: " + com.hnuit.skilio.common.utils.PasswordEncryption.generateRandomKey());
+        }
+        ```
+        配置文件示例:
+        ```yaml
+        skilio:
+          security:
+            master-password: ${SKILIO_MASTER_PASSWORD}
+        ```
+3.  **数据库初始化**:
+    *   在 MySQL 中创建名为 `skilio` (或你在配置文件中指定的名称) 的数据库，字符集推荐使用 `utf8mb4`。
+    *   找到项目中的 SQL 初始化脚本 (例如在 `docs/sql/` 或 `scripts/` 目录下，根据实际情况查找)，并执行脚本创建表结构和初始化数据。
+4.  **Maven 依赖**: 在 IDE 中打开项目，等待 Maven 自动下载所有依赖项。如果下载失败，请检查 Maven 配置和网络连接。
+5.  **(可选) 本地启动依赖服务 (使用 Docker)**:
+    如果本地没有安装 Redis, MinIO, RabbitMQ, Elasticsearch，可以使用 Docker 快速启动：
+    ```bash
+    # 启动 Redis (端口 6379)
+    docker run -d --name skilio-redis -p 6379:6379 redis:6
 
-// 解密 
-String original = PasswordEncryption.decrypt(encrypted, "master_password");
+    # 启动 MinIO (控制台 9001, API 9000)
+    # 启动后访问 http://localhost:9001 创建名为 skilio-bucket (或配置中指定的名称) 的 Bucket
+    docker run -d --name skilio-minio \
+      -p 9000:9000 -p 9001:9001 \
+      -e "MINIO_ROOT_USER=minioadmin" \
+      -e "MINIO_ROOT_PASSWORD=minioadmin" \
+      minio/minio server /data --console-address ":9001"
 
-// 生成随机密钥（用于主密码）
-String randomKey = PasswordEncryption.generateRandomKey();
+    # 启动 RabbitMQ (端口 5672, 管理界面 15672)
+    # 访问 http://localhost:15672 用户名/密码: guest/guest
+    docker run -d --name skilio-rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+
+    # 启动 Elasticsearch (端口 9200, 9300)
+    # 注意内存限制，如果机器内存较小可能需要调整 -e ES_JAVA_OPTS
+    docker run -d --name skilio-es -p 9200:9200 -p 9300:9300 \
+      -e "discovery.type=single-node" \
+      -e "ES_JAVA_OPTS=-Xms512m -Xmx512m" \
+      elasticsearch:7.15.2
+    ```
+    *确保 Docker 已正确安装并运行。*
+    *根据需要调整 Docker 命令中的端口映射和环境变量。*
+
+### 7.3 构建与运行
+1.  **编译项目** (可选，IDE 通常会自动编译):
+    ```bash
+    mvn clean package -DskipTests
+    ```
+2.  **运行应用**:
+    *   **通过 IDE**: 找到 `SkilioApplication.java` 类，右键选择 "Run" 或 "Debug"。
+    *   **通过 Maven**:
+        ```bash
+        mvn spring-boot:run
+        ```
+    *   **通过 JAR 包**:
+        ```bash
+        java -jar target/skilio-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
+        ```
+        *(确保先执行了 `mvn package`)*
+3.  **服务检查**:
+    *   应用启动后，检查控制台日志确保没有报错。
+    *   访问 API 文档: `http://localhost:8080/doc.html` (端口号以实际配置为准)。
+    *   尝试调用一个简单的 API (如健康检查接口，如果提供的话) 确认服务正常。
+4.  **运行测试**: 执行所有单元测试和集成测试
+    ```bash
+    mvn test
+    ```
+
+### 7.4 代码规范与风格
+*   遵循阿里巴巴 Java 开发手册 (可以使用对应的 IDE 插件进行检查)。
+*   使用 Lombok 简化代码，避免冗余的 Getter/Setter/构造函数等。
+*   **注释**: 
+    *   类、接口、枚举需要添加 Javadoc 注释说明其用途。
+    *   公共方法 (public/protected) 需要添加 Javadoc 注释，说明方法功能、参数 (`@param`)、返回值 (`@return`) 和可能抛出的异常 (`@throws`)。
+    *   复杂的代码逻辑块需要添加行注释或块注释解释其目的和实现思路。
+*   **命名**: 遵循 Java 命名规范，力求清晰、表意明确。
+*   **代码格式化**: 使用统一的代码格式化模板 (可以在 IDE 中配置，如 Google Java Format 或 Alibaba Java Code Format)。
+*   **提交信息**: 遵循 Conventional Commits 规范 (如 `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`)，便于生成 Changelog 和版本管理。
+
+### 7.5 代码贡献
+1.  Fork 本项目到你的 GitHub 账号。
+2.  将你 Fork 的项目克隆到本地: `git clone https://github.com/your-username/skilio.git`
+3.  创建新的开发分支: `git checkout -b feature/your-amazing-feature` 或 `fix/issue-number`
+4.  进行代码开发和修改。
+5.  提交你的更改: `git commit -m 'feat: Add some amazing feature'` (遵循 Conventional Commits 规范)
+6.  将本地分支推送到你的远程仓库: `git push origin feature/your-amazing-feature`
+7.  在 GitHub 上，从你的分支向原始仓库的 `main` 或 `develop` 分支发起 Pull Request。
+8.  等待 Code Review 和合并。
+
+## 8. API 文档
+项目集成了 Knife4j 提供强大的 API 文档和在线调试功能。
+*   **Knife4j 接口文档**: 启动项目后，访问 `http://localhost:8080/doc.html` (端口号以配置为准)
+*   **OpenAPI 规范**: `http://localhost:8080/v3/api-docs`
+
+## 9. 部署建议 (可选)
+*   **打包**: 使用 `mvn clean package` 生成可执行的 JAR 包。
+*   **服务器**: 准备 Linux 服务器环境 (推荐 CentOS 或 Ubuntu)。
+*   **环境**: 安装 Java 运行环境 (JRE/JDK 17+)。
+*   **依赖服务**: 部署并配置好 MySQL, Redis, MinIO, RabbitMQ, Elasticsearch。
+*   **配置文件**: 使用 `spring.profiles.active` 区分不同环境 (dev, test, prod)，将生产环境的配置文件 `application-prod.yml` 放置在 JAR 包外部或使用配置中心管理。
+*   **运行**: 使用 `nohup java -jar skilio-*.jar --spring.profiles.active=prod > app.log 2>&1 &` 后台运行应用。
+*   **反向代理**: (可选) 使用 Nginx 作为反向代理，配置 HTTPS 证书，提高安全性。
+*   **容器化**: (可选) 使用 Docker 和 Docker Compose / Kubernetes 进行容器化部署。下面是一个简化的 `docker-compose.yml` 示例，用于本地或简单环境部署：
+    ```yaml
+    version: '3.8'
+
+    services:
+      redis:
+        image: redis:6
+        container_name: skilio-redis
+        ports:
+          - "6379:6379"
+        # volumes:
+        #   - redis_data:/data
+
+      minio:
+        image: minio/minio
+        container_name: skilio-minio
+        ports:
+          - "9000:9000"
+          - "9001:9001"
+        environment:
+          MINIO_ROOT_USER: minioadmin # 生产环境应使用更安全的凭证
+          MINIO_ROOT_PASSWORD: minioadmin
+        command: server /data --console-address ":9001"
+        # volumes:
+        #   - minio_data:/data
+
+      rabbitmq:
+        image: rabbitmq:3-management
+        container_name: skilio-rabbitmq
+        ports:
+          - "5672:5672"
+          - "15672:15672"
+        environment:
+          RABBITMQ_DEFAULT_USER: guest # 生产环境应修改默认用户和密码
+          RABBITMQ_DEFAULT_PASS: guest
+        # volumes:
+        #   - rabbitmq_data:/var/lib/rabbitmq
+
+      elasticsearch:
+        image: elasticsearch:7.15.2
+        container_name: skilio-es
+        ports:
+          - "9200:9200"
+          - "9300:9300"
+        environment:
+          discovery.type: single-node
+          ES_JAVA_OPTS: -Xms512m -Xmx512m # 根据服务器资源调整
+        # volumes:
+        #   - es_data:/usr/share/elasticsearch/data
+
+      skilio-app:
+        # build: . # 如果有 Dockerfile，可以在此构建镜像
+        image: your-dockerhub-username/skilio:latest # 或者使用已构建好的镜像
+        container_name: skilio-app
+        ports:
+          - "8080:8080"
+        depends_on:
+          - redis
+          - minio
+          - rabbitmq
+          - elasticsearch
+          # - mysql # 如果 MySQL 也容器化
+        environment:
+          SPRING_PROFILES_ACTIVE: prod # 或其他环境
+          # 将 application-prod.yml 中的配置通过环境变量覆盖
+          SPRING_DATASOURCE_URL: jdbc:mysql://<mysql_host>:3306/skilio?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+          SPRING_DATASOURCE_USERNAME: <db_user>
+          SPRING_DATASOURCE_PASSWORD: <db_password>
+          SPRING_REDIS_HOST: redis
+          SPRING_RABBITMQ_HOST: rabbitmq
+          MINIO_ENDPOINT: http://minio:9000
+          MINIO_ACCESS_KEY: minioadmin
+          MINIO_SECRET_KEY: minioadmin
+          EASY_ES_ADDRESS: elasticsearch:9200
+          SKILIO_SECURITY_MASTER_PASSWORD: ${SKILIO_MASTER_PASSWORD_FROM_ENV} # 从宿主机环境变量读取
+          # ... 其他配置
+        # volumes:
+        #   - ./logs:/app/logs # 挂载日志目录
+
+    # volumes:
+    #   redis_data:
+    #   minio_data:
+    #   rabbitmq_data:
+    #   es_data:
+
+    # networks: # (可选) 定义自定义网络
+    #   skilio-net:
+    ```
+    *注意：这只是一个基础示例，生产环境需要根据实际情况进行调整，特别是资源限制、数据卷持久化、网络配置和安全凭证管理。*
+
+## 10. API 使用示例 (可选)
+
+假设有一个获取技能分类列表的公共 API `/api/user/skill/categories` (GET)。
+
+```bash
+curl -X GET http://localhost:8080/api/user/skill/categories
 ```
 
-#### 安全实践
-1. **主密码管理**：建议使用`generateRandomKey()`生成256位密钥，并存储在安全的位置
-2. **数据存储**：加密结果可直接存储数据库，无需额外处理盐和IV
-3. **传输安全**：加密数据应通过HTTPS传输
-4. **异常处理**：捕获`CryptoException`并记录日志，避免泄露堆栈信息
+假设有一个获取当前用户信息的保护 API `/api/user/me` (GET)，需要 JWT 认证。
 
-## 文件存储系统
+1.  先通过登录接口 (例如 `/api/user/login` POST) 获取 Token:
+    ```bash
+    # 假设登录成功返回 { "code": 0, "message": "success", "data": { "token": "your_jwt_token_here" } }
+    TOKEN=$(curl -X POST http://localhost:8080/api/user/login \
+              -H "Content-Type: application/json" \
+              -d '{"username": "testuser", "password": "password123"}' | jq -r .data.token)
+    ```
+2.  使用获取到的 Token 访问受保护接口:
+    ```bash
+    curl -X GET http://localhost:8080/api/user/me \
+         -H "Authorization: Bearer $TOKEN"
+    ```
 
-### MinIO对象存储
-项目使用MinIO作为文件存储解决方案，主要特点：
+*(具体的 API 路径和请求/响应格式请参考 Knife4j 文档)*
 
-1. **高性能**：支持高并发读写操作
-2. **安全可靠**：支持加密存储和访问控制
-3. **易扩展**：通过水平扩展支持PB级数据存储
-4. **兼容S3 API**：与AWS S3 API兼容，便于迁移
+## 11. License
+*(建议在此处添加项目的开源许可证信息，例如 MIT, Apache 2.0 等)*
 
-### 存储配置
-- 存储桶（Bucket）：专用存储空间
-- 访问控制：基于API密钥的访问控制
-- 文件限制：
-  - 图片大小限制：可配置（默认100MB）
-  - 文件大小限制：可配置（默认100MB）
+```
+Copyright [年份] [版权持有者]
 
-### 存储功能
-- 图片上传与处理
-- 文件存储与下载
-- 临时URL生成
-- 文件类型验证
+[许可证正文]
+```
+如果尚未确定许可证，可以暂时留空或写明 "All Rights Reserved"。
 
-## AI集成
-
-### 通义大模型集成
-项目集成了阿里云通义大模型API，提供智能对话能力：
-
-1. **模型选择**：支持通义千问（qwen-plus等）
-2. **系统提示**：可设置专业领域系统提示
-3. **上下文对话**：支持多轮对话交互
-4. **错误处理**：完善的异常处理机制
-
-### 应用场景
-- 智能技能匹配推荐
-- 学习路径规划
-- 个性化学习建议
-- 内容智能生成
-
-## 开发指南
-
-### 环境准备
-1. **依赖工具**：
-   - JDK 17+
-   - Maven 3.8+
-   - MySQL 8.0+
-   - Redis 6.0+
-   - MinIO Server
-   
-2. **克隆代码**：
-   ```bash
-   git clone https://github.com/yourusername/skilio.git
-   cd skilio
-   ```
-
-3. **配置数据库**：
-   - 创建数据库：`skilio`
-   - 执行初始化SQL脚本（位于`/doc/sql/`目录）
-
-4. **配置参数**：
-   - 复制`application-dev.yml.example`为`application-dev.yml`
-   - 配置数据库连接、MinIO、Redis等参数
-
-### 构建与运行
-1. **编译项目**：
-   ```bash
-   mvn clean package -DskipTests
-   ```
-
-2. **运行应用**：
-   ```bash
-   java -jar target/skilio-0.0.1-SNAPSHOT.jar
-   ```
-
-3. **访问API文档**：
-   浏览器访问：`http://localhost:8080/doc.html`
-
-### 代码贡献
-1. Fork项目并克隆到本地
-2. 创建新的分支进行开发 (`git checkout -b feature/your-feature`)
-3. 提交更改 (`git commit -am 'Add new feature'`)
-4. 推送到远程分支 (`git push origin feature/your-feature`)
-5. 创建Pull Request
-
-## API文档
-- Knife4j文档地址：`http://localhost:8080/doc.html`
-- OpenAPI规范：`http://localhost:8080/v3/api-docs`
-
-## 联系方式
-如有任何问题，请联系项目维护者：
-- 小瑞：1531490315@qq.com
-- 小晔：2738639426@qq.com
-- 小明：2825288248@qq.com
+## 12. 联系方式
+如有任何疑问或建议，请通过以下方式联系项目维护者：
+*   **小瑞**: 1531490315@qq.com
+*   **小晔**: 2738639426@qq.com
+*   **小明**: 2825288248@qq.com

@@ -47,8 +47,11 @@ spring:
       # 连接属性配置
       connection-properties: druid.stat.mergeSql=true;druid.stat.slowSqlMillis=5000
   servlet:
+    # 文件上传配置
     multipart:
+      # 文件上传最大值
       max-file-size: 100MB
+      # 请求文件最大值
       max-request-size: 100MB
   redis:
     # 地址
@@ -72,24 +75,68 @@ spring:
         # #连接池最大阻塞等待时间（使用负值表示没有限制）
         max-wait: -1ms
   mail:
+    # 邮箱服务器地址
     host: ${skilio.mail.host}
+    # 发送方邮箱
     username: ${skilio.mail.username}
+    # 发送方邮箱密匙
     password: ${skilio.mail.password}
     default-encoding: UTF-8
+    # 协议
     protocol: ${skilio.mail.protocol}
+    # 端口
     port: ${skilio.mail.port}
+    # ssl配置
     properties:
       mail:
         smtp:
+          # 是否需要身份验证
           auth: true
           socketFactory:
+            # sslSocketFactory
             class: javax.net.ssl.SSLSocketFactory
+            # 端口
             port: ${skilio.mail.port}
           ssl:
+            # 是否开启ssl
             enable: true
           starttls:
+            # 是否开启tls
             enable: true
+            # 是否需要认证
             required: true
+  #配置rabbitMq 服务器
+  rabbitmq:
+    # 配置rabbitMq服务器地址
+    host: ${skilio.rabbitmq.host}
+    # 配置rabbitMq服务器端口
+    port:  ${skilio.rabbitmq.port}
+    # 配置rabbitMq服务器用户名
+    username:  ${skilio.rabbitmq.username}
+    # 配置rabbitMq服务器密码
+    password:  ${skilio.rabbitmq.password}
+    # 配置rabbitMq虚拟主机
+    virtual-host: ${skilio.rabbitmq.virtual-host}
+
+easy-es:
+  # es地址
+  address: ${skilio.es.host}:${skilio.es.port}
+  # 是否开启easy-es
+  enable: true
+  # 是否开启banner
+  banner: true
+  #若无 则可省略此行配置
+  username: ${skilio.es.username}
+  #若无 则可省略此行配置
+  password: ${skilio.es.password}
+  global-config:
+    process-index-mode: smoothly
+    print-dsl: true
+    db-config:
+      map-underscore-to-camel-case: true
+      table-prefix: skill_
+      id-type: CUSTOMIZE
+      refresh-policy: IMMEDIATE
 
 mybatis-plus:
   #mapper配置文件

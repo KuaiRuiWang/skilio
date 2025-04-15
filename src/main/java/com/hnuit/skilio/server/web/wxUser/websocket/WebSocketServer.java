@@ -1,14 +1,29 @@
 package com.hnuit.skilio.server.web.wxUser.websocket;
 
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.hnuit.skilio.common.context.BaseContext;
+import com.hnuit.skilio.server.infra.basic.entity.ChatMessage;
+import com.hnuit.skilio.server.infra.basic.entity.ChatSessions;
+import com.hnuit.skilio.server.infra.basic.service.IChatMessageService;
+import com.hnuit.skilio.server.infra.basic.service.IChatSessionsService;
+import com.hnuit.skilio.server.web.wxUser.service.WebSocketMessageProcessingService;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationContextAware;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.Resource;
 import javax.websocket.*;
 import javax.websocket.server.PathParam;
 import javax.websocket.server.ServerEndpoint;
+import java.time.LocalDateTime;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
@@ -20,7 +35,23 @@ import java.util.concurrent.CopyOnWriteArraySet;
 @Component
 @ServerEndpoint("/wxWebSocket/{userId}")
 @Slf4j
-public class WebSocketServer {
+public class WebSocketServer implements ApplicationContextAware {
+
+    private static ApplicationContext applicationContext;
+    
+    private WebSocketMessageProcessingService webSocketMessageProcessingService;
+
+    @Override
+    public void setApplicationContext(ApplicationContext applicationContext) {
+        WebSocketServer.applicationContext = applicationContext;
+    }
+
+
+    private void initService() {
+        if (webSocketMessageProcessingService == null) {
+            webSocketMessageProcessingService = applicationContext.getBean(WebSocketMessageProcessingService.class);
+        }
+    }
 
     /**
      * 与某个客户端的连接会话，需要通过它来给客户端发送数据
@@ -52,8 +83,11 @@ public class WebSocketServer {
             this.userId = userId;
             webSockets.add(this);
             sessionPool.put(userId, session);
-            log.info("【websocket消息】有新的连接，总数为:" + webSockets.size());
+            log.info("用户:{}连接websocket，连接总数为:{}",userId,webSockets.size());
+            initService();
+            webSocketMessageProcessingService.online(userId);
         } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
@@ -65,7 +99,8 @@ public class WebSocketServer {
         try {
             webSockets.remove(this);
             sessionPool.remove(this.userId);
-            log.info("【websocket消息】连接断开，总数为:" + webSockets.size());
+            log.info("用户：{}的【websocket消息】连接断开，总数为:{}",userId,webSockets.size());
+            webSocketMessageProcessingService.offline(userId);
         } catch (Exception e) {
         }
     }
@@ -109,8 +144,8 @@ public class WebSocketServer {
     /**
      * 此为单点消息
      */
-    public void sendOneMessage(String userId, String message) {
-        Session session = sessionPool.get(userId);
+    public void sendOneMessage(String toUserId,String message) {
+        Session session = sessionPool.get(toUserId);
         if (session != null && session.isOpen()) {
             try {
                 log.info("【websocket消息】 单点消息:" + message);
@@ -120,6 +155,9 @@ public class WebSocketServer {
             }
         }
     }
+
+
+
 
     /**
      * 此为单点消息(多人)

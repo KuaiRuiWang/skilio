@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.annotation.TableId;
 import java.io.Serializable;
+
+import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
@@ -18,6 +20,7 @@ import lombok.experimental.Accessors;
  * @since 2025-04-04
  */
 @Data
+@Builder
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)
 @TableName("chat_sessions")
@@ -50,10 +53,7 @@ public class ChatSessions implements Serializable {
      */
     private String lastMessage;
 
-    /**
-     * 接收方未读数
-     */
-    private Integer unreadCount;
+
 
     /**
      * 最后更新时间
