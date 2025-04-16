@@ -12,7 +12,7 @@ import {
 
 // 分类接口
 interface Category {
-  id: number;
+  id: string;
   name: string;
   skillCount: number;
   createTime: string;
@@ -48,7 +48,7 @@ const categoryFormRef = ref(null);
 
 // 分类表单数据
 const categoryForm = reactive({
-  id: 0,
+  id: '' as string,
   categoryName: '',
   status: 1
 });
@@ -80,7 +80,7 @@ const loadCategories = async () => {
     });
     
     categoriesList.value = response.data.records.map((item: any) => ({
-      id: item.id,
+      id: String(item.id),
       name: item.name,
       skillCount: item.skillCount,
       status: item.status,
@@ -117,6 +117,7 @@ const viewCategoryDetail = async (category: Category) => {
     const response = await getCategoryById(category.id);
     currentCategory.value = {
       ...response.data,
+      id: String(response.data.id),
       name: response.data.name,
       createTime: formatDateTime(response.data.createTime),
       updateTime: response.data.updateTime ? formatDateTime(response.data.updateTime) : undefined
@@ -142,8 +143,8 @@ const editCategory = (category: Category) => {
   categoryFormTitle.value = '编辑分类';
   isEditMode.value = true;
 
-  // 填充表单数据
-  categoryForm.id = category.id;
+  // 填充表单数据 - 确保ID是字符串类型，避免精度丢失
+  categoryForm.id = category.id ? String(category.id) : '';
   categoryForm.categoryName = category.name;
   categoryForm.status = category.status;
   
@@ -152,6 +153,9 @@ const editCategory = (category: Category) => {
 
 // 删除分类
 const deleteCategoryById = (category: Category) => {
+  // 确保ID是字符串类型
+  const categoryId = String(category.id);
+  
   ElMessageBox.confirm(
     `确定要删除分类 "${category.name}" 吗？此操作不可恢复，关联的技能将失去分类。`,
     '删除确认',
@@ -162,7 +166,7 @@ const deleteCategoryById = (category: Category) => {
     }
   ).then(async () => {
     try {
-      await deleteCategory(category.id);
+      await deleteCategory(categoryId);
       ElMessage.success(`分类 "${category.name}" 已删除`);
       loadCategories(); // 重新加载数据
     } catch (error: any) {
@@ -179,7 +183,7 @@ const resetCategoryForm = () => {
     (categoryFormRef.value as any).resetFields();
   }
   
-  categoryForm.id = 0;
+  categoryForm.id = '';
   categoryForm.categoryName = '';
   categoryForm.status = 1;
 };
@@ -198,7 +202,7 @@ const submitCategoryForm = async () => {
             categoryName: categoryForm.categoryName,
             status: categoryForm.status
           });
-          ElMessage.success('分类信息已更新');
+          ElMessage.success('分类已更新');
         } else {
           // 添加分类
           await addCategory({
@@ -207,14 +211,14 @@ const submitCategoryForm = async () => {
           });
           ElMessage.success('分类已添加');
         }
-        
         categoryFormVisible.value = false;
         loadCategories(); // 重新加载数据
-      } catch (error: any) {
-        ElMessage.error(error.message || '保存分类失败');
+      } catch (error) {
+        console.error('提交分类表单失败:', error);
+        ElMessage.error('操作失败，请稍后重试');
       }
     } else {
-      ElMessage.error('表单验证失败，请检查输入');
+      console.log('表单验证失败');
       return false;
     }
   });
