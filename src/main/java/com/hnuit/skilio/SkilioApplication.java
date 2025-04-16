@@ -22,5 +22,4 @@ public class SkilioApplication {
         SpringApplication.run(SkilioApplication.class, args);
 
     }
-
 }

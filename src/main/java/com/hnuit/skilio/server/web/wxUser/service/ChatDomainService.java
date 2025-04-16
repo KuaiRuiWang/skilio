@@ -23,4 +23,6 @@ public interface ChatDomainService {
     void markAsRead(String sessionId);
 
     void createSessions(CreateSessionsDTO createSessionsDTO);
+
+    void cancelReservation(String sessionId);
 }

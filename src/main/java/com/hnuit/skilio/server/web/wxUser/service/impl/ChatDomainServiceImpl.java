@@ -10,10 +10,16 @@ import com.hnuit.skilio.common.exception.BusinessException;
 // import com.hnuit.skilio.common.utils.UserContext;
 import com.hnuit.skilio.server.infra.basic.entity.ChatMessage;
 import com.hnuit.skilio.server.infra.basic.entity.ChatSessions;
+import com.hnuit.skilio.server.infra.basic.entity.Orders;
+import com.hnuit.skilio.server.infra.basic.entity.SkillcoinBalances;
+import com.hnuit.skilio.server.infra.basic.entity.SkillcoinRecords;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.infra.basic.service.IChatMessageService;
 import com.hnuit.skilio.server.infra.basic.service.IChatSessionsService;
+import com.hnuit.skilio.server.infra.basic.service.IOrdersService;
 import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;
+import com.hnuit.skilio.server.infra.basic.service.ISkillcoinBalancesService;
+import com.hnuit.skilio.server.infra.basic.service.ISkillcoinRecordsService;
 import com.hnuit.skilio.server.infra.basic.service.IUserService;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.CreateSessionsDTO;
 import com.hnuit.skilio.server.web.wxUser.pojo.vo.ChatLastMessageVO;
@@ -28,6 +34,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -61,6 +68,15 @@ public class ChatDomainServiceImpl implements ChatDomainService {
 
     @Resource
     private ISkillCoursesService skillCoursesService;
+
+    @Resource
+    private IOrdersService ordersService;
+
+    @Resource
+    private ISkillcoinBalancesService skillcoinBalancesService;
+
+    @Resource
+    private ISkillcoinRecordsService skillcoinRecordsService;
 
     /**
      * 获取当前登录用户的ID
@@ -219,13 +235,60 @@ public class ChatDomainServiceImpl implements ChatDomainService {
             messageJson = JSON.parseObject(message);
             log.info("解析消息JSON成功: {}", messageJson);
             
+            // 检查是否是通知消息
+            if (messageJson.containsKey("isNotification") && messageJson.getBooleanValue("isNotification") == true) {
+                // 如果是通知消息，直接发送给接收者，不保存到数据库
+                log.info("接收到通知消息，直接转发给用户 {}", toUserId);
+                webSocketServer.sendOneMessage(String.valueOf(toUserId), message);
+                return;
+            }
+            
+            // 检查是否是取消预约消息或者取消消息的响应
+            boolean isCancellationRelated = false;
+            
+            // 1. 检查是否是取消预约的通知
+            if (messageJson.containsKey("type") && "reservation_cancelled".equals(messageJson.getString("type"))) {
+                isCancellationRelated = true;
+            }
+            
+            // 2. 检查消息内容是否包含"取消预约"或"已取消"的关键词
+            if (messageJson.containsKey("chatMessage")) {
+                String msgContent = messageJson.getString("chatMessage");
+                if (msgContent != null && (msgContent.contains("取消预约") || msgContent.contains("已取消"))) {
+                    isCancellationRelated = true;
+                    log.info("检测到取消预约相关的消息内容: {}", msgContent);
+                }
+            }
+            
+            if (isCancellationRelated) {
+                log.info("接收到取消预约相关消息，直接转发给用户 {}，不创建新会话", toUserId);
+                webSocketServer.sendOneMessage(String.valueOf(toUserId), message);
+                return;
+            }
+            
             // 提取实际的消息内容
             actualMessage = messageJson.getString("chatMessage");
             
             // 提取chatId（如果存在）
             if (messageJson.containsKey("chatId") && StringUtils.hasText(messageJson.getString("chatId"))) {
                 try {
-                    chatId = Long.parseLong(messageJson.getString("chatId"));
+                    String chatIdStr = messageJson.getString("chatId");
+                    
+                    // 如果chatId是0，表示不应使用任何会话ID
+                    if ("0".equals(chatIdStr)) {
+                        log.info("收到chatId为0的消息，将创建新会话");
+                        chatId = null;
+                    } else {
+                        chatId = Long.parseLong(chatIdStr);
+                        
+                        // 检查会话是否真的存在
+                        ChatSessions existingSession = chatSessionsService.getById(chatId);
+                        if (existingSession == null) {
+                            log.info("指定的会话ID {} 已不存在，可能已被删除，将创建新会话", chatId);
+                            chatId = null;
+                        }
+                    }
+                    
                 } catch (NumberFormatException e) {
                     log.warn("消息中的chatId格式无效: {}", messageJson.getString("chatId"));
                 }
@@ -257,11 +320,11 @@ public class ChatDomainServiceImpl implements ChatDomainService {
             session = chatSessionsService.getById(chatId);
             if (session == null) {
                 log.warn("指定的会话ID {} 不存在，将创建新会话", chatId);
-                session = findOrCreateSession(fromUserId, toUserId, courseId,actualMessage);
+                session = findOrCreateSession(fromUserId, toUserId, courseId,null, actualMessage);
             }
         } else {
             // 如果没有提供chatId，创建或查找会话
-            session = findOrCreateSession(fromUserId, toUserId, courseId,actualMessage);
+            session = findOrCreateSession(fromUserId, toUserId, courseId,null, actualMessage);
         }
         
         log.info("获取到会话ID: {}", session.getId());
@@ -432,7 +495,7 @@ public class ChatDomainServiceImpl implements ChatDomainService {
         }
 
         // 调用辅助方法查找或创建会话
-        ChatSessions session = findOrCreateSession(currentUserId, toUserId, courseId,createSessionsDTO.getMessage());
+        ChatSessions session = findOrCreateSession(currentUserId, toUserId, courseId,createSessionsDTO.getOrdersId(),createSessionsDTO.getMessage());
 
         log.info("成功获取（或创建）会话，会话ID: {}", session.getId());
 
@@ -466,15 +529,211 @@ public class ChatDomainServiceImpl implements ChatDomainService {
     }
 
     /**
+     * 取消预约
+     * @param sessionId 预约会话ID
+     */
+    @Override
+    @Transactional
+    public void cancelReservation(String sessionId) {
+        log.info("尝试取消预约, 会话ID: {}", sessionId);
+        
+        // 1. 根据sessionId查询聊天会话
+        Long chatSessionId = Long.parseLong(sessionId);
+        ChatSessions session = chatSessionsService.getById(chatSessionId);
+        if (session == null) {
+            log.error("未找到会话, 会话ID: {}", sessionId);
+            throw new BusinessException("未找到指定会话");
+        }
+        
+        // 获取当前用户ID以及相关用户ID
+        Long currentUserId = getCurrentUserId();
+        Long sellerId = session.getUserSellId();
+        Long buyerId = session.getUserBuyId();
+        
+        // 保存需要通知的用户ID
+        Long userToNotify = (currentUserId.equals(buyerId)) ? sellerId : buyerId;
+        
+        // 获取课程信息，用于通知
+        String courseName = "未知课程";
+        if (session.getCourseId() != null) {
+            try {
+                courseName = skillCoursesService.getById(session.getCourseId()).getCourseName();
+            } catch (Exception e) {
+                log.warn("无法获取课程名称, 课程ID: {}", session.getCourseId());
+            }
+        }
+        
+        // 保存会话和订单信息，用于后续发送通知
+        ChatSessions sessionCopy = new ChatSessions();
+        BeanUtils.copyProperties(session, sessionCopy);
+        
+        // 设置一个直观的取消消息作为最后消息
+        String cancelMessage = "我已取消「" + courseName + "」的预约。";
+        sessionCopy.setLastMessage(cancelMessage);
+        
+        // 2. 删除该会话下的所有消息
+        LambdaQueryWrapper<ChatMessage> messageQueryWrapper = new LambdaQueryWrapper<>();
+        messageQueryWrapper.eq(ChatMessage::getSessionId, chatSessionId);
+        boolean messagesDeleted = chatMessageService.remove(messageQueryWrapper);
+        log.info("删除会话消息结果: {}, 会话ID: {}", messagesDeleted, sessionId);
+        
+        // 3. 获取关联的订单信息
+        Long orderId = session.getOrdersId();
+        Orders order = null;
+        if (orderId != null) {
+            order = ordersService.getById(orderId);
+            if (order != null) {
+                // 4. 退还买方用户的技能币
+                refundSkillcoins(order);
+                
+                // 5. 删除订单
+                boolean orderDeleted = ordersService.removeById(orderId);
+                log.info("删除订单结果: {}, 订单ID: {}", orderDeleted, orderId);
+            }
+        }
+        
+        // 6. 删除聊天会话
+        boolean sessionDeleted = chatSessionsService.removeById(chatSessionId);
+        log.info("删除聊天会话结果: {}, 会话ID: {}", sessionDeleted, sessionId);
+        
+        // 7. 发送WebSocket通知给对方用户，告知会话已被删除
+        sendCancellationNotification(userToNotify, sessionCopy, order);
+    }
+    
+    /**
+     * 发送预约取消通知给用户
+     * 
+     * @param toUserId 接收通知的用户ID
+     * @param session 被取消的会话
+     * @param order 被取消的订单
+     */
+    private void sendCancellationNotification(Long toUserId, ChatSessions session, Orders order) {
+        try {
+            // 构建通知消息
+            Map<String, Object> notification = new HashMap<>();
+            notification.put("type", "reservation_cancelled");
+            notification.put("isNotification", true); // 显式标记这是一个通知消息，不是普通聊天消息
+            notification.put("sessionId", session.getId().toString());
+            notification.put("chatId", "0"); // 设置为0，防止客户端尝试用旧会话ID发消息
+            notification.put("timestamp", LocalDateTime.now().toString());
+            notification.put("sessionDeleted", true); // 明确标记会话已删除，客户端需要从聊天列表中移除
+            
+            // 添加课程信息
+            if (session.getCourseId() != null) {
+                notification.put("courseId", session.getCourseId().toString());
+                try {
+                    String courseName = skillCoursesService.getById(session.getCourseId()).getCourseName();
+                    notification.put("courseName", courseName);
+                    
+                    // 添加取消的消息内容
+                    String cancelMessage = "已取消「" + courseName + "」的预约。";
+                    notification.put("chatMessage", cancelMessage); // 使用与普通消息一致的字段名，但内容表明这是取消
+                } catch (Exception e) {
+                    notification.put("courseName", "未知课程");
+                    notification.put("chatMessage", "已取消课程的预约。"); 
+                }
+            } else {
+                notification.put("chatMessage", "已取消课程的预约。");
+            }
+            
+            // 添加订单信息（如果有）
+            if (order != null) {
+                Map<String, Object> orderInfo = new HashMap<>();
+                orderInfo.put("orderId", order.getId().toString());
+                orderInfo.put("amount", order.getTotalAmount().toString());
+                notification.put("order", orderInfo);
+            }
+            
+            // 添加用户信息
+            User currentUser = userService.getById(getCurrentUserId());
+            if (currentUser != null) {
+                notification.put("cancelledBy", currentUser.getName());
+                notification.put("cancelledById", currentUser.getId().toString());
+                notification.put("userId", currentUser.getId().toString()); // 标记发送者ID
+                notification.put("fromUserId", currentUser.getId().toString()); // 兼容客户端
+            }
+            
+            // 添加接收者ID，兼容客户端处理
+            notification.put("toUserId", toUserId.toString());
+            
+            // 转换为JSON字符串并发送
+            String message = JSON.toJSONString(notification);
+            webSocketServer.sendOneMessage(toUserId.toString(), message);
+            log.info("已发送预约取消通知给用户 {}, 通知内容: {}", toUserId, message);
+        } catch (Exception e) {
+            log.error("发送预约取消通知失败", e);
+            // 通知失败不影响主要业务流程，只记录日志
+        }
+    }
+    
+    /**
+     * 退还买方用户的技能币
+     * 
+     * @param order 需要退款的订单
+     */
+    private void refundSkillcoins(Orders order) {
+        Long buyerId = order.getUserBuyId();
+        BigDecimal refundAmount = order.getTotalAmount();
+        
+        // 1. 查询买方账户余额
+        SkillcoinBalances buyerBalance = getSkillcoinBalance(buyerId);
+        if (buyerBalance == null) {
+            log.error("买方账户不存在, 用户ID: {}", buyerId);
+            throw new BusinessException("买方账户不存在，无法退款");
+        }
+        
+        // 2. 更新买方余额（增加）
+        BigDecimal newBuyerBalance = buyerBalance.getSkillcoinBalance().add(refundAmount);
+        buyerBalance.setSkillcoinBalance(newBuyerBalance);
+        buyerBalance.setUpdateTime(LocalDateTime.now());
+        skillcoinBalancesService.updateById(buyerBalance);
+        
+        // 3. 记录退款交易
+        SkillcoinRecords refundRecord = new SkillcoinRecords();
+        refundRecord.setAccountId(buyerBalance.getId());
+        refundRecord.setTransactionType("退款");
+        refundRecord.setTransactionAmount(refundAmount); // 正数表示收入
+        refundRecord.setTransactionMethod(order.getTransactionMethod());
+        refundRecord.setTransactionTime(LocalDateTime.now());
+        refundRecord.setTransactionDescription("预约取消退款");
+        skillcoinRecordsService.save(refundRecord);
+        
+        log.info("成功退款给用户 {}, 金额: {}", buyerId, refundAmount);
+    }
+    
+    /**
+     * 获取技能币账户余额信息
+     * @param userId 用户ID
+     * @return 账户余额信息
+     */
+    private SkillcoinBalances getSkillcoinBalance(Long userId) {
+        LambdaQueryWrapper<SkillcoinBalances> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(SkillcoinBalances::getUserId, userId);
+        return skillcoinBalancesService.getOne(queryWrapper);
+    }
+
+    /**
      * 查找或创建两个用户之间的聊天会话
      * 
      * @param buyerId 买方用户ID
      * @param sellerId 卖方用户ID
      * @param courseId 关联的课程ID (可选)
+     * @param message 初始消息内容
      * @return 找到的或新创建的 ChatSessions 实体
      */
-    private ChatSessions findOrCreateSession(Long buyerId, Long sellerId, Long courseId,String message) {
-        // 注意：根据实际业务逻辑确定buyer和seller，这里简化为第一个参数是买方，第二个是卖方
+    private ChatSessions findOrCreateSession(Long buyerId, Long sellerId, Long courseId,Long Orders,String message) {
+        // 检查用户ID是否有问题
+        if (buyerId == null || sellerId == null || buyerId.equals(sellerId)) {
+            log.error("创建会话失败: 买方ID={}, 卖方ID={}", buyerId, sellerId);
+            throw new BusinessException("无效的用户ID，无法创建会话");
+        }
+        
+        // 判断是否包含取消相关的关键词
+        boolean isCancellationMessage = message != null && (message.contains("取消预约") || message.contains("已取消"));
+        if (isCancellationMessage) {
+            log.info("检测到包含取消相关内容的消息，但会话已不存在，避免创建新会话");
+            throw new BusinessException("取消预约的会话已不存在，无需创建新会话");
+        }
         
         // 构建查询条件
         LambdaQueryWrapper<ChatSessions> queryWrapper = new LambdaQueryWrapper<>();
@@ -490,10 +749,11 @@ public class ChatDomainServiceImpl implements ChatDomainService {
         List<ChatSessions> existingSessions = chatSessionsService.list(queryWrapper);
         
         // 检查是否存在会话
-        if (!existingSessions.isEmpty()) {
+        if (!CollectionUtils.isEmpty(existingSessions)) {
             // 如果会话已存在，直接返回第一个
-            log.debug("找到已存在的会话，买方用户: {}, 卖方用户: {}, 会话ID: {}", buyerId, sellerId, existingSessions.get(0).getId());
-            return existingSessions.get(0);
+            ChatSessions existingSession = existingSessions.get(0);
+            log.info("找到已存在的会话，买方用户: {}, 卖方用户: {}, 会话ID: {}", buyerId, sellerId, existingSession.getId());
+            return existingSession;
         } else {
             // 如果会话不存在，创建新的会话记录
             log.info("未找到现有会话，将为买方用户 {} 和卖方用户 {} 创建新会话。关联课程ID: {}", buyerId, sellerId, courseId);
@@ -506,7 +766,7 @@ public class ChatDomainServiceImpl implements ChatDomainService {
                 .lastMessage(message)
                 .updateTime(LocalDateTime.now())
                 .build();
-
+            if(Orders!=null) newSession.setOrdersId(Orders);
             boolean saved = chatSessionsService.save(newSession);
             if (!saved || newSession.getId() == null) {
                 log.error("创建新会话失败，买方用户: {}, 卖方用户: {}, 课程ID: {}", buyerId, sellerId, courseId);

@@ -58,4 +58,11 @@ public class ChatController{
         return Result.success();
     }
 
+    @DeleteMapping("/cancelReservation/{sessionId}")
+    @Operation(summary = "取消预约", description = "取消预约")
+    public Result<String> cancelReservation(@PathVariable("sessionId") String sessionId) {
+        chatDomainService.cancelReservation(sessionId);
+        return Result.success("取消成功");
+    }
+
 }

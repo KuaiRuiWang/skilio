@@ -370,4 +370,7 @@ public class LeaderboardController {
         log.info("获取当前用户四个指标数据成功，values={}", values);
         return Result.success(values);
     }
+
+
+
 } 

@@ -43,13 +43,22 @@ public class OrderController {
         return Result.success(orderVO);
     }
 
-    @PostMapping("/invite/{sessionsId}")
+    @GetMapping("/invite/{sessionsId}")
     @Operation(summary = "邀请客户进行授课", description = "邀请客户进行授课")
-    public Result<String> inviteCustomer(@PathVariable("sessionsId") Long sessionsId) {
+    public Result<Long> inviteCustomer(@PathVariable("sessionsId") Long sessionsId) {
         log.info("邀请客户进行授课：{}", sessionsId);
-        String result = orderDomainService.inviteCustomer(sessionsId);
+        Long result = orderDomainService.inviteCustomer(sessionsId);
         return Result.success(result);
     }
+
+    @GetMapping("/acceptLectures/{sessionsId}")
+    @Operation(summary = "接受授课", description = "接受授课")
+    public Result<String> acceptLectures(@PathVariable("sessionsId") Long sessionsId) {
+        log.info("接受授课");
+        String result = orderDomainService.acceptLectures(sessionsId);
+        return Result.success(result);
+    }
+
 
 
     /**

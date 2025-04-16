@@ -2,8 +2,10 @@ package com.hnuit.skilio.server.web.wxUser.service.impl;
 
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.common.exception.BusinessException;
+import com.hnuit.skilio.common.utils.PasswordEncryption;
 import com.hnuit.skilio.server.infra.basic.entity.*;
 import com.hnuit.skilio.server.infra.basic.service.*;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.OrderCreateDTO;
@@ -12,7 +14,11 @@ import com.hnuit.skilio.server.web.wxUser.service.OrderDomainService;
 import com.hnuit.skilio.server.web.wxUser.websocket.WebSocketServer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,8 +51,22 @@ public class OrderDomainServiceImpl implements OrderDomainService {
 
     private final IChatSessionsService chatSessionsService;
 
+    private final IUserOnService userOnService;
+
+    @Value("${skilio.video-key}")
+    private String videoKey;
 
     private final WebSocketServer webSocketServer;
+
+    /**
+     * RabbitMQ template for sending messages to queue
+     */
+    private final RabbitTemplate rabbitTemplate;
+
+    /**
+     * RabbitMQ admin for queue management
+     */
+    private final RabbitAdmin rabbitAdmin;
 
     /**
      * 创建订单
@@ -246,10 +266,14 @@ public class OrderDomainServiceImpl implements OrderDomainService {
      * @return 邀请结果
      */
     @Override
-    public String inviteCustomer(Long sessionsId) {
+    public Long inviteCustomer(Long sessionsId) {
         Long userId = BaseContext.getCurrentId();
         ChatSessions sessions = chatSessionsService.getOne(new LambdaQueryWrapper<ChatSessions>().eq(ChatSessions::getId, sessionsId));
-        
+        Long toUser = sessions.getUserBuyId().equals(userId) ? sessions.getUserSellId() : sessions.getUserBuyId();
+        UserOn userOn = userOnService.getOne(new QueryWrapper<UserOn>().eq("user_id", toUser));
+        if (userOn.getStatus() == 0) {
+            throw new BusinessException("接收方用户未登录");
+        }
         // 获取订单和课程信息
         Orders order = ordersService.getById(sessions.getOrdersId());
         SkillCourses course = skillCoursesService.getById(sessions.getCourseId());
@@ -282,13 +306,61 @@ public class OrderDomainServiceImpl implements OrderDomainService {
         
         // 转换为JSON字符串
         String message = JSON.toJSONString(messageObj);
-        
-        if (sessions.getUserBuyId().equals(userId)) {
-            webSocketServer.sendOneMessage(sessions.getUserSellId().toString(), message);
-        } else if (sessions.getUserSellId().equals(userId)) {
-            webSocketServer.sendOneMessage(sessions.getUserBuyId().toString(), message);
+        // 发送消息
+        webSocketServer.sendOneMessage(toUser.toString(), message);
+        if (order != null) {
+            return order.getId();
         }
-        return "邀请已发送";
+        return null;
+    }
+
+    /**
+     * 接受授课
+     * @param sessionsId
+     * @return
+     */
+    @Override
+    public String acceptLectures(Long sessionsId) {
+        ChatSessions sessions = chatSessionsService.getById(sessionsId);
+        Orders order = ordersService.getById(sessions.getOrdersId());
+        // 获取授课方ID
+        Long teacherId = order.getUserSellId();
+        order.setStatus("授课中");
+        ordersService.updateById(order);
+        String toVideoKey = PasswordEncryption.encrypt(order.getId().toString(), videoKey);
+
+        // 创建队列名称
+        String queueName = "skilio.toVideo.queue";
+        
+        // 检查队列是否存在，不存在则创建
+        if (rabbitAdmin.getQueueProperties(queueName) == null) {
+            Queue skilioQueue = new Queue(queueName, true);
+            rabbitAdmin.declareQueue(skilioQueue);
+            log.info("创建消息队列: {}", queueName);
+        }
+        Map<String, Object> queueMessageMap = new HashMap<>();
+        queueMessageMap.put("type", "videoKey");
+        queueMessageMap.put("videoKey", toVideoKey);
+        queueMessageMap.put("host_id",teacherId);
+        queueMessageMap.put("lecturer_id",order.getUserBuyId());
+        String queueMessage = JSON.toJSONString(queueMessageMap);
+        // 将视频密钥发送到队列
+        rabbitTemplate.convertAndSend(queueName,queueMessage);
+        log.info("视频密钥已发送到队列: {}", queueName);
+        
+
+        
+        // 创建发送给授课方的消息对象
+        Map<String, Object> messageMap = new HashMap<>();
+        messageMap.put("type", "videoKey");
+        messageMap.put("videoKey", toVideoKey);
+        String messageContent = JSON.toJSONString(messageMap);
+        
+        // 通过WebSocket将消息推送给授课方
+        webSocketServer.sendOneMessage(teacherId.toString(), messageContent);
+        log.info("视频密钥已通过WebSocket推送给授课方: {}", teacherId);
+
+        return toVideoKey;
     }
 
     /**

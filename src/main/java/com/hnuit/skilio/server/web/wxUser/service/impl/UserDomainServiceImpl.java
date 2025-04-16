@@ -3,6 +3,7 @@ package com.hnuit.skilio.server.web.wxUser.service.impl;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.hnuit.skilio.common.constant.JwtClaimsConstant;
 import com.hnuit.skilio.common.constant.MessageConstant;
 import com.hnuit.skilio.common.constant.WxConstant;
 
@@ -30,6 +31,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
@@ -40,19 +42,28 @@ import com.hnuit.skilio.common.exception.UpdateFailedException;
 import com.hnuit.skilio.common.exception.UserNotFoundException;
 import com.hnuit.skilio.common.exception.PasswordIncorrectException;
 import com.hnuit.skilio.common.exception.VerificationCodeException;
+import com.hnuit.skilio.common.exception.FileException;
+import com.hnuit.skilio.common.utils.MinIOUtils;
+import com.hnuit.skilio.common.utils.uuid.UUID;
 
 /**
  * 用户服务实现类，实现用户相关的业务逻辑
  */
 @Service("wxUserDomainService")
 @Slf4j
-public class UserDomainServiceImpl  implements UserDomainService {
+public class UserDomainServiceImpl implements UserDomainService {
 
     //微信服务接口地址
     public static final String WX_LOGIN="https://api.weixin.qq.com/sns/jscode2session";
 
     @Value("${skilio.passwordEncryption.encryptionKey}")
     private String encryptionKey;
+
+    @Value("${skilio.minio.endpoint}")
+    private String minioEndpoint;
+    
+    @Value("${skilio.minio.bucketName}")
+    private String minioBucketName;
 
     @Resource
     private IUserService userService;
@@ -259,12 +270,51 @@ public class UserDomainServiceImpl  implements UserDomainService {
     }
 
     @Override
-    public void updateAvatar(String avatar) {
-        Long userId = BaseContext.getCurrentId();
-        User user = new User();
-        user.setId(userId);
-        user.setAvatarUrl(avatar);
-        userService.updateById(user);
+    public String updateAvatar(MultipartFile file) {
+        try {
+            // 1. 校验文件类型
+            if (file == null || file.isEmpty()) {
+                throw new FileException(MessageConstant.UPLOAD_FAILED);
+            }
+            
+            String contentType = file.getContentType();
+            if (contentType == null || (!contentType.startsWith("image/"))) {
+                throw new FileException(MessageConstant.ILLEGAL_FILE_TYPE);
+            }
+            
+            // 2. 构建文件名和存储路径
+            String originalFilename = file.getOriginalFilename();
+            String suffix = "";
+            if (originalFilename != null && originalFilename.contains(".")) {
+                suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
+            }
+            
+            String fileName = UUID.randomUUID() + suffix;
+            String avatarPath = "avatar/" + fileName;
+            
+            // 3. 确保avatar目录存在
+            if (!MinIOUtils.isFolderExist(MinIOUtils.bucketName, "avatar/")) {
+                MinIOUtils.createDir(MinIOUtils.bucketName, "avatar/");
+            }
+            
+            // 4. 上传文件到MinIO
+            MinIOUtils.uploadFile(MinIOUtils.bucketName, file, avatarPath, file.getContentType());
+            
+            // 5. 生成访问URL - 使用配置文件中的参数构建URL
+            String avatarUrl = minioEndpoint + "/" + minioBucketName + "/" + avatarPath;
+            
+            // 6. 更新用户头像信息
+            Long userId = BaseContext.getCurrentId();
+            User user = new User();
+            user.setId(userId);
+            user.setAvatarUrl(avatarUrl);
+            userService.updateById(user);
+            
+            return avatarUrl;
+        } catch (Exception e) {
+            log.error("上传头像失败", e);
+            throw new FileException(MessageConstant.UPLOAD_FAILED);
+        }
     }
 
 }

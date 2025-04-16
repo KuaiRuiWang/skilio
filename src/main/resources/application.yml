@@ -208,3 +208,5 @@ skilio:
       rurl: ${skilio.baidu.map.rurl}
   tong-yi:
     key: ${skilio.tong-yi.key}
+  # 视频端密匙生成的生成密匙
+  video-key: ${skilio.video-key}
