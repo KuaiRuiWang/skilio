@@ -20,19 +20,32 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * WebSocket服务
+ * 处理WebRTC信令服务器功能，管理视频会议的建立、加入和实时通信
+ * 负责处理客户端连接、会议管理、信令交换（包括offer、answer和candidate）等功能
+ */
 @ServerEndpoint("/websocket/{appId}")
 @Slf4j
 @Component
 public class WebSocket {
+    /** 应用ID，用于标识连接 */
     private String appId;
+    /** 当前连接所在的会议ID */
     private String meetingId;
-    // 当前会话的唯一id
+    /** 当前WebSocket会话的唯一ID */
     private String uuid;
+    /** 当前登录用户ID，默认为-1表示未登录 */
     private Long loginUserId = -1L;
+    /** 会话池，存储所有活跃的WebSocket会话 */
     private static final ConcurrentHashMap<String, Session> sessionPool = new ConcurrentHashMap<>();
 
     /**
-     * 连接成功调用的方法
+     * WebSocket连接建立时调用的方法
+     * 生成唯一会话ID，并将会话添加到会话池中
+     * 
+     * @param session WebSocket会话
+     * @param appId 应用ID，通过URL路径参数传入
      */
     @OnOpen
     public void onOpen(Session session, @PathParam(value = "appId") String appId) {
@@ -52,7 +65,11 @@ public class WebSocket {
     }
 
     /**
-     * 链接关闭调用的方法
+     * WebSocket连接关闭时调用的方法
+     * 从会话池中移除当前会话，并处理用户挂断逻辑
+     * 
+     * @param session WebSocket会话
+     * @param closeReason 关闭原因
      */
     @OnClose
     public void onClose(Session session, CloseReason closeReason) {
@@ -69,7 +86,11 @@ public class WebSocket {
     }
 
     /**
-     * 收到客户端消息后调用的方法
+     * 接收客户端消息的方法
+     * 根据消息类型分发到对应的处理方法
+     * 
+     * @param message 客户端发送的消息
+     * @param session WebSocket会话
      */
     @OnMessage
     public void onMessage(String message, Session session) {
@@ -107,7 +128,10 @@ public class WebSocket {
         }
     }
 
-
+    /**
+     * 处理客户端心跳请求
+     * 回复PONG消息以维持连接
+     */
     private void onPing(){
         // 心跳
         Message response = new Message();
@@ -118,8 +142,10 @@ public class WebSocket {
     }
 
     /**
-     * 交换offer
-     * @param body
+     * 处理WebRTC的Offer消息
+     * 接收客户端发送的Offer并转发给目标客户端
+     * 
+     * @param body 包含Offer信息的消息体
      */
     private void onOffer(JSONObject body){
         // 接收offer
@@ -133,8 +159,10 @@ public class WebSocket {
     }
 
     /**
-     * 回复answer
-     * @param body
+     * 处理WebRTC的Answer消息
+     * 接收客户端发送的Answer并转发给目标客户端
+     * 
+     * @param body 包含Answer信息的消息体
      */
     private void onAnswer(JSONObject body){
         // 接收answer
@@ -148,8 +176,10 @@ public class WebSocket {
     }
 
     /**
-     * 交换candidate
-     * @param body
+     * 处理WebRTC的Candidate消息
+     * 接收客户端发送的Candidate并转发给目标客户端
+     * 
+     * @param body 包含Candidate信息的消息体
      */
     private void onCandidate(JSONObject body){
         // 接收candidate
@@ -163,8 +193,10 @@ public class WebSocket {
     }
 
     /**
-     * 申请加入会议
-     * @param body
+     * 处理用户申请加入会议的消息
+     * 验证会议ID、用户身份和权限
+     * 
+     * @param body 包含加入会议请求信息的消息体
      */
     private void onJoin(JSONObject body){
         // 加入会议

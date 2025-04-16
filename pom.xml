@@ -1,107 +1,143 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+    Project Object Model (POM)文件
+    定义项目的基本信息、依赖关系、构建配置和部署设置
+    本项目是一个基于WebRTC的视频会议系统
+-->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- 项目基本信息 -->
     <groupId>org.example</groupId>
     <artifactId>rtc_system</artifactId>
     <version>1.0</version>
+
+    <!-- 项目属性配置，定义依赖版本号 -->
     <properties>
-        <java.version>1.8</java.version>
-        <swagger.version>2.9.2</swagger.version>
-        <swagger-bootstrap-ui.version>1.9.6</swagger-bootstrap-ui.version>
-        <fastjson.version>1.2.47</fastjson.version>
-        <druid.version>1.1.20</druid.version>
-        <poi.version>3.17</poi.version>
-        <spring.data.redis>1.2.1.RELEASE</spring.data.redis>
-        <jedis>2.4.2</jedis>
-        <mybatis-plus.version>3.5.3</mybatis-plus.version>
-        <hutool.version>5.7.21</hutool.version>
-        <easyexcel.version>2.2.7</easyexcel.version>
-        <auth0.version>3.10.0</auth0.version>
-        <IJPay.version>2.9.5</IJPay.version>
-        <zxing.version>3.3.1</zxing.version>
-        <easy-captcha.version>1.6.2</easy-captcha.version>
-        <spring-boot.version>2.1.11.RELEASE</spring-boot.version>
-        <velocity.version>2.3</velocity.version>
+        <java.version>1.8</java.version>                         <!-- Java版本 -->
+        <swagger.version>2.9.2</swagger.version>                 <!-- Swagger API文档版本 -->
+        <swagger-bootstrap-ui.version>1.9.6</swagger-bootstrap-ui.version> <!-- Swagger UI版本 -->
+        <fastjson.version>1.2.47</fastjson.version>              <!-- FastJson版本 -->
+        <druid.version>1.1.20</druid.version>                    <!-- Druid连接池版本 -->
+        <poi.version>3.17</poi.version>                          <!-- Apache POI版本(Excel处理) -->
+        <spring.data.redis>1.2.1.RELEASE</spring.data.redis>     <!-- Spring Data Redis版本 -->
+        <jedis>2.4.2</jedis>                                     <!-- Redis客户端版本 -->
+        <mybatis-plus.version>3.5.3</mybatis-plus.version>       <!-- MyBatis Plus版本 -->
+        <hutool.version>5.7.21</hutool.version>                  <!-- Hutool工具库版本 -->
+        <easyexcel.version>2.2.7</easyexcel.version>             <!-- EasyExcel版本 -->
+        <auth0.version>3.10.0</auth0.version>                    <!-- Auth0 JWT版本 -->
+        <IJPay.version>2.9.5</IJPay.version>                     <!-- 支付集成库版本 -->
+        <zxing.version>3.3.1</zxing.version>                     <!-- 二维码处理库版本 -->
+        <easy-captcha.version>1.6.2</easy-captcha.version>       <!-- 验证码生成库版本 -->
+        <spring-boot.version>2.1.11.RELEASE</spring-boot.version> <!-- Spring Boot版本 -->
+        <velocity.version>2.3</velocity.version>                 <!-- Velocity模板引擎版本 -->
     </properties>
+
+    <!-- 指定父项目，继承Spring Boot的默认配置 -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>2.1.11.RELEASE</version>
     </parent>
+
+    <!-- 项目依赖配置 -->
     <dependencies>
+        <!-- 单元测试框架 -->
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- Spring Boot Web框架，提供RESTful API支持 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+
+        <!-- Spring Boot测试框架 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- WebSocket支持，用于实时通信和信令交换 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
-        <!-- 整合redis -->
+
+        <!-- Redis缓存支持，用于存储会话和临时数据 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
+
+        <!-- Excel文件处理库 -->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi</artifactId>
             <version>${poi.version}</version>
         </dependency>
+
+        <!-- Redis连接池配置 -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-pool2</artifactId>
         </dependency>
-        <!-- 数据库连接 -->
+
+        <!-- MySQL数据库连接驱动 -->
         <dependency>
             <groupId>mysql</groupId>
             <artifactId>mysql-connector-java</artifactId>
         </dependency>
-        <!--mybatis -->
+
+        <!-- MyBatis Plus ORM框架，简化数据库操作 -->
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-boot-starter</artifactId>
             <version>${mybatis-plus.version}</version>
         </dependency>
+
+        <!-- JSON处理库，用于序列化和反序列化对象 -->
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>fastjson</artifactId>
             <version>1.2.47</version>
         </dependency>
+
+        <!-- Lombok，减少样板代码的工具库 -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!--提供pkcs7padding-->
+
+        <!-- 加密库，提供PKCS7Padding支持，用于AES加密 -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk15on</artifactId>
             <version>1.64</version>
         </dependency>
-        <!--工具-->
+
+        <!-- Hutool，Java工具类库，提供丰富的工具方法 -->
         <dependency>
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>
             <version>5.7.21</version>
         </dependency>
+
+        <!-- API文档UI增强框架，基于Swagger -->
         <dependency>
             <groupId>com.github.xiaoymin</groupId>
             <artifactId>knife4j-spring-boot-starter</artifactId>
             <version>3.0.3</version>
         </dependency>
+
+        <!-- Swagger API文档框架 -->
         <dependency>
             <groupId>io.springfox</groupId>
             <artifactId>springfox-boot-starter</artifactId>
@@ -117,72 +153,100 @@
                 </exclusion>
             </exclusions>
         </dependency>
+
+        <!-- Spring插件核心库，解决版本冲突 -->
         <dependency>
             <groupId>org.springframework.plugin</groupId>
             <artifactId>spring-plugin-core</artifactId>
             <version>2.0.0.RELEASE</version>
         </dependency>
+
+        <!-- Spring插件元数据库，解决版本冲突 -->
         <dependency>
             <groupId>org.springframework.plugin</groupId>
             <artifactId>spring-plugin-metadata</artifactId>
             <version>2.0.0.RELEASE</version>
         </dependency>
+
+        <!-- Apache Commons工具类 -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
         </dependency>
+
+        <!-- JWT认证库，用于生成和验证令牌 -->
         <dependency>
             <groupId>com.auth0</groupId>
             <artifactId>java-jwt</artifactId>
             <version>${auth0.version}</version>
         </dependency>
+
+        <!-- 验证码生成库 -->
         <dependency>
             <groupId>com.github.whvcse</groupId>
             <artifactId>easy-captcha</artifactId>
             <version>${easy-captcha.version}</version>
             <scope>compile</scope>
         </dependency>
+
+        <!--AMQP依赖，包含RabbitMQ-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
     </dependencies>
+
+    <!-- 构建配置 -->
     <build>
         <plugins>
+            <!-- Spring Boot Maven插件，用于打包可执行JAR文件 -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <layout>JAR</layout>
-                    <fork>true</fork>
+                    <fork>true</fork> <!-- 允许在不同进程中运行 -->
                 </configuration>
             </plugin>
+
+            <!-- 资源处理插件，用于资源文件的过滤和复制 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-resources-plugin</artifactId>
                 <configuration>
-                    <delimiters>@</delimiters>
+                    <delimiters>@</delimiters> <!-- 使用@符号作为占位符分隔符 -->
                     <useDefaultDelimiters>false</useDefaultDelimiters>
                 </configuration>
             </plugin>
+
+            <!-- 编译插件，设置Java编译版本 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.8.1</version>
                 <configuration>
-                    <source>1.8</source>
-                    <target>1.8</target>
+                    <source>1.8</source> <!-- 源代码兼容性版本 -->
+                    <target>1.8</target> <!-- 目标字节码版本 -->
                 </configuration>
             </plugin>
+
+            <!-- 测试插件，配置测试执行方式 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>2.22.2</version>
                 <configuration>
-                    <skipTests>true</skipTests>
+                    <skipTests>true</skipTests> <!-- 跳过测试，在构建时不执行测试 -->
                 </configuration>
             </plugin>
         </plugins>
+
+        <!-- 资源配置，指定要包含在构建中的资源文件 -->
         <resources>
             <resource>
                 <directory>src/main/resources</directory>
-                <filtering>true</filtering>
+                <filtering>true</filtering> <!-- 启用资源过滤，替换占位符 -->
                 <!--<includes>
                     <include>application.yml</include>
                     <include>application-${profile.active}.yml</include>
@@ -190,16 +254,21 @@
             </resource>
         </resources>
     </build>
+
+    <!-- 不同环境的配置文件 -->
     <profiles>
+        <!-- 开发环境配置 -->
         <profile>
             <id>dev</id>
             <properties>
                 <profile.active>dev</profile.active>
             </properties>
             <activation>
-                <activeByDefault>true</activeByDefault>
+                <activeByDefault>true</activeByDefault> <!-- 默认激活开发环境 -->
             </activation>
         </profile>
+        
+        <!-- 生产环境配置 -->
         <profile>
             <id>prod</id>
             <properties>

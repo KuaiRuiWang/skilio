@@ -1,23 +1,40 @@
+# 开发环境特定配置
+
 server:
-  port: 9090
+  port: 9090  # 开发环境服务器端口
 
 spring:
+  # 数据库连接配置
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://YOUR_SERVER_HOST:3307/skilio?useSSL=false&serverTimezone=UTC
-    username: skilio
-    password: YOUR_MYSQL_PASSWORD
+    driver-class-name: com.mysql.cj.jdbc.Driver  # MySQL数据库驱动
+    url: jdbc:mysql://YOUR_SERVER_HOST:3307/skilio?useSSL=false&serverTimezone=UTC  # 数据库连接URL
+    username: skilio  # 数据库用户名
+    password: YOUR_MYSQL_PASSWORD  # 数据库密码
+  YOUR_RABBITMQ_PASSWORD:
+    # 配置rabbitMq服务器地址
+    host: YOUR_SERVER_HOST
+    # 配置rabbitMq服务器端口
+    port: 5672
+    # 配置rabbitMq服务器用户名
+    username: YOUR_RABBITMQ_PASSWORD
+    # 配置rabbitMq服务器密码
+    password: YOUR_RABBITMQ_PASSWORD
+    # 配置rabbitMq虚拟主机
+    virtual-host: /skilio
 
+# 日志配置
 log:
   level:
-    root: info
-    sql: debug
-    my: debug
-  file: logs
-  maxsize: 2MB
+    root: info    # 根日志级别
+    sql: debug    # SQL日志级别
+    my: debug     # 自定义日志级别
+  file: logs      # 日志文件目录
+  maxsize: 2MB    # 日志文件最大大小
 
-# 控制swagger文档开关
+# 控制swagger文档开关，开发环境下启用API文档
 swagger: true
 
+# 应用特定配置
 skilio:
-  password-key: YOUR_PASSWORD_KEY=
+  password-key: YOUR_PASSWORD_KEY=  # 密码加密密钥
+  video-key : YOUR_VIDEO_KEY=

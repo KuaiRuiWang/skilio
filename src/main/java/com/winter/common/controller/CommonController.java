@@ -95,4 +95,12 @@ public class CommonController {
         UserToken userToken = (UserToken) request.getAttribute("user");
         return Response.success(userToken);
     }
+
+    @GetMapping("/user/detailedInfo")
+    public Response getUserDetailedInfo(HttpServletRequest request){
+        UserToken userToken = (UserToken) request.getAttribute("user");
+        User user = userService.getById(userToken.getId());
+        return Response.success(user);
+    }
+
 }
