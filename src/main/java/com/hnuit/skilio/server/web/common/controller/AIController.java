@@ -23,6 +23,16 @@ public class AIController {
 
     @PostMapping("/getMessage")
     public Result<String> getMessage(@RequestBody AIRequestDTO aiRequestDTO) throws TongYiAIChatUtil.AIResponseException, IOException {
+        // 检查请求参数，确保兼容前端不同参数名
+        // 日志记录接收到的参数
+        log.info("收到AI请求：{}", aiRequestDTO);
+        
+        // 设置默认模型参数如果没有指定的话
+        if (aiRequestDTO.getModel() == null || aiRequestDTO.getModel().isEmpty()) {
+            aiRequestDTO.setModel("qwen-turbo"); // 默认使用qwen-turbo模型
+        }
+        
+        // 调用AI服务获取响应
         return Result.success(aiService.getMessage(aiRequestDTO));
     }
 
