@@ -11,6 +11,9 @@ public class CreateSessionsDTO {
     // 关联课程
     private  Long courseId;
 
+    // 订单ID
+    private  Long ordersId;
+
     // 客户留言消息
     private  String message;
 

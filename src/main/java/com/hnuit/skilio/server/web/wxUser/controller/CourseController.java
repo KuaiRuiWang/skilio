@@ -201,4 +201,17 @@ public class CourseController {
         List<CourseVO> courses = courseDomainService.getCoursesByCategoryId(categoryId);
         return Result.success(courses);
     }
+
+    /**
+     * 根据课程ID获取课程详情
+     * @param courseId 课程ID
+     * @return 课程详情
+     */
+    @GetMapping("/{courseId}")
+    @Operation(summary = "获取课程详情", description = "根据课程ID获取课程详情")
+    public Result<CourseVO> getCourseById(@PathVariable("courseId") Long courseId) {
+        CourseVO course = courseDomainService.getCourseById(courseId);
+        return Result.success(course);
+    }
+
 } 

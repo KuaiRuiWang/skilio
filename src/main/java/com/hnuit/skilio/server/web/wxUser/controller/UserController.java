@@ -22,6 +22,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import java.util.HashMap;
@@ -124,11 +125,11 @@ public class UserController {
 
 
     @Operation(summary = "修改头像", description = "修改头像")
-    @PutMapping("/updateAvatar")
-    public Result<String> updateAvatar(@RequestBody String avatar){
-        log.info("修改头像{}", avatar);
-        userDomainService.updateAvatar(avatar);
-        return Result.success("修改成功");
+    @PostMapping("/updateAvatar")
+    public Result<String> updateAvatar(@RequestParam("file") MultipartFile file){
+        log.info("修改头像，文件大小: {}", file.getSize());
+        String avatarUrl = userDomainService.updateAvatar(file);
+        return Result.success(avatarUrl);
     }
 
     /**

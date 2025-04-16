@@ -215,10 +215,10 @@ skilio/
 
 ### 7.2 项目获取与配置
 1.  **克隆代码**:
-    ```bash
+   ```bash
     git clone https://github.com/yourusername/skilio.git # 替换为你的仓库地址
-    cd skilio
-    ```
+   cd skilio
+   ```
 2.  **配置 application-dev.yml**:
     *   将 `src/main/resources/application-dev.yml.example` (如果存在) 复制为 `application-dev.yml`，或者直接修改 `application-dev.yml`。
     *   **数据库**: 配置 MySQL 的 URL、用户名、密码。
@@ -276,9 +276,9 @@ skilio/
 
 ### 7.3 构建与运行
 1.  **编译项目** (可选，IDE 通常会自动编译):
-    ```bash
-    mvn clean package -DskipTests
-    ```
+   ```bash
+   mvn clean package -DskipTests
+   ```
 2.  **运行应用**:
     *   **通过 IDE**: 找到 `SkilioApplication.java` 类，右键选择 "Run" 或 "Debug"。
     *   **通过 Maven**:
@@ -441,7 +441,7 @@ curl -X GET http://localhost:8080/api/user/skill/categories
               -d '{"username": "testuser", "password": "password123"}' | jq -r .data.token)
     ```
 2.  使用获取到的 Token 访问受保护接口:
-    ```bash
+   ```bash
     curl -X GET http://localhost:8080/api/user/me \
          -H "Authorization: Bearer $TOKEN"
     ```

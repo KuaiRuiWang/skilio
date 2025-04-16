@@ -16,10 +16,10 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         "com.hnuit.skilio.server.web.admin.mapper"
 })
 @EnableScheduling
+@EsMapperScan("com.hnuit.skilio.server.infra.es.mapper")
 public class SkilioApplication {
     public static void main(String[] args) {
         SpringApplication.run(SkilioApplication.class, args);
 
     }
-
 }

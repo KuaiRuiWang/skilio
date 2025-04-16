@@ -1,31 +1,33 @@
 package com.hnuit.skilio.server.web.wxUser.service.impl;
 
+import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.common.exception.BusinessException;
-import com.hnuit.skilio.server.infra.basic.entity.Orders;
-import com.hnuit.skilio.server.infra.basic.entity.SkillCourses;
-import com.hnuit.skilio.server.infra.basic.entity.SkillcoinBalances;
-import com.hnuit.skilio.server.infra.basic.entity.SkillcoinRecords;
-import com.hnuit.skilio.server.infra.basic.entity.User;
-import com.hnuit.skilio.server.infra.basic.service.IOrdersService;
-import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;
-import com.hnuit.skilio.server.infra.basic.service.ISkillcoinBalancesService;
-import com.hnuit.skilio.server.infra.basic.service.ISkillcoinRecordsService;
-import com.hnuit.skilio.server.infra.basic.service.IUserService;
+import com.hnuit.skilio.common.utils.PasswordEncryption;
+import com.hnuit.skilio.server.infra.basic.entity.*;
+import com.hnuit.skilio.server.infra.basic.service.*;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.OrderCreateDTO;
 import com.hnuit.skilio.server.web.wxUser.pojo.vo.OrderVO;
 import com.hnuit.skilio.server.web.wxUser.service.OrderDomainService;
+import com.hnuit.skilio.server.web.wxUser.websocket.WebSocketServer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -46,6 +48,25 @@ public class OrderDomainServiceImpl implements OrderDomainService {
     private final IUserService userService;
     private final ISkillcoinBalancesService skillcoinBalancesService;
     private final ISkillcoinRecordsService skillcoinRecordsService;
+
+    private final IChatSessionsService chatSessionsService;
+
+    private final IUserOnService userOnService;
+
+    @Value("${skilio.video-key}")
+    private String videoKey;
+
+    private final WebSocketServer webSocketServer;
+
+    /**
+     * RabbitMQ template for sending messages to queue
+     */
+    private final RabbitTemplate rabbitTemplate;
+
+    /**
+     * RabbitMQ admin for queue management
+     */
+    private final RabbitAdmin rabbitAdmin;
 
     /**
      * 创建订单
@@ -117,10 +138,10 @@ public class OrderDomainServiceImpl implements OrderDomainService {
         skillcoinBalancesService.updateById(buyerBalance);
         
         // 4. 更新卖方余额（增加）
-        BigDecimal newSellerBalance = sellerBalance.getSkillcoinBalance().add(coursePrice);
-        sellerBalance.setSkillcoinBalance(newSellerBalance);
-        sellerBalance.setUpdateTime(LocalDateTime.now());
-        skillcoinBalancesService.updateById(sellerBalance);
+//        BigDecimal newSellerBalance = sellerBalance.getSkillcoinBalance().add(coursePrice);
+//        sellerBalance.setSkillcoinBalance(newSellerBalance);
+//        sellerBalance.setUpdateTime(LocalDateTime.now());
+//        skillcoinBalancesService.updateById(sellerBalance);
         
         // 5. 记录买方支出交易
         SkillcoinRecords buyerRecord = new SkillcoinRecords();
@@ -133,14 +154,14 @@ public class OrderDomainServiceImpl implements OrderDomainService {
         skillcoinRecordsService.save(buyerRecord);
         
         // 6. 记录卖方收入交易
-        SkillcoinRecords sellerRecord = new SkillcoinRecords();
-        sellerRecord.setAccountId(sellerBalance.getId());
-        sellerRecord.setTransactionType("教学收入");
-        sellerRecord.setTransactionAmount(coursePrice); // 正数表示收入
-        sellerRecord.setTransactionMethod(orderCreateDTO.getTransactionMethod());
-        sellerRecord.setTransactionTime(LocalDateTime.now());
-        sellerRecord.setTransactionDescription("售出课程《" + course.getCourseName() + "》");
-        skillcoinRecordsService.save(sellerRecord);
+//        SkillcoinRecords sellerRecord = new SkillcoinRecords();
+//        sellerRecord.setAccountId(sellerBalance.getId());
+//        sellerRecord.setTransactionType("教学收入");
+//        sellerRecord.setTransactionAmount(coursePrice); // 正数表示收入
+//        sellerRecord.setTransactionMethod(orderCreateDTO.getTransactionMethod());
+//        sellerRecord.setTransactionTime(LocalDateTime.now());
+//        sellerRecord.setTransactionDescription("售出课程《" + course.getCourseName() + "》");
+//        skillcoinRecordsService.save(sellerRecord);
         
         // 返回订单信息
         return convertToOrderVO(order, course);
@@ -238,7 +259,110 @@ public class OrderDomainServiceImpl implements OrderDomainService {
         
         return convertToOrderVO(order, course);
     }
-    
+
+    /**
+     * 邀请客户
+     * @param sessionsId 课程ID
+     * @return 邀请结果
+     */
+    @Override
+    public Long inviteCustomer(Long sessionsId) {
+        Long userId = BaseContext.getCurrentId();
+        ChatSessions sessions = chatSessionsService.getOne(new LambdaQueryWrapper<ChatSessions>().eq(ChatSessions::getId, sessionsId));
+        Long toUser = sessions.getUserBuyId().equals(userId) ? sessions.getUserSellId() : sessions.getUserBuyId();
+        UserOn userOn = userOnService.getOne(new QueryWrapper<UserOn>().eq("user_id", toUser));
+        if (userOn.getStatus() == 0) {
+            throw new BusinessException("接收方用户未登录");
+        }
+        // 获取订单和课程信息
+        Orders order = ordersService.getById(sessions.getOrdersId());
+        SkillCourses course = skillCoursesService.getById(sessions.getCourseId());
+        
+        // 创建包含订单和课程信息的消息对象
+        Map<String, Object> messageObj = new HashMap<>();
+        messageObj.put("type", "invitation");
+        messageObj.put("sessionsId", sessionsId);
+        
+        // 添加订单信息
+        Map<String, Object> orderInfo = new HashMap<>();
+        if (order != null) {
+            orderInfo.put("id", order.getId());
+            orderInfo.put("status", order.getStatus());
+            orderInfo.put("totalAmount", order.getTotalAmount());
+            orderInfo.put("createTime", order.getCreateTime());
+        }
+        messageObj.put("order", orderInfo);
+        
+        // 添加课程信息
+        Map<String, Object> courseInfo = new HashMap<>();
+        if (course != null) {
+            courseInfo.put("id", course.getId());
+            courseInfo.put("courseName", course.getCourseName());
+            courseInfo.put("imageUrl", course.getImageUrl());
+            courseInfo.put("description", course.getDescription());
+            courseInfo.put("skillcoinPrice", course.getSkillcoinPrice());
+        }
+        messageObj.put("course", courseInfo);
+        
+        // 转换为JSON字符串
+        String message = JSON.toJSONString(messageObj);
+        // 发送消息
+        webSocketServer.sendOneMessage(toUser.toString(), message);
+        if (order != null) {
+            return order.getId();
+        }
+        return null;
+    }
+
+    /**
+     * 接受授课
+     * @param sessionsId
+     * @return
+     */
+    @Override
+    public String acceptLectures(Long sessionsId) {
+        ChatSessions sessions = chatSessionsService.getById(sessionsId);
+        Orders order = ordersService.getById(sessions.getOrdersId());
+        // 获取授课方ID
+        Long teacherId = order.getUserSellId();
+        order.setStatus("授课中");
+        ordersService.updateById(order);
+        String toVideoKey = PasswordEncryption.encrypt(order.getId().toString(), videoKey);
+
+        // 创建队列名称
+        String queueName = "skilio.toVideo.queue";
+        
+        // 检查队列是否存在，不存在则创建
+        if (rabbitAdmin.getQueueProperties(queueName) == null) {
+            Queue skilioQueue = new Queue(queueName, true);
+            rabbitAdmin.declareQueue(skilioQueue);
+            log.info("创建消息队列: {}", queueName);
+        }
+        Map<String, Object> queueMessageMap = new HashMap<>();
+        queueMessageMap.put("type", "videoKey");
+        queueMessageMap.put("videoKey", toVideoKey);
+        queueMessageMap.put("host_id",teacherId);
+        queueMessageMap.put("lecturer_id",order.getUserBuyId());
+        String queueMessage = JSON.toJSONString(queueMessageMap);
+        // 将视频密钥发送到队列
+        rabbitTemplate.convertAndSend(queueName,queueMessage);
+        log.info("视频密钥已发送到队列: {}", queueName);
+        
+
+        
+        // 创建发送给授课方的消息对象
+        Map<String, Object> messageMap = new HashMap<>();
+        messageMap.put("type", "videoKey");
+        messageMap.put("videoKey", toVideoKey);
+        String messageContent = JSON.toJSONString(messageMap);
+        
+        // 通过WebSocket将消息推送给授课方
+        webSocketServer.sendOneMessage(teacherId.toString(), messageContent);
+        log.info("视频密钥已通过WebSocket推送给授课方: {}", teacherId);
+
+        return toVideoKey;
+    }
+
     /**
      * 将Orders对象转换为OrderVO对象
      * @param order Orders对象

@@ -7,6 +7,7 @@ import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserInfoDTO;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserPasswordDTO;
 import com.hnuit.skilio.server.web.wxUser.pojo.dto.UserSignInByEmailDTO;
 import com.hnuit.skilio.server.web.wxUser.pojo.vo.UserDetailedInfoVO;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 用户服务接口，提供用户相关的业务逻辑操作
@@ -38,5 +39,10 @@ public interface UserDomainService{
      */
     User signInByEmail(UserSignInByEmailDTO userSignInByEmailDTO);
 
-    void updateAvatar(String avatar);
+    /**
+     * 更新用户头像
+     * @param file 头像文件
+     * @return 头像URL
+     */
+    String updateAvatar(MultipartFile file);
 }
