@@ -80,10 +80,20 @@ public class TransactionDomainServiceImpl implements TransactionDomainService {
             List<TransactionVO> records = pageResult.getRecords();
 
             // 返回分页数据
-            return new PageResult(pageResult.getTotal(), records);
+            return new PageResult(
+                    (int)dto.getPage(),
+                    (int)dto.getPageSize(),
+                    pageResult.getTotal(), 
+                    records
+            );
         } catch (Exception e) {
             log.error("分页查询交易列表时发生错误：", e);
-            return new PageResult(0, null);
+            return new PageResult(
+                    1,
+                    10,
+                    0, 
+                    null
+            );
         }
     }
 

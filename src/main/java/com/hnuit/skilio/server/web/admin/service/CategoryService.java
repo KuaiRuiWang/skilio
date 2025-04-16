@@ -5,6 +5,8 @@ import com.hnuit.skilio.server.web.admin.pojo.dto.CategoryDTO;
 import com.hnuit.skilio.server.web.admin.pojo.dto.CategoryPageQueryDTO;
 import com.hnuit.skilio.server.web.admin.pojo.vo.CategoryVO;
 
+import java.util.List;
+
 /**
  * 分类服务接口
  */
@@ -48,4 +50,10 @@ public interface CategoryService {
      * @param id 分类ID
      */
     void delete(Long id);
+
+    /**
+     * 获取所有分类列表
+     * @return 所有可用的分类列表
+     */
+    List<CategoryVO> listAllCategories();
 } 

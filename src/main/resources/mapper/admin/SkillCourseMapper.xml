@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hnuit.skilio.server.web.admin.mapper.SkillCourseMapper">
+
+    <!-- 查询结果映射 -->
+    <resultMap id="SkillCourseVOMap" type="com.hnuit.skilio.server.web.admin.pojo.vo.SkillCourseVO">
+        <id column="id" property="id"/>
+        <result column="course_name" property="title"/>
+        <result column="image_url" property="cover"/>
+        <result column="type_str" property="type"/>
+        <result column="category_name" property="category"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="user_id" property="creatorId"/>
+        <result column="creator_name" property="creator"/>
+        <result column="avatar_url" property="creatorAvatar"/>
+        <result column="status_str" property="status"/>
+        <result column="skillcoin_price" property="price"/>
+        <result column="create_time_str" property="createTime"/>
+        <result column="description" property="description"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="rating" property="rating"/>
+        <result column="review_count" property="reviewCount"/>
+    </resultMap>
+
+    <!-- 技能课程分页查询 -->
+    <select id="selectSkillCoursePage" resultMap="SkillCourseVOMap">
+        SELECT
+            s.id,
+            s.course_name,
+            s.image_url,
+            CASE s.type
+                WHEN 0 THEN 'learn'
+                WHEN 1 THEN 'teach'
+                ELSE 'unknown'
+            END AS type_str,
+            c.category_name,
+            s.category_id,
+            s.user_id,
+            u.name AS creator_name,
+            u.avatar_url,
+            CASE s.status
+                WHEN 0 THEN 'pending'
+                WHEN 1 THEN 'approved'
+                WHEN 2 THEN 'rejected'
+                ELSE 'unknown'
+            END AS status_str,
+            s.skillcoin_price,
+            DATE_FORMAT(s.create_time, '%Y-%m-%d') AS create_time_str,
+            s.description,
+            s.view_count,
+            '0' AS rating,
+            0 AS review_count
+        FROM
+            skill_courses s
+        LEFT JOIN
+            skill_categories c ON s.category_id = c.id
+        LEFT JOIN
+            user u ON s.user_id = u.id
+        <where>
+            <if test="searchQuery != null and searchQuery != ''">
+                AND (
+                    s.course_name LIKE CONCAT('%', #{searchQuery}, '%')
+                    OR s.description LIKE CONCAT('%', #{searchQuery}, '%')
+                    OR u.name LIKE CONCAT('%', #{searchQuery}, '%')
+                    OR u.username LIKE CONCAT('%', #{searchQuery}, '%')
+                )
+            </if>
+            <if test="skillType != null and skillType != ''">
+                AND (
+                    <choose>
+                        <when test="skillType == 'teach'">
+                            s.type = 1
+                        </when>
+                        <when test="skillType == 'learn'">
+                            s.type = 0
+                        </when>
+                    </choose>
+                )
+            </if>
+            <if test="categoryId != null">
+                AND s.category_id = #{categoryId}
+            </if>
+            <if test="skillStatus != null and skillStatus != ''">
+                AND (
+                    <choose>
+                        <when test="skillStatus == 'pending'">
+                            s.status = 0
+                        </when>
+                        <when test="skillStatus == 'approved'">
+                            s.status = 1
+                        </when>
+                        <when test="skillStatus == 'rejected'">
+                            s.status = 2
+                        </when>
+                    </choose>
+                )
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND s.create_time >= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND s.create_time &lt;= CONCAT(#{endDate}, ' 23:59:59')
+            </if>
+            <if test="minPrice != null">
+                AND s.skillcoin_price >= #{minPrice}
+            </if>
+            <if test="maxPrice != null">
+                AND s.skillcoin_price &lt;= #{maxPrice}
+            </if>
+        </where>
+        ORDER BY s.create_time DESC
+    </select>
+
+    <!-- 根据ID查询技能详情 -->
+    <select id="selectSkillCourseById" resultMap="SkillCourseVOMap">
+        SELECT
+            s.id,
+            s.course_name,
+            s.image_url,
+            CASE s.type
+                WHEN 0 THEN 'learn'
+                WHEN 1 THEN 'teach'
+                ELSE 'unknown'
+            END AS type_str,
+            c.category_name,
+            s.category_id,
+            s.user_id,
+            u.name AS creator_name,
+            u.avatar_url,
+            CASE s.status
+                WHEN 0 THEN 'pending'
+                WHEN 1 THEN 'approved'
+                WHEN 2 THEN 'rejected'
+                ELSE 'unknown'
+            END AS status_str,
+            s.skillcoin_price,
+            DATE_FORMAT(s.create_time, '%Y-%m-%d') AS create_time_str,
+            s.description,
+            s.view_count,
+            '0' AS rating,
+            0 AS review_count
+        FROM
+            skill_courses s
+        LEFT JOIN
+            skill_categories c ON s.category_id = c.id
+        LEFT JOIN
+            user u ON s.user_id = u.id
+        WHERE
+            s.id = #{id}
+    </select>
+
+    <!-- 批量更新技能状态 -->
+    <update id="batchUpdateStatus">
+        UPDATE skill_courses
+        SET status = #{status}
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 批量更新技能分类 -->
+    <update id="batchUpdateCategory">
+        UPDATE skill_courses
+        SET category_id = #{categoryId}
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 批量更新技能价格（固定值） -->
+    <update id="batchUpdatePriceFixed">
+        UPDATE skill_courses
+        SET skillcoin_price = #{price}
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 获取技能统计数据 -->
+    <select id="getSkillStats" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.SkillStatsVO">
+        SELECT
+            COUNT(*) AS totalSkills,
+            SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) AS activeSkills,
+            SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) AS pendingSkills,
+            SUM(CASE WHEN type = 1 THEN 1 ELSE 0 END) AS teachSkills,
+            SUM(CASE WHEN type = 0 THEN 1 ELSE 0 END) AS learnSkills,
+            0 AS avgRating,
+            SUM(CASE WHEN DATE(create_time) = CURDATE() THEN 1 ELSE 0 END) AS newSkillsToday
+        FROM
+            skill_courses
+    </select>
+
+    <!-- 获取热门分类统计 -->
+    <select id="getTopCategories" resultType="java.util.Map">
+        SELECT
+            c.category_name AS name,
+            COUNT(s.id) AS count
+        FROM
+            skill_courses s
+        JOIN
+            skill_categories c ON s.category_id = c.id
+        GROUP BY
+            s.category_id
+        ORDER BY
+            count DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 获取所有分类选项 -->
+    <select id="getAllCategories" resultType="java.util.Map">
+        SELECT
+            id,
+            category_name AS name,
+            status
+        FROM
+            skill_categories
+        WHERE
+            status = 1
+        ORDER BY
+            id
+    </select>
+</mapper> 

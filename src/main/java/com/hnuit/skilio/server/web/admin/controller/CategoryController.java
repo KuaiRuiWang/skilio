@@ -14,6 +14,10 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 分类管理控制器
@@ -93,5 +97,27 @@ public class CategoryController {
         log.info("删除分类：{}", id);
         categoryService.delete(id);
         return Result.success();
+    }
+
+    /**
+     * 获取所有分类列表 (用于下拉选择)
+     */
+    @GetMapping("/list")
+    @Operation(summary = "获取所有分类列表", description = "获取所有可用的分类，用于下拉选择")
+    public Result<List<Map<String, Object>>> getAllCategories() {
+        log.info("获取所有分类列表");
+        List<CategoryVO> categories = categoryService.listAllCategories();
+        
+        // 将分类数据转换为前端所需的格式，并确保id为字符串类型
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (CategoryVO category : categories) {
+            Map<String, Object> map = new HashMap<>();
+            map.put("id", String.valueOf(category.getId())); // 转换为字符串
+            map.put("name", category.getName());
+            map.put("status", category.getStatus());
+            result.add(map);
+        }
+        
+        return Result.success(result);
     }
 } 

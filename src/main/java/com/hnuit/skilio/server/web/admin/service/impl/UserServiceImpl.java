@@ -96,7 +96,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         
         IPage<UserVO> userPage = adminUserMapper.pageUsers(page, userPageQueryDTO);
         
-        return new PageResult(userPage.getTotal(), userPage.getRecords());
+        return new PageResult(
+                (int)userPageQueryDTO.getPage(),
+                (int)userPageQueryDTO.getPageSize(),
+                userPage.getTotal(),
+                userPage.getRecords()
+        );
     }
 
     /**

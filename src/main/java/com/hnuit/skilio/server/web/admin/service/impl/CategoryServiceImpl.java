@@ -1,5 +1,6 @@
 package com.hnuit.skilio.server.web.admin.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hnuit.skilio.common.exception.BusinessException;
 import com.hnuit.skilio.common.result.PageResult;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -50,6 +52,8 @@ public class CategoryServiceImpl implements CategoryService {
         
         // 返回分页结果
         return new PageResult(
+                (int)categoryPageQueryDTO.getPage(),
+                (int)categoryPageQueryDTO.getPageSize(),
                 pageResult.getTotal(),
                 pageResult.getRecords()
         );
@@ -150,5 +154,39 @@ public class CategoryServiceImpl implements CategoryService {
         
         // 删除分类
         categoryMapper.deleteById(id);
+    }
+
+    /**
+     * 获取所有分类列表
+     * @return 所有可用的分类列表
+     */
+    @Override
+    public List<CategoryVO> listAllCategories() {
+        log.info("获取所有分类列表");
+        
+        // 查询所有状态为启用的分类
+        LambdaQueryWrapper<Category> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Category::getStatus, 1); // 1表示启用状态
+        wrapper.orderByAsc(Category::getId);
+        
+        List<Category> categories = categoryMapper.selectList(wrapper);
+        
+        // 转换为VO对象
+        List<CategoryVO> result = new ArrayList<>();
+        for (Category category : categories) {
+            CategoryVO vo = new CategoryVO();
+            vo.setId(category.getId());
+            vo.setName(category.getCategoryName());
+            vo.setStatus(category.getStatus());
+            vo.setCreateTime(category.getCreateTime());
+            vo.setUpdateTime(category.getUpdateTime());
+            
+            // 可以在这里设置技能数量，但不是必须的
+            // 如果需要技能数量，可以通过categoryMapper.countSkillsByCategoryId方法获取
+            
+            result.add(vo);
+        }
+        
+        return result;
     }
 } 
