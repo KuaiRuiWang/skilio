@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hnuit.skilio.server.web.admin.mapper.FinanceMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.hnuit.skilio.server.web.admin.pojo.entity.Transaction">
+        <id column="id" property="id"/>
+        <result column="type" property="type"/>
+        <result column="user_id" property="userId"/>
+        <result column="amount" property="amount"/>
+        <result column="payment_method" property="paymentMethod"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="completed_at" property="completedAt"/>
+        <result column="description" property="description"/>
+        <result column="is_refund" property="isRefund"/>
+    </resultMap>
+
+    <!-- 交易VO结果映射 -->
+    <resultMap id="TransactionVOMap" type="com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO">
+        <id column="id" property="id"/>
+        <result column="type" property="type"/>
+        <result column="user_id" property="userId"/>
+        <result column="amount" property="amount"/>
+        <result column="payment_method" property="paymentMethod"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="completed_at" property="completedAt"/>
+        <result column="description" property="description"/>
+        <result column="is_refund" property="isRefund"/>
+        <result column="user_name" property="userName"/>
+        <result column="user_email" property="userEmail"/>
+        <result column="user_avatar" property="userAvatar"/>
+    </resultMap>
+
+    <!-- 分页查询交易记录 -->
+    <select id="pageQuery" resultMap="TransactionVOMap">
+        SELECT
+            t.id,
+            t.type,
+            t.user_id,
+            t.amount,
+            t.payment_method,
+            t.status,
+            t.created_at,
+            t.completed_at,
+            t.description,
+            t.is_refund,
+            u.name AS user_name,
+            u.email AS user_email,
+            u.avatar_url AS user_avatar
+        FROM
+            transactions t
+        LEFT JOIN
+            user u ON t.user_id = u.id
+        <where>
+            <if test="query.id != null">
+                AND t.id = #{query.id}
+            </if>
+            <if test="query.userId != null">
+                AND t.user_id = #{query.userId}
+            </if>
+            <if test="query.userName != null and query.userName != ''">
+                AND u.name LIKE CONCAT('%', #{query.userName}, '%')
+            </if>
+            <if test="query.type != null and query.type != ''">
+                AND t.type = #{query.type}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND t.status = #{query.status}
+            </if>
+            <if test="query.minAmount != null">
+                AND t.amount &gt;= #{query.minAmount}
+            </if>
+            <if test="query.maxAmount != null">
+                AND t.amount &lt;= #{query.maxAmount}
+            </if>
+            <if test="query.startTime != null">
+                AND t.created_at &gt;= #{query.startTime}
+            </if>
+            <if test="query.endTime != null">
+                AND t.created_at &lt;= #{query.endTime}
+            </if>
+            <if test="query.paymentMethod != null and query.paymentMethod != ''">
+                AND t.payment_method = #{query.paymentMethod}
+            </if>
+        </where>
+        ORDER BY t.created_at DESC
+    </select>
+
+    <!-- 获取交易详情 -->
+    <select id="getTransactionById" resultMap="TransactionVOMap">
+        SELECT
+            t.id,
+            t.type,
+            t.user_id,
+            t.amount,
+            t.payment_method,
+            t.status,
+            t.created_at,
+            t.completed_at,
+            t.description,
+            t.is_refund,
+            u.name AS user_name,
+            u.email AS user_email,
+            u.avatar_url AS user_avatar
+        FROM
+            transactions t
+        LEFT JOIN
+            user u ON t.user_id = u.id
+        WHERE
+            t.id = #{id}
+    </select>
+
+    <!-- 获取财务统计数据 -->
+    <select id="getFinanceStatistics" resultType="java.util.Map">
+        SELECT
+            (SELECT IFNULL(SUM(amount), 0) FROM transactions WHERE type = '充值' AND created_at &gt;= #{startTime} AND created_at &lt;= #{endTime}) AS deposit_total,
+            (SELECT IFNULL(SUM(amount), 0) FROM transactions WHERE type = '提现' AND created_at &gt;= #{startTime} AND created_at &lt;= #{endTime}) AS withdrawal_total,
+            (SELECT IFNULL(SUM(amount), 0) FROM transactions WHERE type = '退款' AND created_at &gt;= #{startTime} AND created_at &lt;= #{endTime}) AS refund_total,
+            (SELECT COUNT(1) FROM transactions WHERE type = '提现' AND status = '处理中') AS pending_withdrawal_count,
+            (SELECT IFNULL(SUM(amount), 0) FROM transactions WHERE type = '提现' AND status = '处理中') AS pending_withdrawal_amount
+    </select>
+    
+    <!-- 获取本月平台收入（充值总额 + 提现总额 + 退款总额） -->
+    <select id="getMonthlyIncome" resultType="java.math.BigDecimal">
+        SELECT COALESCE(
+            (SELECT COALESCE(SUM(amount), 0)
+             FROM transactions
+             WHERE type = '充值'
+             AND status = '已完成'
+             AND DATE_FORMAT(created_at, '%Y%m') = DATE_FORMAT(CURDATE(), '%Y%m'))
+            +
+            (SELECT COALESCE(SUM(amount), 0)
+             FROM transactions
+             WHERE type IN ('提现', '退款')
+             AND status = '已完成'
+             AND DATE_FORMAT(created_at, '%Y%m') = DATE_FORMAT(CURDATE(), '%Y%m')),
+            0
+        ) as total_income
+    </select>
+
+    <!-- 获取本月充值总额 -->
+    <select id="getMonthlyRecharge" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0)
+        FROM transactions
+        WHERE type = '充值'
+        AND status = '已完成'
+        AND DATE_FORMAT(created_at, '%Y%m') = DATE_FORMAT(CURDATE(), '%Y%m')
+    </select>
+
+    <!-- 获取本月提现总额 -->
+    <select id="getMonthlyWithdrawal" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0)
+        FROM transactions
+        WHERE type = '提现'
+        AND status = '已完成'
+        AND DATE_FORMAT(created_at, '%Y%m') = DATE_FORMAT(CURDATE(), '%Y%m')
+    </select>
+
+    <!-- 获取待处理提现数量 -->
+    <select id="getPendingWithdrawals" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM transactions
+        WHERE type = '提现'
+        AND status = '处理中'
+    </select>
+
+</mapper> 

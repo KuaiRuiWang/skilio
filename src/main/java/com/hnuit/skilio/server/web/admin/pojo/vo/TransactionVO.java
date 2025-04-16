@@ -1,18 +1,19 @@
 package com.hnuit.skilio.server.web.admin.pojo.vo;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.Builder;
 import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 交易视图对象
+ * 交易VO对象
  */
 @Data
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 public class TransactionVO {
@@ -23,9 +24,19 @@ public class TransactionVO {
     private Long id;
     
     /**
+     * 交易类型：充值、提现、退款
+     */
+    private String type;
+    
+    /**
      * 交易金额
      */
     private BigDecimal amount;
+    
+    /**
+     * 支付方式
+     */
+    private String paymentMethod;
     
     /**
      * 交易状态
@@ -33,67 +44,42 @@ public class TransactionVO {
     private String status;
     
     /**
-     * 支付方式
-     */
-    private String transactionMethod;
-    
-    /**
      * 创建时间
      */
-    private LocalDateTime createTime;
+    private LocalDateTime createdAt;
     
     /**
-     * 更新时间
+     * 完成时间
      */
-    private LocalDateTime updateTime;
+    private LocalDateTime completedAt;
     
     /**
-     * 课程名称
+     * 交易描述
      */
-    private String courseName;
+    private String description;
     
     /**
-     * 课程类型（1：教授，0：学习）
+     * 用户ID
      */
-    private Integer courseType;
+    private Long userId;
     
     /**
-     * 课程图片URL
+     * 用户名
      */
-    private String courseImageUrl;
+    private String userName;
     
     /**
-     * 教师姓名
+     * 用户邮箱
      */
-    private String teacherName;
+    private String userEmail;
     
     /**
-     * 教师头像
+     * 用户头像URL
      */
-    private String teacherAvatar;
+    private String userAvatar;
     
     /**
-     * 学生姓名
+     * 是否为退款
      */
-    private String studentName;
-    
-    /**
-     * 学生头像
-     */
-    private String studentAvatar;
-    
-    /**
-     * 平台手续费
-     */
-    private BigDecimal platformFee;
-    
-    /**
-     * 手续费率
-     */
-    private String feePercentage;
-    
-    /**
-     * 实际收入
-     */
-    private BigDecimal actualIncome;
+    private Boolean isRefund;
 } 

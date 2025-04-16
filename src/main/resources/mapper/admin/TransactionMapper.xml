@@ -6,18 +6,18 @@
     <select id="pageTransaction" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO">
         SELECT
             o.id,
+            '课程购买' AS type,
+            o.user_buy_id AS userId,
             o.total_amount AS amount,
+            o.transaction_method AS paymentMethod,
             o.status,
-            o.transaction_method AS transactionMethod,
-            o.create_time AS createTime,
-            o.update_time AS updateTime,
-            sc.course_name as courseName,
-            sc.type as courseType,
-            sc.image_url as courseImageUrl,
-            sell.name as teacherName,
-            sell.avatar_url as teacherAvatar,
-            buy.name as studentName,
-            buy.avatar_url as studentAvatar
+            o.create_time AS createdAt,
+            o.update_time AS completedAt,
+            CONCAT('购买课程：', sc.course_name) AS description,
+            0 AS isRefund,
+            buy.name AS userName,
+            buy.email AS userEmail,
+            buy.avatar_url AS userAvatar
         FROM
             orders o
             LEFT JOIN skill_courses sc ON o.course_id = sc.id
@@ -61,18 +61,18 @@
     <select id="getTransactionDetail" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO">
         SELECT
             o.id,
+            '课程购买' AS type,
+            o.user_buy_id AS userId,
             o.total_amount AS amount,
+            o.transaction_method AS paymentMethod,
             o.status,
-            o.transaction_method AS transactionMethod,
-            o.create_time AS createTime,
-            o.update_time AS updateTime,
-            sc.course_name as courseName,
-            sc.type as courseType,
-            sc.image_url as courseImageUrl,
-            sell.name as teacherName,
-            sell.avatar_url as teacherAvatar,
-            buy.name as studentName,
-            buy.avatar_url as studentAvatar
+            o.create_time AS createdAt,
+            o.update_time AS completedAt,
+            CONCAT('购买课程：', sc.course_name) AS description,
+            0 AS isRefund,
+            buy.name AS userName,
+            buy.email AS userEmail,
+            buy.avatar_url AS userAvatar
         FROM
             orders o
             LEFT JOIN skill_courses sc ON o.course_id = sc.id
