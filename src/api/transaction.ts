@@ -79,11 +79,21 @@ export const getTransactionList = (params: any) => {
       throw new Error(res.msg || '未知错误');
     }
     
-    // 打印第一条数据的所有字段，检查字段名
+    // 处理返回数据中的字段类型
     if (res.data && res.data.records && res.data.records.length > 0) {
+      res.data.records = res.data.records.map((record: any) => {
+        // 确保courseType是数字类型
+        if (record.courseType !== undefined) {
+          record.courseType = Number(record.courseType);
+        }
+        return record;
+      });
+      
+      // 打印第一条数据的所有字段，检查字段名
       const firstRecord = res.data.records[0];
       console.log('第一条数据字段名:', Object.keys(firstRecord));
       console.log('第一条数据所有值:', JSON.stringify(firstRecord, null, 2));
+      console.log('courseType类型:', typeof firstRecord.courseType);
     }
     
     return res;
@@ -112,7 +122,13 @@ export const getTransactionDetail = (id: string | number) => {
       throw new Error(res.msg || '未知错误');
     }
     
+    // 确保courseType是数字类型
+    if (res.data && res.data.courseType !== undefined) {
+      res.data.courseType = Number(res.data.courseType);
+    }
+    
     console.log('交易详情返回数据:', res.data);
+    console.log('courseType类型:', typeof res.data.courseType);
     return res;
   });
 };

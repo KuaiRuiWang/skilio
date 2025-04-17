@@ -31,6 +31,8 @@ interface Transaction {
   time?: string;
   createTime?: string;
   updateTime?: string;
+  createdAt?: string;
+  completedAt?: string;
   status: string;
   statusName?: string;
   transactionMethod?: string;
@@ -47,6 +49,12 @@ interface Transaction {
   studentName?: string;
   teacherAvatar?: string;
   studentAvatar?: string;
+  sellerName?: string;
+  sellerEmail?: string;
+  sellerAvatar?: string;
+  buyerName?: string;
+  buyerEmail?: string;
+  buyerAvatar?: string;
 }
 
 // 过滤条件
@@ -546,6 +554,27 @@ const handleJumpPage = () => {
   jumpPage.value = '';
 };
 
+// 时间格式化函数
+const formatDateTime = (dateTimeStr: string | undefined): string => {
+  if (!dateTimeStr) return '';
+  
+  try {
+    const dateObj = new Date(dateTimeStr);
+    if (isNaN(dateObj.getTime())) return dateTimeStr;
+    
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    const hours = String(dateObj.getHours()).padStart(2, '0');
+    const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+    
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
+  } catch (error) {
+    console.error('日期格式化错误:', error);
+    return dateTimeStr;
+  }
+};
+
 // 初始加载
 onMounted(() => {
   loadTransactions();
@@ -640,8 +669,8 @@ onMounted(() => {
           <div class="transaction-skill">
             <div class="skill-info">
               <div class="skill-title">{{ row.courseName || '未知技能' }}</div>
-              <div :class="row.courseType === 1 ? 'type-teach' : 'type-learn'">
-                {{ row.courseType === 1 ? '我能教' : '想学习' }}
+              <div :class="['skill-type', Number(row.courseType) === 1 ? 'type-teach' : 'type-learn']">
+                {{ Number(row.courseType) === 1 ? '我能教' : '想学习' }}
               </div>
             </div>
           </div>
@@ -653,15 +682,15 @@ onMounted(() => {
         <template #default="{ row }">
           <div class="transaction-users">
             <div class="user-info-compact">
-              <el-avatar :size="30" :src="row.teacherAvatar || ''" />
-              <span class="user-name-compact">{{ row.teacherName || '未知' }}</span>
+              <el-avatar :size="30" :src="row.sellerAvatar || ''" />
+              <span class="user-name-compact">{{ row.sellerName || '未知' }}</span>
             </div>
             <div class="transaction-arrow">
               <el-icon><ArrowRight /></el-icon>
             </div>
             <div class="user-info-compact">
-              <el-avatar :size="30" :src="row.studentAvatar || ''" />
-              <span class="user-name-compact">{{ row.studentName || '未知' }}</span>
+              <el-avatar :size="30" :src="row.buyerAvatar || ''" />
+              <span class="user-name-compact">{{ row.buyerName || '未知' }}</span>
             </div>
           </div>
         </template>
@@ -675,7 +704,7 @@ onMounted(() => {
       
       <el-table-column label="交易时间" min-width="150">
         <template #default="{ row }">
-          {{ row.createTime || '' }}
+          {{ formatDateTime(row.createdAt) }}
         </template>
       </el-table-column>
       
@@ -684,12 +713,6 @@ onMounted(() => {
           <div class="transaction-status" :class="`status-${getStatusClass(row.status)}`">
             {{ row.status }}
           </div>
-        </template>
-      </el-table-column>
-      
-      <el-table-column label="支付方式" min-width="130">
-        <template #default="{ row }">
-          {{ row.transactionMethod }}
         </template>
       </el-table-column>
       
@@ -793,7 +816,7 @@ onMounted(() => {
           <div class="detail-title">基本信息</div>
           <el-descriptions :column="2" border>
             <el-descriptions-item label="交易ID">{{ currentTransaction.id }}</el-descriptions-item>
-            <el-descriptions-item label="交易时间">{{ currentTransaction.time || currentTransaction.createTime }}</el-descriptions-item>
+            <el-descriptions-item label="交易时间">{{ formatDateTime(currentTransaction.createdAt) }}</el-descriptions-item>
             <el-descriptions-item label="交易状态">
               <div class="transaction-status" :class="`status-${getStatusClass(currentTransaction.status)}`">
                 {{ currentTransaction.statusName || getStatusName(currentTransaction.status) }}
@@ -809,8 +832,8 @@ onMounted(() => {
               {{ currentTransaction.courseName || '未知技能' }}
             </el-descriptions-item>
             <el-descriptions-item label="技能类型">
-              <div :class="currentTransaction.courseType === 1 ? 'type-teach' : 'type-learn'">
-                {{ currentTransaction.courseType === 1 ? '我能教' : '想学习' }}
+              <div :class="['skill-type', Number(currentTransaction.courseType) === 1 ? 'type-teach' : 'type-learn']">
+                {{ Number(currentTransaction.courseType) === 1 ? '我能教' : '想学习' }}
               </div>
             </el-descriptions-item>
             <el-descriptions-item label="技能价格">
@@ -824,14 +847,14 @@ onMounted(() => {
           <el-descriptions :column="2" border>
             <el-descriptions-item label="教授方">
               <div class="user-info">
-                <el-avatar :size="40" :src="currentTransaction.teacherAvatar || ''" />
-                <span class="user-name">{{ currentTransaction.teacherName || '未知' }}</span>
+                <el-avatar :size="40" :src="currentTransaction.sellerAvatar || ''" />
+                <span class="user-name">{{ currentTransaction.sellerName || '未知' }}</span>
               </div>
             </el-descriptions-item>
             <el-descriptions-item label="学习方">
               <div class="user-info">
-                <el-avatar :size="40" :src="currentTransaction.studentAvatar || ''" />
-                <span class="user-name">{{ currentTransaction.studentName || '未知' }}</span>
+                <el-avatar :size="40" :src="currentTransaction.buyerAvatar || ''" />
+                <span class="user-name">{{ currentTransaction.buyerName || '未知' }}</span>
               </div>
             </el-descriptions-item>
           </el-descriptions>
@@ -922,18 +945,24 @@ onMounted(() => {
 
 .transaction-skill {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-}
-
-.skill-info {
-  display: flex;
-  flex-direction: column;
+  width: 100%;
 }
 
 .skill-title {
   font-weight: 500;
   margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.skill-info {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
 }
 
 .skill-type {
@@ -942,6 +971,8 @@ onMounted(() => {
   padding: 2px 6px;
   border-radius: 4px;
   color: white;
+  margin-top: 5px;
+  width: fit-content;
 }
 
 .type-teach {
