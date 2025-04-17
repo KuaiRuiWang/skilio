@@ -13,7 +13,7 @@ import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;
 import com.hnuit.skilio.server.infra.basic.service.IUserService;
 import com.hnuit.skilio.server.web.admin.mapper.TransactionMapper;
 import com.hnuit.skilio.server.web.admin.pojo.dto.TransactionPageQueryDTO;
-import com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO;
+import com.hnuit.skilio.server.web.admin.pojo.vo.OrderVO;
 import com.hnuit.skilio.server.web.admin.service.TransactionDomainService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -60,11 +60,11 @@ public class TransactionDomainServiceImpl implements TransactionDomainService {
         log.info("分页查询交易数据：{}", dto);
 
         // 构造分页对象
-        Page<TransactionVO> page = new Page<>(dto.getPage(), dto.getPageSize());
+        Page<OrderVO> page = new Page<>(dto.getPage(), dto.getPageSize());
 
         try {
             // 执行分页查询
-            IPage<TransactionVO> pageResult = transactionMapper.pageTransaction(
+            IPage<OrderVO> pageResult = transactionMapper.pageTransaction(
                     page,
                     dto.getOrderId(),
                     dto.getCourseName(),
@@ -77,7 +77,7 @@ public class TransactionDomainServiceImpl implements TransactionDomainService {
             );
 
             // 获取分页结果记录
-            List<TransactionVO> records = pageResult.getRecords();
+            List<OrderVO> records = pageResult.getRecords();
 
             // 返回分页数据
             return new PageResult(
@@ -104,26 +104,12 @@ public class TransactionDomainServiceImpl implements TransactionDomainService {
      * @return 交易详情
      */
     @Override
-    public TransactionVO getById(Long id) {
+    public OrderVO getById(Long id) {
         log.info("查询交易详情，ID：{}", id);
         
         try {
             // 查询订单信息
-            Orders order = ordersService.getById(id);
-            if (order == null) {
-                log.warn("未找到ID为{}的交易", id);
-                return null;
-            }
-
-            // 查询课程信息
-            SkillCourses course = skillCoursesService.getById(order.getCourseId());
-            
-            // 查询用户信息
-            User seller = userService.getById(order.getUserSellId());
-            User buyer = userService.getById(order.getUserBuyId());
-
-            // 构建并返回交易VO
-            return buildTransactionVO(order, course, seller, buyer);
+            return transactionMapper.getTransactionDetail(id);
         } catch (Exception e) {
             log.error("查询交易详情时发生错误：", e);
             return null;
@@ -151,65 +137,6 @@ public class TransactionDomainServiceImpl implements TransactionDomainService {
         } catch (Exception e) {
             log.error("更新交易状态时发生错误：", e);
             return false;
-        }
-    }
-
-    /**
-     * 构建交易VO对象
-     *
-     * @param order 订单实体
-     * @param course 课程实体
-     * @param seller 卖方用户
-     * @param buyer 买方用户
-     * @return 交易VO
-     */
-    private TransactionVO buildTransactionVO(Orders order, SkillCourses course, User seller, User buyer) {
-        // 计算平台手续费
-        BigDecimal platformFee = order.getTotalAmount().multiply(FEE_RATE).setScale(2, RoundingMode.HALF_UP);
-        
-        // 计算实际收入
-        BigDecimal actualIncome = order.getTotalAmount().subtract(platformFee).setScale(2, RoundingMode.HALF_UP);
-        
-        // 构建并返回交易VO
-        return TransactionVO.builder()
-                .id(order.getId())
-                .amount(order.getTotalAmount())
-                .createdAt(order.getCreateTime())
-                .completedAt(order.getUpdateTime())
-                .status(order.getStatus())
-                .paymentMethod(order.getTransactionMethod())
-                .type("课程购买")
-                .description("购买课程：" + (course != null ? course.getCourseName() : "未知课程"))
-                .userId(buyer != null ? buyer.getId() : null)
-                .userName(buyer != null ? buyer.getName() : "未知用户")
-                .userEmail(buyer != null ? buyer.getEmail() : null)
-                .userAvatar(buyer != null ? buyer.getAvatarUrl() : null)
-                .isRefund(false)
-                .build();
-    }
-
-    /**
-     * 获取状态名称
-     *
-     * @param status 状态编码
-     * @return 状态名称
-     */
-    private String getStatusName(String status) {
-        if (status == null) {
-            return "未知";
-        }
-        
-        switch (status) {
-            case "已完成":
-                return "已完成";
-            case "进行中":
-                return "进行中";
-            case "已取消":
-                return "已取消";
-            case "已退款":
-                return "已退款";
-            default:
-                return "未知";
         }
     }
 } 

@@ -82,4 +82,34 @@ public class TransactionVO {
      * 是否为退款
      */
     private Boolean isRefund;
+    
+    /**
+     * 买方用户名
+     */
+    private String buyerName;
+    
+    /**
+     * 买方邮箱
+     */
+    private String buyerEmail;
+    
+    /**
+     * 买方头像
+     */
+    private String buyerAvatar;
+    
+    /**
+     * 卖方用户名
+     */
+    private String sellerName;
+    
+    /**
+     * 卖方邮箱
+     */
+    private String sellerEmail;
+    
+    /**
+     * 卖方头像
+     */
+    private String sellerAvatar;
 } 

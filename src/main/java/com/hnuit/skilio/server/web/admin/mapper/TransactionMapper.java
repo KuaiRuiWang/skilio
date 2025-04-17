@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hnuit.skilio.server.infra.basic.entity.Orders;
-import com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO;
+import com.hnuit.skilio.server.web.admin.pojo.vo.OrderVO;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
 
@@ -31,8 +31,8 @@ public interface TransactionMapper extends BaseMapper<Orders> {
      * @param maxAmount 最大金额，可为null
      * @return 交易列表分页结果
      */
-    IPage<TransactionVO> pageTransaction(
-            Page<TransactionVO> page,
+    IPage<OrderVO> pageTransaction(
+            Page<OrderVO> page,
             @Param("orderId") Long orderId,
             @Param("courseName") String courseName,
             @Param("userName") String userName,
@@ -49,5 +49,5 @@ public interface TransactionMapper extends BaseMapper<Orders> {
      * @param orderId 订单ID
      * @return 交易详情
      */
-    TransactionVO getTransactionDetail(@Param("orderId") Long orderId);
+    OrderVO getTransactionDetail(@Param("orderId") Long orderId);
 } 

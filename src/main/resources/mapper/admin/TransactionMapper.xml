@@ -3,21 +3,31 @@
 <mapper namespace="com.hnuit.skilio.server.web.admin.mapper.TransactionMapper">
 
     <!-- 分页查询交易列表 -->
-    <select id="pageTransaction" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO">
+    <select id="pageTransaction" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.OrderVO">
         SELECT
             o.id,
-            '课程购买' AS type,
-            o.user_buy_id AS userId,
             o.total_amount AS amount,
-            o.transaction_method AS paymentMethod,
             o.status,
+            o.transaction_method AS paymentMethod,
             o.create_time AS createdAt,
             o.update_time AS completedAt,
-            CONCAT('购买课程：', sc.course_name) AS description,
+            'PURCHASE' AS type,
+            CONCAT('课程购买 #', o.id) AS description,
             0 AS isRefund,
+            buy.id AS userId,
             buy.name AS userName,
             buy.email AS userEmail,
-            buy.avatar_url AS userAvatar
+            buy.avatar_url AS userAvatar,
+            buy.name AS buyerName,
+            buy.email AS buyerEmail,
+            buy.avatar_url AS buyerAvatar,
+            sell.name AS sellerName,
+            sell.email AS sellerEmail,
+            sell.avatar_url AS sellerAvatar,
+            o.course_id AS courseId,
+            sc.course_name AS courseName,
+            sc.type AS courseType,
+            sc.image_url AS courseImageUrl
         FROM
             orders o
             LEFT JOIN skill_courses sc ON o.course_id = sc.id
@@ -34,8 +44,8 @@
                 AND (
                     sell.name LIKE CONCAT('%', #{userName}, '%')
                     OR buy.name LIKE CONCAT('%', #{userName}, '%')
-                    OR sell.username LIKE CONCAT('%', #{userName}, '%')
-                    OR buy.username LIKE CONCAT('%', #{userName}, '%')
+                    OR sell.email LIKE CONCAT('%', #{userName}, '%')
+                    OR buy.email LIKE CONCAT('%', #{userName}, '%')
                 )
             </if>
             <if test="status != null and status != ''">
@@ -58,21 +68,31 @@
     </select>
     
     <!-- 根据ID查询交易详情 -->
-    <select id="getTransactionDetail" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO">
+    <select id="getTransactionDetail" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.OrderVO">
         SELECT
             o.id,
-            '课程购买' AS type,
-            o.user_buy_id AS userId,
             o.total_amount AS amount,
-            o.transaction_method AS paymentMethod,
             o.status,
+            o.transaction_method AS paymentMethod,
             o.create_time AS createdAt,
             o.update_time AS completedAt,
-            CONCAT('购买课程：', sc.course_name) AS description,
+            'PURCHASE' AS type,
+            CONCAT('课程购买 #', o.id) AS description,
             0 AS isRefund,
+            buy.id AS userId,
             buy.name AS userName,
             buy.email AS userEmail,
-            buy.avatar_url AS userAvatar
+            buy.avatar_url AS userAvatar,
+            buy.name AS buyerName,
+            buy.email AS buyerEmail,
+            buy.avatar_url AS buyerAvatar,
+            sell.name AS sellerName,
+            sell.email AS sellerEmail,
+            sell.avatar_url AS sellerAvatar,
+            o.course_id AS courseId,
+            sc.course_name AS courseName,
+            sc.type AS courseType,
+            sc.image_url AS courseImageUrl
         FROM
             orders o
             LEFT JOIN skill_courses sc ON o.course_id = sc.id

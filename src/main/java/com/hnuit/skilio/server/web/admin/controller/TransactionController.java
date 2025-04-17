@@ -3,7 +3,7 @@ package com.hnuit.skilio.server.web.admin.controller;
 import com.hnuit.skilio.common.result.PageResult;
 import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.server.web.admin.pojo.dto.TransactionPageQueryDTO;
-import com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO;
+import com.hnuit.skilio.server.web.admin.pojo.vo.OrderVO;
 import com.hnuit.skilio.server.web.admin.service.TransactionDomainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -47,9 +47,9 @@ public class TransactionController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "查询交易详情", description = "根据ID查询交易详情")
-    public Result<TransactionVO> getById(@PathVariable Long id) {
+    public Result<OrderVO> getById(@PathVariable Long id) {
         log.info("查询交易详情，ID：{}", id);
-        TransactionVO transaction = transactionDomainService.getById(id);
+        OrderVO transaction = transactionDomainService.getById(id);
         if (transaction != null) {
             return Result.success(transaction);
         }

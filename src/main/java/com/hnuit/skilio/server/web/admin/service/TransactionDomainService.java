@@ -2,7 +2,7 @@ package com.hnuit.skilio.server.web.admin.service;
 
 import com.hnuit.skilio.common.result.PageResult;
 import com.hnuit.skilio.server.web.admin.pojo.dto.TransactionPageQueryDTO;
-import com.hnuit.skilio.server.web.admin.pojo.vo.TransactionVO;
+import com.hnuit.skilio.server.web.admin.pojo.vo.OrderVO;
 
 /**
  * 交易管理服务接口
@@ -23,7 +23,7 @@ public interface TransactionDomainService {
      * @param id 交易ID
      * @return 交易详情
      */
-    TransactionVO getById(Long id);
+    OrderVO getById(Long id);
 
     /**
      * 更新交易状态
