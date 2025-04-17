@@ -1,10 +1,305 @@
 <script setup lang="ts">
 // Dashboard页面
-import { ref, reactive } from 'vue';
-import { ArrowUp, Document, User, Refresh } from '@element-plus/icons-vue';
+import { ref, reactive, onMounted, watch } from 'vue';
+import { ArrowUp, ArrowDown, Document, User, Refresh, Clock } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+import * as echarts from 'echarts';
+import { getDashboardStatistics, getUserGrowthData, getCategoryDistribution, getRecentActivities } from '../api/dashboard';
+
+// 定义活动类型接口
+interface Activity {
+  id: string;
+  type: string;
+  title: string;
+  time: string;
+  userName: string;
+  skillName?: string;
+  amount?: number;
+}
 
 // 时间范围选择
 const timeRange = ref('month');
+// 图表实例
+const userChartRef = ref<HTMLElement | null>(null);
+const categoryChartRef = ref<HTMLElement | null>(null);
+let userChart: any = null;
+let categoryChart: any = null;
+
+// 统计数据
+const statistics = reactive({
+  totalUserCount: 0,
+  userGrowthRate: 0,
+  totalSkillCount: 0,
+  skillGrowthRate: 0,
+  monthlyTransactionCount: 0,
+  transactionGrowthRate: 0,
+  monthlyIncome: 0,
+  incomeGrowthRate: 0,
+});
+
+// 最近活动列表
+const recentActivities = ref<Activity[]>([]);
+const activitiesLoading = ref(false);
+
+// 加载统计数据
+const loadStatistics = async () => {
+  try {
+    const data = await getDashboardStatistics();
+    statistics.totalUserCount = data.totalUserCount;
+    statistics.userGrowthRate = data.userGrowthRate;
+    statistics.totalSkillCount = data.totalSkillCount;
+    statistics.skillGrowthRate = data.skillGrowthRate;
+    statistics.monthlyTransactionCount = data.monthlyTransactionCount;
+    statistics.transactionGrowthRate = data.transactionGrowthRate;
+    statistics.monthlyIncome = data.monthlyIncome;
+    statistics.incomeGrowthRate = data.incomeGrowthRate;
+  } catch (error) {
+    console.error('加载统计数据失败:', error);
+    ElMessage.error('加载统计数据失败');
+  }
+};
+
+// 加载最近活动数据
+const loadRecentActivities = async () => {
+  activitiesLoading.value = true;
+  try {
+    const data = await getRecentActivities(10);
+    recentActivities.value = data;
+  } catch (error) {
+    console.error('加载最近活动数据失败:', error);
+    ElMessage.error('加载最近活动数据失败');
+  } finally {
+    activitiesLoading.value = false;
+  }
+};
+
+// 初始化用户增长趋势图
+const initUserChart = () => {
+  if (userChartRef.value) {
+    userChart = echarts.init(userChartRef.value);
+    loadUserGrowthData();
+  }
+};
+
+// 加载用户增长趋势数据
+const loadUserGrowthData = async () => {
+  try {
+    const data = await getUserGrowthData(timeRange.value);
+    
+    const xAxisData = data.map((item: any) => item.dateLabel);
+    const seriesData = data.map((item: any) => item.userCount);
+    
+    const option = {
+      title: {
+        text: '用户增长趋势',
+        left: 'center'
+      },
+      tooltip: {
+        trigger: 'axis'
+      },
+      xAxis: {
+        type: 'category',
+        data: xAxisData,
+        axisLabel: {
+          rotate: timeRange.value === 'month' ? 45 : 0
+        }
+      },
+      yAxis: {
+        type: 'value',
+        name: '用户数',
+        axisLabel: {
+          formatter: '{value}'
+        }
+      },
+      series: [
+        {
+          name: '新增用户',
+          type: 'line',
+          data: seriesData,
+          smooth: true,
+          showSymbol: timeRange.value === 'week',
+          lineStyle: {
+            width: 3,
+            color: '#409EFF'
+          },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              {
+                offset: 0,
+                color: 'rgba(64, 158, 255, 0.7)'
+              },
+              {
+                offset: 1,
+                color: 'rgba(64, 158, 255, 0.1)'
+              }
+            ])
+          }
+        }
+      ],
+      grid: {
+        left: '3%',
+        right: '4%',
+        bottom: '3%',
+        containLabel: true
+      }
+    };
+    
+    userChart?.setOption(option);
+  } catch (error) {
+    console.error('加载用户增长趋势数据失败:', error);
+    ElMessage.error('加载用户增长趋势数据失败');
+  }
+};
+
+// 初始化技能分类分布图
+const initCategoryChart = () => {
+  if (categoryChartRef.value) {
+    categoryChart = echarts.init(categoryChartRef.value);
+    loadCategoryDistribution();
+  }
+};
+
+// 加载技能分类分布数据
+const loadCategoryDistribution = async () => {
+  try {
+    const data = await getCategoryDistribution();
+    
+    const categoryNames = data.map((item: any) => item.categoryName);
+    const skillCounts = data.map((item: any) => item.skillCount);
+    
+    const option = {
+      title: {
+        text: '技能分类分布',
+        left: 'center'
+      },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: {
+          type: 'shadow'
+        }
+      },
+      xAxis: {
+        type: 'value',
+        name: '技能数量'
+      },
+      yAxis: {
+        type: 'category',
+        data: categoryNames,
+        axisLabel: {
+          formatter: function(value: string) {
+            if (value.length > 10) {
+              return value.substring(0, 10) + '...';
+            }
+            return value;
+          }
+        }
+      },
+      series: [
+        {
+          name: '技能数量',
+          type: 'bar',
+          data: skillCounts,
+          itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+              { offset: 0, color: '#83bff6' },
+              { offset: 0.5, color: '#188df0' },
+              { offset: 1, color: '#188df0' }
+            ])
+          },
+          emphasis: {
+            itemStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                { offset: 0, color: '#2378f7' },
+                { offset: 0.7, color: '#2378f7' },
+                { offset: 1, color: '#83bff6' }
+              ])
+            }
+          }
+        }
+      ],
+      grid: {
+        left: '3%',
+        right: '4%',
+        bottom: '3%',
+        containLabel: true
+      }
+    };
+    
+    categoryChart?.setOption(option);
+  } catch (error) {
+    console.error('加载技能分类分布数据失败:', error);
+    ElMessage.error('加载技能分类分布数据失败');
+  }
+};
+
+// 获取活动图标和颜色
+const getActivityIconAndColor = (type: string) => {
+  switch (type) {
+    case 'user_register':
+      return { icon: User, color: 'green' };
+    case 'skill_publish':
+      return { icon: Document, color: 'blue' };
+    case 'order_created':
+      return { icon: Document, color: 'orange' };
+    case 'skill_update':
+      return { icon: Refresh, color: 'blue' };
+    default:
+      return { icon: Clock, color: 'gray' };
+  }
+};
+
+// 格式化时间
+const formatActivityTime = (time: string) => {
+  if (!time) return '';
+  
+  const date = new Date(time);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / (1000 * 60));
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  
+  if (diffMins < 60) {
+    return `${diffMins}分钟前`;
+  } else if (diffHours < 24) {
+    return `${diffHours}小时前`;
+  } else if (diffDays < 30) {
+    return `${diffDays}天前`;
+  } else {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+};
+
+// 处理窗口大小变化
+const handleResize = () => {
+  userChart?.resize();
+  categoryChart?.resize();
+};
+
+// 监听时间范围变化
+watch(timeRange, () => {
+  loadUserGrowthData();
+});
+
+// 初始化
+onMounted(() => {
+  loadStatistics();
+  // 初始化图表
+  initUserChart();
+  initCategoryChart();
+  // 加载最近活动
+  loadRecentActivities();
+  // 监听窗口大小变化
+  window.addEventListener('resize', handleResize);
+});
+
+// 组件卸载时清理
+const onBeforeUnmount = () => {
+  window.removeEventListener('resize', handleResize);
+  // 释放图表实例
+  userChart?.dispose();
+  categoryChart?.dispose();
+};
 </script>
 
 <template>
@@ -16,35 +311,23 @@ const timeRange = ref('month');
     <!-- 统计卡片 -->
     <div class="stat-cards">
       <el-card class="stat-card">
-        <div class="stat-value">2,845</div>
+        <div class="stat-value">{{ statistics.totalUserCount }}</div>
         <div class="stat-label">总用户数</div>
-        <div class="stat-change increase">
-          <el-icon><ArrowUp /></el-icon> 12% 较上月
-        </div>
       </el-card>
       
       <el-card class="stat-card">
-        <div class="stat-value">1,253</div>
+        <div class="stat-value">{{ statistics.totalSkillCount }}</div>
         <div class="stat-label">已发布技能</div>
-        <div class="stat-change increase">
-          <el-icon><ArrowUp /></el-icon> 8% 较上月
-        </div>
       </el-card>
       
       <el-card class="stat-card">
-        <div class="stat-value">328</div>
+        <div class="stat-value">{{ statistics.monthlyTransactionCount }}</div>
         <div class="stat-label">本月交易</div>
-        <div class="stat-change increase">
-          <el-icon><ArrowUp /></el-icon> 15% 较上月
-        </div>
       </el-card>
       
       <el-card class="stat-card">
-        <div class="stat-value">¥15,280</div>
+        <div class="stat-value">¥{{ statistics.monthlyIncome.toFixed(2) }}</div>
         <div class="stat-label">本月收入</div>
-        <div class="stat-change increase">
-          <el-icon><ArrowUp /></el-icon> 3% 较上月
-        </div>
       </el-card>
     </div>
     
@@ -63,9 +346,7 @@ const timeRange = ref('month');
             </div>
           </div>
         </template>
-        <div class="chart-placeholder">
-          [用户增长趋势图表 - 这里需要集成ECharts绘制图表]
-        </div>
+        <div ref="userChartRef" class="chart-container"></div>
       </el-card>
       
       <el-card class="chart-card">
@@ -74,9 +355,7 @@ const timeRange = ref('month');
             <h3 class="chart-title">技能分类分布</h3>
           </div>
         </template>
-        <div class="chart-placeholder">
-          [技能分类饼图 - 这里需要集成ECharts绘制图表]
-        </div>
+        <div ref="categoryChartRef" class="chart-container"></div>
       </el-card>
     </div>
     
@@ -90,43 +369,17 @@ const timeRange = ref('month');
       </template>
       
       <div class="activity-list">
-        <div class="activity-item">
-          <div class="activity-icon blue">
-            <el-icon><Document /></el-icon>
+        <div class="activity-item" v-for="activity in recentActivities" :key="activity.id">
+          <div class="activity-icon" :class="getActivityIconAndColor(activity.type).color">
+            <el-icon><component :is="getActivityIconAndColor(activity.type).icon" /></el-icon>
           </div>
           <div class="activity-content">
-            <div class="activity-title">新技能发布: "Python数据分析入门课程"</div>
-            <div class="activity-time">10分钟前 · 用户: 李教授</div>
-          </div>
-        </div>
-        
-        <div class="activity-item">
-          <div class="activity-icon green">
-            <el-icon><User /></el-icon>
-          </div>
-          <div class="activity-content">
-            <div class="activity-title">新用户注册: 王学习</div>
-            <div class="activity-time">25分钟前</div>
-          </div>
-        </div>
-        
-        <div class="activity-item">
-          <div class="activity-icon orange">
-            <el-icon><Document /></el-icon>
-          </div>
-          <div class="activity-content">
-            <div class="activity-title">新文章发布: "营销策略入门课程"</div>
-            <div class="activity-time">1小时前 · 交易额: 3049元</div>
-          </div>
-        </div>
-        
-        <div class="activity-item">
-          <div class="activity-icon blue">
-            <el-icon><Refresh /></el-icon>
-          </div>
-          <div class="activity-content">
-            <div class="activity-title">技能更新: "UI设计从零到一"</div>
-            <div class="activity-time">2小时前 · 用户: 张设计</div>
+            <div class="activity-title">{{ activity.title }}</div>
+            <div class="activity-time">
+              {{ formatActivityTime(activity.time) }}
+              <template v-if="activity.userName"> · 用户: {{ activity.userName }}</template>
+              <template v-if="activity.amount"> · 交易额: {{ activity.amount }}元</template>
+            </div>
           </div>
         </div>
       </div>
@@ -150,13 +403,15 @@ const timeRange = ref('month');
 
 .stat-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-bottom: 20px;
+  width: 100%;
 }
 
 .stat-card {
   padding: 20px;
+  text-align: center;
 }
 
 .stat-value {
@@ -168,21 +423,6 @@ const timeRange = ref('month');
 .stat-label {
   font-size: 14px;
   color: #666;
-  margin-bottom: 10px;
-}
-
-.stat-change {
-  display: flex;
-  align-items: center;
-  font-size: 14px;
-}
-
-.increase {
-  color: #67c23a;
-}
-
-.decrease {
-  color: #f56c6c;
 }
 
 .charts-container {
@@ -208,14 +448,8 @@ const timeRange = ref('month');
   margin: 0;
 }
 
-.chart-placeholder {
+.chart-container {
   height: 300px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #999;
-  background-color: #f9f9f9;
-  border-radius: 4px;
 }
 
 .activity-header {

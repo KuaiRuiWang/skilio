@@ -464,12 +464,12 @@ onMounted(() => {
           <span style="margin-right: 10px;">每页显示:</span>
           <el-select v-model="pagination.pageSize" style="width: 100px; margin-right: 20px;" @change="handleSizeChange">
             <el-option v-for="size in [10, 20, 50, 100]" :key="size" :value="size" :label="`${size}条/页`"></el-option>
-          </el-select>
+        </el-select>
           
           <el-button :disabled="pagination.currentPage <= 1" @click="handleCurrentChange(pagination.currentPage - 1)">上一页</el-button>
           <span style="margin: 0 10px;">第 {{ pagination.currentPage }} 页 / 共 {{ Math.ceil(pagination.total / pagination.pageSize) || 1 }} 页</span>
           <el-button :disabled="pagination.currentPage >= Math.ceil(pagination.total / pagination.pageSize)" @click="handleCurrentChange(pagination.currentPage + 1)">下一页</el-button>
-        </div>
+      </div>
       </div>
     </div>
     
