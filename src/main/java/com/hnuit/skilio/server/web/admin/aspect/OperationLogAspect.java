@@ -24,7 +24,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.lang.reflect.Method;
-import java.util.Objects;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 操作日志切面
@@ -78,9 +79,16 @@ public class OperationLogAspect {
             String operationModule = annotation.operationModule();
             String operationContent = annotation.value();
             
-            // 跳过查询操作的日志记录
+            // 跳过查询操作的日志记录，减少不必要的查询日志
             if ("query".equals(operationType)) {
                 log.debug("查询操作不记录日志: {}", operationContent);
+                return;
+            }
+            
+            // 检查是否已经处理过相同请求
+            String requestSignature = getRequestSignature(request);
+            if (isRequestAlreadyProcessed(requestSignature)) {
+                log.debug("重复请求，跳过日志记录: {}", requestSignature);
                 return;
             }
             
@@ -89,7 +97,6 @@ public class OperationLogAspect {
             
             // 从请求头获取JWT令牌
             String token = request.getHeader("token");
-            log.debug("Token: {}", token);
             
             // 获取管理员信息
             AdminInfo adminInfo = getAdminInfoFromToken(token);
@@ -126,6 +133,40 @@ public class OperationLogAspect {
         } catch (Exception e) {
             log.error("记录操作日志异常", e);
         }
+    }
+    
+    // 请求缓存，用于防止同一请求被重复处理
+    private static final Map<String, Long> processedRequests = new ConcurrentHashMap<>(100);
+    
+    /**
+     * 获取请求的唯一标识
+     */
+    private String getRequestSignature(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String method = request.getMethod();
+        String queryString = request.getQueryString();
+        String token = request.getHeader("token");
+        
+        return method + ":" + uri + ":" + (queryString != null ? queryString : "") + ":" + (token != null ? token : "");
+    }
+    
+    /**
+     * 检查请求是否已经处理过
+     */
+    private boolean isRequestAlreadyProcessed(String requestSignature) {
+        long currentTime = System.currentTimeMillis();
+        
+        // 清理过期的请求记录
+        processedRequests.entrySet().removeIf(entry -> currentTime - entry.getValue() > 5000);
+        
+        // 检查是否是重复请求
+        if (processedRequests.containsKey(requestSignature)) {
+            return true;
+        }
+        
+        // 记录当前请求
+        processedRequests.put(requestSignature, currentTime);
+        return false;
     }
     
     /**

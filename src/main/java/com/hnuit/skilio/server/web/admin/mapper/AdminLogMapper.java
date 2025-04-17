@@ -67,4 +67,17 @@ public interface AdminLogMapper extends BaseMapper<AdminOperationLog> {
      * @return 删除数量
      */
     Integer clearLogsBefore(@Param("date") String date);
+    
+    /**
+     * 检查是否存在重复的日志记录
+     * @param adminId 管理员ID
+     * @param operationType 操作类型
+     * @param operationModule 操作模块
+     * @param operationContent 操作内容
+     * @return 存在的记录数
+     */
+    Integer checkDuplicateLog(@Param("adminId") Long adminId,
+                             @Param("operationType") String operationType,
+                             @Param("operationModule") String operationModule,
+                             @Param("operationContent") String operationContent);
 } 

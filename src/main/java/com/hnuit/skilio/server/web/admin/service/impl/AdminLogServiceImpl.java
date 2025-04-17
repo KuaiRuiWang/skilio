@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 管理员操作日志Service实现类
@@ -54,6 +55,9 @@ public class AdminLogServiceImpl extends ServiceImpl<AdminLogMapper, AdminOperat
     private long sequence = 0L;
     private long lastTimestamp = -1L;
     
+    // 操作缓存，存储最近操作的签名和时间戳
+    private static final Map<String, Long> lastOperationCache = new ConcurrentHashMap<>(100);
+    
     /**
      * 构造函数，初始化workerId和datacenterId
      */
@@ -71,6 +75,35 @@ public class AdminLogServiceImpl extends ServiceImpl<AdminLogMapper, AdminOperat
                          String operationType, String operationModule, String operationContent, 
                          String ipAddress, String requestParams, String responseResult) {
         try {
+            // 生成操作的唯一签名，用于判断是否短期内重复操作
+            String operationSignature = adminId + ":" + operationType + ":" + operationModule + ":" + operationContent;
+            
+            // 使用lastOperationCache Map存储最近的操作签名和时间
+            if (lastOperationCache.containsKey(operationSignature)) {
+                long lastTime = lastOperationCache.get(operationSignature);
+                long currentTime = System.currentTimeMillis();
+                
+                // 如果同一操作在3秒内重复，则跳过记录
+                if (currentTime - lastTime < 3000) {
+                    log.info("跳过重复操作记录(内存): {}", operationSignature);
+                    return;
+                }
+            }
+            
+            // 检查数据库中是否已存在相似记录
+            Integer count = this.baseMapper.checkDuplicateLog(adminId, operationType, operationModule, operationContent);
+            if (count != null && count > 0) {
+                log.info("跳过重复操作记录(数据库): {}", operationSignature);
+                return;
+            }
+            
+            // 更新操作缓存
+            lastOperationCache.put(operationSignature, System.currentTimeMillis());
+            
+            // 清理过期缓存条目
+            cleanExpiredCacheEntries();
+            
+            // 原有记录逻辑继续执行
             AdminOperationLog logEntity = new AdminOperationLog();
             logEntity.setId(generateId());
             logEntity.setAdminId(adminId);
@@ -328,5 +361,12 @@ public class AdminLogServiceImpl extends ServiceImpl<AdminLogMapper, AdminOperat
         
         // 如果获取失败，则使用随机数
         return ThreadLocalRandom.current().nextLong(MAX_DATACENTER_ID + 1);
+    }
+    
+    // 清理过期的缓存条目
+    private void cleanExpiredCacheEntries() {
+        long currentTime = System.currentTimeMillis();
+        // 清理超过10分钟的缓存条目
+        lastOperationCache.entrySet().removeIf(entry -> currentTime - entry.getValue() > 600000);
     }
 } 

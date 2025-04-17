@@ -157,4 +157,19 @@
         WHERE 
             operation_time &lt; #{date}
     </delete>
+    
+    <!-- 检查是否存在相似的日志记录 -->
+    <select id="checkDuplicateLog" resultType="java.lang.Integer">
+        SELECT 
+            COUNT(1) 
+        FROM 
+            admin_operation_logs 
+        WHERE 
+            admin_id = #{adminId} 
+            AND operation_type = #{operationType} 
+            AND operation_module = #{operationModule} 
+            AND operation_content = #{operationContent}
+            AND operation_time > DATE_SUB(NOW(), INTERVAL 5 SECOND)
+        LIMIT 1
+    </select>
 </mapper> 

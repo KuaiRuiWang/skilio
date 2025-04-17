@@ -109,7 +109,6 @@ public class EmployeeController {
 
     @PostMapping("/signIn")
     @Operation(summary = "员工登录", description = "员工登录")
-    @OperationLog(value = "员工登录系统", operationType = "login", operationModule = "系统")
     public Result<EmployeeSignInVO> signIn(@RequestBody EmployeeSignInDTO employeeSignInDTO, HttpServletRequest request){
         log.info("员工登入{}", employeeSignInDTO);
         Employee employee = employeeService.signIn(employeeSignInDTO);
@@ -126,7 +125,7 @@ public class EmployeeController {
                 .permissionLevel(employee.getPermissionLevel())
                 .build();
         
-        // 记录登录操作日志（手动获取Spring上下文中的AdminLogService）
+        // 手动记录登录操作日志
         try {
             Object adminLogService = SpringContextUtil.getBean("adminLogServiceImpl");
             if (adminLogService != null && adminLogService instanceof AdminLogService) {
@@ -144,11 +143,12 @@ public class EmployeeController {
                     "",  // 头像为空
                     "login",  // 操作类型：登录
                     "系统",  // 操作模块
-                    "管理员登录系统",  // 操作内容
+                    "员工登录系统",  // 操作内容
                     ipAddress,  // IP地址
                     null,  // 请求参数（敏感信息，不记录）
                     null   // 响应结果
                 );
+                log.info("成功记录员工登录日志: {}", employee.getName());
             }
         } catch (Exception e) {
             log.error("记录登录日志失败", e);
@@ -221,8 +221,42 @@ public class EmployeeController {
      */
     @PostMapping("/logout")
     @Operation(summary = "员工退出", description = "员工退出")
-    @OperationLog(value = "员工退出系统", operationType = "logout", operationModule = "系统")
-    public Result<String> logout() {
+    public Result<String> logout(HttpServletRequest request) {
+        // 手动记录退出操作日志
+        try {
+            // 获取当前操作者ID
+            Long operatorId = getCurrentOperatorId(request);
+            if (operatorId != null) {
+                // 获取员工信息
+                Employee employee = employeeService.getById(operatorId);
+                if (employee != null) {
+                    // 通过Spring上下文获取日志服务
+                    Object adminLogService = SpringContextUtil.getBean("adminLogServiceImpl");
+                    if (adminLogService != null && adminLogService instanceof AdminLogService) {
+                        AdminLogService logService = (AdminLogService) adminLogService;
+                        
+                        // 记录退出日志
+                        String ipAddress = getIpAddress(request);
+                        logService.recordLog(
+                            employee.getId(),
+                            employee.getName(),
+                            "",  // 头像为空
+                            "logout",  // 操作类型：退出
+                            "系统",  // 操作模块
+                            "员工退出系统",  // 操作内容
+                            ipAddress,  // IP地址
+                            null,  // 请求参数
+                            null   // 响应结果
+                        );
+                        log.info("成功记录员工退出日志: {}", employee.getName());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("记录退出日志失败", e);
+            // 日志记录失败不影响主流程
+        }
+        
         return Result.success();
     }
 
