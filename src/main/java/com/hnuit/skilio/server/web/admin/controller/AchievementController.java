@@ -6,6 +6,7 @@ import com.hnuit.skilio.server.web.admin.pojo.dto.AchievementDTO;
 import com.hnuit.skilio.server.web.admin.pojo.dto.AchievementQueryDTO;
 import com.hnuit.skilio.server.web.admin.pojo.vo.AchievementVO;
 import com.hnuit.skilio.server.web.admin.service.AchievementService;
+import com.hnuit.skilio.server.web.admin.annotation.OperationLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class AchievementController {
      */
     @GetMapping("/page")
     @Operation(summary = "成就分页查询", description = "成就分页查询")
+    @OperationLog(value = "查询成就列表", operationType = "query", operationModule = "成就管理")
     public Result<IPage<AchievementVO>> page(AchievementQueryDTO queryDTO) {
         log.info("分页查询成就列表，参数: {}", queryDTO);
         IPage<AchievementVO> page = achievementService.pageAchievements(queryDTO);
@@ -50,6 +52,7 @@ public class AchievementController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID获取成就", description = "根据ID获取成就")
+    @OperationLog(value = "查看成就详情", operationType = "query", operationModule = "成就管理")
     public Result<AchievementVO> getById(@PathVariable("id") Long id) {
         log.info("获取成就信息，ID: {}", id);
         AchievementVO achievement = achievementService.getAchievementById(id);
@@ -64,6 +67,7 @@ public class AchievementController {
      */
     @PostMapping
     @Operation(summary = "新增成就", description = "新增成就")
+    @OperationLog(value = "新增成就", operationType = "add", operationModule = "成就管理")
     public Result<Boolean> add(@RequestBody @Validated AchievementDTO achievementDTO) {
         log.info("新增成就，参数: {}", achievementDTO);
         boolean result = achievementService.addAchievement(achievementDTO);
@@ -78,6 +82,7 @@ public class AchievementController {
      */
     @PutMapping
     @Operation(summary = "修改成就", description = "修改成就")
+    @OperationLog(value = "修改成就", operationType = "edit", operationModule = "成就管理")
     public Result<Boolean> update(@RequestBody @Validated AchievementDTO achievementDTO) {
         log.info("更新成就，参数: {}", achievementDTO);
         if (achievementDTO.getId() == null) {
@@ -95,6 +100,7 @@ public class AchievementController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除成就", description = "删除成就")
+    @OperationLog(value = "删除成就", operationType = "delete", operationModule = "成就管理")
     public Result<Boolean> delete(@PathVariable("id") Long id) {
         log.info("删除成就，ID: {}", id);
         boolean result = achievementService.deleteAchievement(id);

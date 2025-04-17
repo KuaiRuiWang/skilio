@@ -7,6 +7,7 @@ import com.hnuit.skilio.server.web.admin.pojo.dto.UserPageQueryDTO;
 import com.hnuit.skilio.server.web.admin.pojo.vo.UserStatsVO;
 import com.hnuit.skilio.server.web.admin.pojo.vo.UserVO;
 import com.hnuit.skilio.server.web.admin.service.UserService;
+import com.hnuit.skilio.server.web.admin.annotation.OperationLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +37,7 @@ public class UserController {
      */
     @GetMapping("/stats")
     @Operation(summary = "获取用户统计信息", description = "获取用户总数和今日新增等统计数据")
+    @OperationLog(value = "获取用户统计", operationType = "query", operationModule = "用户管理")
     public Result<UserStatsVO> getUserStats() {
         log.info("获取用户统计信息");
         UserStatsVO userStats = userService.getUserStats();
@@ -49,6 +51,7 @@ public class UserController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询用户", description = "根据条件分页查询用户")
+    @OperationLog(value = "查询用户列表", operationType = "query", operationModule = "用户管理")
     public Result<PageResult> page(UserPageQueryDTO userPageQueryDTO) {
         log.info("分页查询用户: {}", userPageQueryDTO);
         PageResult pageResult = userService.pageUsers(userPageQueryDTO);
@@ -62,6 +65,7 @@ public class UserController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询用户详情", description = "根据ID查询用户详情")
+    @OperationLog(value = "查看用户详情", operationType = "query", operationModule = "用户管理")
     public Result<UserVO> getById(@Parameter(description = "用户ID") @PathVariable Long id) {
         log.info("根据ID查询用户详情: {}", id);
         UserVO userVO = userService.getUserById(id);
@@ -75,6 +79,7 @@ public class UserController {
      */
     @PutMapping
     @Operation(summary = "更新用户信息", description = "更新用户信息")
+    @OperationLog(value = "更新用户信息", operationType = "edit", operationModule = "用户管理")
     public Result<String> update(@RequestBody User user) {
         log.info("更新用户信息: {}", user);
         userService.updateUser(user);
@@ -88,6 +93,7 @@ public class UserController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除用户", description = "根据ID删除用户")
+    @OperationLog(value = "删除用户", operationType = "delete", operationModule = "用户管理")
     public Result<String> delete(@Parameter(description = "用户ID") @PathVariable Long id) {
         log.info("删除用户: {}", id);
         userService.deleteUser(id);
@@ -101,6 +107,7 @@ public class UserController {
      */
     @DeleteMapping("/batch")
     @Operation(summary = "批量删除用户", description = "批量删除用户")
+    @OperationLog(value = "批量删除用户", operationType = "delete", operationModule = "用户管理")
     public Result<String> batchDelete(@RequestBody List<Long> ids) {
         log.info("批量删除用户: {}", ids);
         userService.batchDeleteUsers(ids);
@@ -115,6 +122,7 @@ public class UserController {
      */
     @PutMapping("/status")
     @Operation(summary = "修改用户状态", description = "修改用户状态")
+    @OperationLog(value = "修改用户状态", operationType = "edit", operationModule = "用户管理")
     public Result<String> updateStatus(
             @Parameter(description = "用户ID") @RequestParam Long id,
             @Parameter(description = "状态") @RequestParam String status) {
@@ -130,6 +138,7 @@ public class UserController {
      */
     @PutMapping("/status/batch")
     @Operation(summary = "批量修改用户状态", description = "批量修改用户状态")
+    @OperationLog(value = "批量修改用户状态", operationType = "edit", operationModule = "用户管理")
     public Result<String> batchUpdateStatus(@RequestBody Map<String, Object> requestBody) {
         List<Long> ids = ((List<?>) requestBody.get("ids")).stream()
                 .map(id -> {
@@ -156,6 +165,7 @@ public class UserController {
      */
     @PostMapping("/status/batch")
     @Operation(summary = "批量修改用户状态（POST方法）", description = "批量修改用户状态，支持POST请求")
+    @OperationLog(value = "批量修改用户状态", operationType = "edit", operationModule = "用户管理")
     public Result<String> batchUpdateStatusPost(@RequestBody Map<String, Object> requestBody) {
         return batchUpdateStatus(requestBody);
     }

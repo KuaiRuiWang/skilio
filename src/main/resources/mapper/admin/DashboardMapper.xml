@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hnuit.skilio.server.web.admin.mapper.DashboardMapper">
+
+    <!-- 获取仪表盘统计数据 -->
+    <select id="getStatistics" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.DashboardStatisticsVO">
+        SELECT
+            -- 总用户数
+            (SELECT COUNT(*) FROM user WHERE status = 'active') AS totalUserCount,
+            
+            -- 用户增长率（相比上月）
+            CASE
+                WHEN (SELECT COUNT(*) FROM user WHERE status = 'active' AND create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2 MONTH), '%Y-%m-01') AND DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01')) = 0 THEN 0
+                ELSE
+                    ROUND(
+                        (
+                            (SELECT COUNT(*) FROM user WHERE status = 'active' AND create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND DATE_FORMAT(NOW(), '%Y-%m-01'))
+                            - (SELECT COUNT(*) FROM user WHERE status = 'active' AND create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2 MONTH), '%Y-%m-01') AND DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01'))
+                        ) * 100.0
+                        / (SELECT COUNT(*) FROM user WHERE status = 'active' AND create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2 MONTH), '%Y-%m-01') AND DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01'))
+                    )
+            END AS userGrowthRate,
+            
+            -- 技能总数（统计所有状态正常的技能课程）
+            (SELECT COUNT(*) FROM skill_courses) AS totalSkillCount,
+            
+            -- 技能增长率（相比上月）
+            CASE
+                WHEN (SELECT COUNT(*) FROM skill_courses WHERE create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2 MONTH), '%Y-%m-01') AND DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01')) = 0 THEN 0
+                ELSE
+                    ROUND(
+                        (
+                            (SELECT COUNT(*) FROM skill_courses WHERE create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND DATE_FORMAT(NOW(), '%Y-%m-01'))
+                            - (SELECT COUNT(*) FROM skill_courses WHERE create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2 MONTH), '%Y-%m-01') AND DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01'))
+                        ) * 100.0
+                        / (SELECT COUNT(*) FROM skill_courses WHERE create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 2 MONTH), '%Y-%m-01') AND DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01'))
+                    )
+            END AS skillGrowthRate,
+            
+            -- 本月交易数
+            (SELECT COUNT(*) FROM orders WHERE create_time BETWEEN DATE_FORMAT(NOW(), '%Y-%m-01') AND LAST_DAY(NOW())) AS monthlyTransactionCount,
+            
+            -- 交易增长率（相比上月）
+            CASE
+                WHEN (SELECT COUNT(*) FROM orders WHERE create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH))) = 0 THEN 0
+                ELSE
+                    ROUND(
+                        (
+                            (SELECT COUNT(*) FROM orders WHERE create_time BETWEEN DATE_FORMAT(NOW(), '%Y-%m-01') AND LAST_DAY(NOW()))
+                            - (SELECT COUNT(*) FROM orders WHERE create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH)))
+                        ) * 100.0
+                        / (SELECT COUNT(*) FROM orders WHERE create_time BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH)))
+                    )
+            END AS transactionGrowthRate,
+            
+            -- 本月收入 (本月平台的总充值额 + 总提现额 + 总退款额)
+            (
+                SELECT IFNULL(
+                    (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                    WHERE type = '充值' 
+                    AND status = '已完成'
+                    AND created_at BETWEEN DATE_FORMAT(NOW(), '%Y-%m-01') AND LAST_DAY(NOW()))
+                    +
+                    (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                    WHERE type = '提现' 
+                    AND status = '已完成'
+                    AND created_at BETWEEN DATE_FORMAT(NOW(), '%Y-%m-01') AND LAST_DAY(NOW()))
+                    +
+                    (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                    WHERE type = '退款' 
+                    AND status = '已完成'
+                    AND created_at BETWEEN DATE_FORMAT(NOW(), '%Y-%m-01') AND LAST_DAY(NOW())),
+                    0
+                )
+            ) AS monthlyIncome,
+            
+            -- 收入增长率（相比上月）
+            CASE
+                WHEN (
+                    SELECT IFNULL(
+                        (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                        WHERE type = '充值' 
+                        AND status = '已完成'
+                        AND created_at BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH)))
+                        +
+                        (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                        WHERE type = '提现' 
+                        AND status = '已完成'
+                        AND created_at BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH)))
+                        +
+                        (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                        WHERE type = '退款' 
+                        AND status = '已完成'
+                        AND created_at BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH))),
+                        0
+                    )
+                ) = 0 THEN 0
+                ELSE
+                    ROUND(
+                        (
+                            (
+                                SELECT IFNULL(
+                                    (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                                    WHERE type = '充值' 
+                                    AND status = '已完成'
+                                    AND created_at BETWEEN DATE_FORMAT(NOW(), '%Y-%m-01') AND LAST_DAY(NOW()))
+                                    +
+                                    (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                                    WHERE type = '提现' 
+                                    AND status = '已完成'
+                                    AND created_at BETWEEN DATE_FORMAT(NOW(), '%Y-%m-01') AND LAST_DAY(NOW()))
+                                    +
+                                    (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                                    WHERE type = '退款' 
+                                    AND status = '已完成'
+                                    AND created_at BETWEEN DATE_FORMAT(NOW(), '%Y-%m-01') AND LAST_DAY(NOW())),
+                                    0
+                                )
+                            )
+                            -
+                            (
+                                SELECT IFNULL(
+                                    (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                                    WHERE type = '充值' 
+                                    AND status = '已完成'
+                                    AND created_at BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH)))
+                                    +
+                                    (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                                    WHERE type = '提现' 
+                                    AND status = '已完成'
+                                    AND created_at BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH)))
+                                    +
+                                    (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                                    WHERE type = '退款' 
+                                    AND status = '已完成'
+                                    AND created_at BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH))),
+                                    0
+                                )
+                            )
+                        ) * 100.0
+                        / (
+                            SELECT IFNULL(
+                                (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                                WHERE type = '充值' 
+                                AND status = '已完成'
+                                AND created_at BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH)))
+                                +
+                                (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                                WHERE type = '提现' 
+                                AND status = '已完成'
+                                AND created_at BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH)))
+                                +
+                                (SELECT IFNULL(SUM(amount), 0) FROM transactions 
+                                WHERE type = '退款' 
+                                AND status = '已完成'
+                                AND created_at BETWEEN DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND LAST_DAY(DATE_SUB(NOW(), INTERVAL 1 MONTH))),
+                                0
+                            )
+                        )
+                    )
+            END AS incomeGrowthRate
+    </select>
+    
+    <!-- 按周获取用户增长趋势 -->
+    <select id="getUserGrowthByWeek" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.UserGrowthVO">
+        SELECT 
+            date_format(d.date, '%m-%d') as dateLabel,
+            COUNT(u.id) as userCount
+        FROM (
+            SELECT DATE(DATE_SUB(CURDATE(), INTERVAL n DAY)) as date
+            FROM (
+                SELECT 0 as n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 
+                UNION SELECT 4 UNION SELECT 5 UNION SELECT 6
+            ) days
+        ) d
+        LEFT JOIN user u ON DATE(u.create_time) = d.date AND u.status = 'active'
+        GROUP BY d.date
+        ORDER BY d.date ASC
+    </select>
+    
+    <!-- 按月获取用户增长趋势 -->
+    <select id="getUserGrowthByMonth" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.UserGrowthVO">
+        SELECT 
+            date_format(d.date, '%m-%d') as dateLabel,
+            COUNT(u.id) as userCount
+        FROM (
+            SELECT DATE(DATE_SUB(CURDATE(), INTERVAL n DAY)) as date
+            FROM (
+                SELECT 0 as n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 
+                UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9
+                UNION SELECT 10 UNION SELECT 11 UNION SELECT 12 UNION SELECT 13 UNION SELECT 14
+                UNION SELECT 15 UNION SELECT 16 UNION SELECT 17 UNION SELECT 18 UNION SELECT 19
+                UNION SELECT 20 UNION SELECT 21 UNION SELECT 22 UNION SELECT 23 UNION SELECT 24
+                UNION SELECT 25 UNION SELECT 26 UNION SELECT 27 UNION SELECT 28 UNION SELECT 29
+            ) days
+        ) d
+        LEFT JOIN user u ON DATE(u.create_time) = d.date AND u.status = 'active'
+        GROUP BY d.date
+        ORDER BY d.date ASC
+    </select>
+    
+    <!-- 按年获取用户增长趋势 -->
+    <select id="getUserGrowthByYear" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.UserGrowthVO">
+        SELECT 
+            date_format(d.date, '%Y-%m') as dateLabel,
+            COUNT(u.id) as userCount
+        FROM (
+            SELECT DATE_FORMAT(DATE_SUB(DATE_FORMAT(NOW(), '%Y-%m-01'), INTERVAL n MONTH), '%Y-%m-01') as date
+            FROM (
+                SELECT 0 as n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 
+                UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7
+                UNION SELECT 8 UNION SELECT 9 UNION SELECT 10 UNION SELECT 11
+            ) months
+        ) d
+        LEFT JOIN user u ON DATE_FORMAT(u.create_time, '%Y-%m') = DATE_FORMAT(d.date, '%Y-%m') AND u.status = 'active'
+        GROUP BY d.date
+        ORDER BY d.date ASC
+    </select>
+    
+    <!-- 获取技能分类分布数据 -->
+    <select id="getCategoryDistribution" resultType="com.hnuit.skilio.server.web.admin.pojo.vo.CategoryDistributionVO">
+        SELECT 
+            sc.id AS categoryId,
+            sc.category_name AS categoryName,
+            COUNT(courses.id) AS skillCount
+        FROM 
+            skill_categories sc
+        LEFT JOIN 
+            skill_courses courses ON sc.id = courses.category_id
+        WHERE 
+            sc.status = 1
+        GROUP BY 
+            sc.id, sc.category_name
+        ORDER BY 
+            skillCount DESC
+    </select>
+    
+    <!-- ActivityVO结果映射 -->
+    <resultMap id="ActivityVOMap" type="com.hnuit.skilio.server.web.admin.pojo.vo.ActivityVO">
+        <id column="id" property="id"/>
+        <result column="type" property="type"/>
+        <result column="title" property="title"/>
+        <result column="time" property="time"/>
+        <result column="userName" property="userName"/>
+        <result column="skillName" property="skillName"/>
+        <result column="amount" property="amount"/>
+    </resultMap>
+
+    <!-- 获取最近活动数据 -->
+    <select id="getRecentActivities" resultMap="ActivityVOMap">
+        (
+            <!-- 新用户注册 -->
+            SELECT 
+                CONCAT('user_', id) as id,
+                'user_register' as type,
+                CONCAT('新用户注册: ', name) as title,
+                create_time as time,
+                name as userName,
+                NULL as skillName,
+                NULL as amount
+            FROM user
+            WHERE status = 'active'
+            ORDER BY create_time DESC
+            LIMIT 5
+        )
+        UNION ALL
+        (
+            <!-- 新技能发布 -->
+            SELECT 
+                CONCAT('skill_', sc.id) as id,
+                'skill_publish' as type,
+                CONCAT('新技能发布: "', sc.course_name, '"') as title,
+                sc.create_time as time,
+                u.name as userName,
+                sc.course_name as skillName,
+                NULL as amount
+            FROM skill_courses sc
+            JOIN user u ON sc.user_id = u.id
+            ORDER BY sc.create_time DESC
+            LIMIT 5
+        )
+        UNION ALL
+        (
+            <!-- 订单创建 -->
+            SELECT 
+                CONCAT('order_', o.id) as id,
+                'order_created' as type,
+                CONCAT('课程购买: "', sc.course_name, '"') as title,
+                o.create_time as time,
+                u.name as userName,
+                sc.course_name as skillName,
+                o.total_amount as amount
+            FROM orders o
+            JOIN skill_courses sc ON o.course_id = sc.id
+            JOIN user u ON o.user_buy_id = u.id
+            ORDER BY o.create_time DESC
+            LIMIT 5
+        )
+        UNION ALL
+        (
+            <!-- 技能更新 -->
+            SELECT 
+                CONCAT('update_', sc.id) as id,
+                'skill_update' as type,
+                CONCAT('技能更新: "', sc.course_name, '"') as title,
+                sc.update_time as time,
+                u.name as userName,
+                sc.course_name as skillName,
+                NULL as amount
+            FROM skill_courses sc
+            JOIN user u ON sc.user_id = u.id
+            WHERE sc.update_time > sc.create_time
+            ORDER BY sc.update_time DESC
+            LIMIT 5
+        )
+        ORDER BY time DESC
+        LIMIT #{limit}
+    </select>
+    
+</mapper> 

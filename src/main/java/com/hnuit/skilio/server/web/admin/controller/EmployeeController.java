@@ -1,27 +1,31 @@
 package com.hnuit.skilio.server.web.admin.controller;
 
 import com.hnuit.skilio.common.constant.JwtClaimsConstant;
+import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.common.properties.JwtProperties;
 import com.hnuit.skilio.common.result.PageResult;
 import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.common.utils.JwtUtil;
-import com.hnuit.skilio.pojo.dto.EmployeeSignInDTO;
-import com.hnuit.skilio.pojo.dto.EmployeeSignUpDTO;
-import com.hnuit.skilio.pojo.vo.EmployeeSignInVO;
 import com.hnuit.skilio.server.infra.basic.entity.Employee;
 import com.hnuit.skilio.server.web.admin.pojo.dto.EmployeeDTO;
 import com.hnuit.skilio.server.web.admin.pojo.dto.EmployeePageQueryDTO;
+import com.hnuit.skilio.pojo.dto.EmployeeSignInDTO;
+import com.hnuit.skilio.pojo.dto.EmployeeSignUpDTO;
+import com.hnuit.skilio.pojo.vo.EmployeeSignInVO;
+import com.hnuit.skilio.server.web.admin.service.AdminLogService;
 import com.hnuit.skilio.server.web.admin.service.EmployeeDomainService;
-import io.swagger.annotations.ApiOperation;
+import com.hnuit.skilio.server.web.admin.utils.SpringContextUtil;
+import com.hnuit.skilio.server.web.admin.annotation.OperationLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.util.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import java.util.HashMap;
+import java.util.Objects;
 
 /**
  * 员工管理
@@ -96,6 +100,7 @@ public class EmployeeController {
 
     @PostMapping("/signUp")
     @Operation(summary = "员工注册", description = "员工注册")
+    @OperationLog(value = "员工注册", operationType = "add", operationModule = "员工管理")
     public Result<String> signUp(@RequestBody EmployeeSignUpDTO employeeSignUpDTO) {
         log.info("员工注册{}", employeeSignUpDTO);
         employeeService.signUp(employeeSignUpDTO);
@@ -104,21 +109,76 @@ public class EmployeeController {
 
     @PostMapping("/signIn")
     @Operation(summary = "员工登录", description = "员工登录")
-    public Result<EmployeeSignInVO> signIn(@RequestBody EmployeeSignInDTO employeeSignInDTO){
+    @OperationLog(value = "员工登录系统", operationType = "login", operationModule = "系统")
+    public Result<EmployeeSignInVO> signIn(@RequestBody EmployeeSignInDTO employeeSignInDTO, HttpServletRequest request){
         log.info("员工登入{}", employeeSignInDTO);
-        Employee employee=employeeService.signIn(employeeSignInDTO);
+        Employee employee = employeeService.signIn(employeeSignInDTO);
+        
         //生成jwt令牌
         HashMap<String, Object> claims = new HashMap<>();
-        claims.put(JwtClaimsConstant.EMP_ID,employee.getId());
+        claims.put(JwtClaimsConstant.EMP_ID, employee.getId());
         String jwt = JwtUtil.createJWT(jwtProperties.getAdminSecretKey(), jwtProperties.getAdminTtl(), claims);
-        EmployeeSignInVO employeeSignInVO=EmployeeSignInVO.builder()
+        
+        EmployeeSignInVO employeeSignInVO = EmployeeSignInVO.builder()
                 .id(employee.getId())
                 .name(employee.getName())
                 .token(jwt)
                 .permissionLevel(employee.getPermissionLevel())
                 .build();
+        
+        // 记录登录操作日志（手动获取Spring上下文中的AdminLogService）
+        try {
+            Object adminLogService = SpringContextUtil.getBean("adminLogServiceImpl");
+            if (adminLogService != null && adminLogService instanceof AdminLogService) {
+                AdminLogService logService = (AdminLogService) adminLogService;
+                // 设置管理员信息
+                request.setAttribute("adminId", employee.getId());
+                request.setAttribute("adminName", employee.getName());
+                request.setAttribute("adminAvatar", "");
+                
+                // 记录登录日志
+                String ipAddress = getIpAddress(request);
+                logService.recordLog(
+                    employee.getId(),
+                    employee.getName(),
+                    "",  // 头像为空
+                    "login",  // 操作类型：登录
+                    "系统",  // 操作模块
+                    "管理员登录系统",  // 操作内容
+                    ipAddress,  // IP地址
+                    null,  // 请求参数（敏感信息，不记录）
+                    null   // 响应结果
+                );
+            }
+        } catch (Exception e) {
+            log.error("记录登录日志失败", e);
+            // 登录日志记录失败不影响主流程
+        }
+        
         return Result.success(employeeSignInVO);
     }
+
+    /**
+     * 获取IP地址
+     */
+    private String getIpAddress(HttpServletRequest request) {
+        String ip = request.getHeader("x-forwarded-for");
+        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("Proxy-Client-IP");
+        }
+        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("WL-Proxy-Client-IP");
+        }
+        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getRemoteAddr();
+        }
+        // 多个代理的情况，第一个IP为客户端真实IP
+        if (ip != null && ip.contains(",")) {
+            ip = ip.substring(0, ip.indexOf(","));
+        }
+        return ip;
+    }
+
     /**
      * 员工分页查询
      * @param employeePageQueryDTO
@@ -126,6 +186,7 @@ public class EmployeeController {
      */
     @GetMapping("/page")
     @Operation(summary = "员工分页查询", description = "员工分页查询")
+    @OperationLog(value = "查询员工列表", operationType = "query", operationModule = "员工管理")
     public Result<PageResult> page(EmployeePageQueryDTO employeePageQueryDTO, HttpServletRequest request){
         log.info("员工分页查询,参数为：{}",employeePageQueryDTO);
         
@@ -160,6 +221,7 @@ public class EmployeeController {
      */
     @PostMapping("/logout")
     @Operation(summary = "员工退出", description = "员工退出")
+    @OperationLog(value = "员工退出系统", operationType = "logout", operationModule = "系统")
     public Result<String> logout() {
         return Result.success();
     }
@@ -171,6 +233,7 @@ public class EmployeeController {
      */
     @PostMapping
     @Operation(summary = "新增员工", description = "新增员工")
+    @OperationLog(value = "新增员工", operationType = "add", operationModule = "员工管理")
     public Result save(@RequestBody EmployeeDTO employeeDTO, HttpServletRequest request){
         log.info("新增员工:{}",employeeDTO);
         
@@ -209,6 +272,7 @@ public class EmployeeController {
      */
     @PostMapping("/status/{status}")
     @Operation(summary = "启用/禁用员工账号", description = "启用/禁用员工账号")
+    @OperationLog(value = "修改员工状态", operationType = "edit", operationModule = "员工管理")
     public Result startOrStop(@PathVariable Integer status, Long id, HttpServletRequest request){
         log.info("启用/禁用员工账号:status={}, id={}, idType={}", status, id, (id != null ? id.getClass().getName() : "null"));
         
@@ -240,6 +304,7 @@ public class EmployeeController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询员工信息", description = "根据ID查询员工信息")
+    @OperationLog(value = "查询员工详情", operationType = "query", operationModule = "员工管理")
     public Result<Employee> getByID(@PathVariable Long id, HttpServletRequest request){
         log.info("根据ID查询员工信息: id={}, idType={}", id, (id != null ? id.getClass().getName() : "null"));
         
@@ -271,6 +336,7 @@ public class EmployeeController {
      */
     @PutMapping
     @Operation(summary = "编辑员工信息", description = "编辑员工信息")
+    @OperationLog(value = "编辑员工信息", operationType = "edit", operationModule = "员工管理")
     public Result update(@RequestBody EmployeeDTO employeeDTO, HttpServletRequest request){
         log.info("编辑员工信息: {}, idType={}", employeeDTO, 
                 (employeeDTO.getId() != null ? employeeDTO.getId().getClass().getName() : "null"));
@@ -330,6 +396,7 @@ public class EmployeeController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "删除员工", description = "删除员工")
+    @OperationLog(value = "删除员工", operationType = "delete", operationModule = "员工管理")
     public Result deleteEmployee(@PathVariable Long id, HttpServletRequest request) {
         log.info("删除员工: id={}, idType={}", id, (id != null ? id.getClass().getName() : "null"));
         
@@ -362,6 +429,7 @@ public class EmployeeController {
      */
     @PostMapping("/resetPassword")
     @Operation(summary = "重置员工密码", description = "重置员工密码")
+    @OperationLog(value = "重置员工密码", operationType = "edit", operationModule = "员工管理")
     public Result resetPassword(@RequestParam Long id, @RequestParam String password, HttpServletRequest request) {
         log.info("重置员工密码: id={}, idType={}", id, (id != null ? id.getClass().getName() : "null"));
         
@@ -398,6 +466,7 @@ public class EmployeeController {
      */
     @GetMapping("/permission-level")
     @Operation(summary = "获取当前用户的权限级别", description = "获取当前用户的权限级别")
+    @OperationLog(value = "获取权限级别", operationType = "query", operationModule = "员工管理")
     public Result<Integer> getPermissionLevel(HttpServletRequest request) {
         Long operatorId = getCurrentOperatorId(request);
         if (operatorId == null) {

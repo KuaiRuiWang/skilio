@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hnuit.skilio.server.web.admin.mapper.AdminLogMapper">
+
+    <!-- 基础结果映射 -->
+    <resultMap id="BaseResultMap" type="com.hnuit.skilio.server.web.admin.pojo.entity.AdminOperationLog">
+        <id column="id" property="id"/>
+        <result column="admin_id" property="adminId"/>
+        <result column="admin_name" property="adminName"/>
+        <result column="admin_avatar" property="adminAvatar"/>
+        <result column="operation_type" property="operationType"/>
+        <result column="type_name" property="typeName"/>
+        <result column="operation_module" property="operationModule"/>
+        <result column="operation_content" property="operationContent"/>
+        <result column="ip_address" property="ipAddress"/>
+        <result column="operation_time" property="operationTime"/>
+        <result column="request_params" property="requestParams"/>
+        <result column="response_result" property="responseResult"/>
+    </resultMap>
+    
+    <!-- 日志VO结果映射 -->
+    <resultMap id="LogVOResultMap" type="com.hnuit.skilio.server.web.admin.pojo.vo.AdminOperationLogVO">
+        <id column="id" property="id"/>
+        <result column="operation_time" property="time"/>
+        <result column="operation_type" property="type"/>
+        <result column="type_name" property="typeName"/>
+        <result column="operation_module" property="module"/>
+        <result column="admin_id" property="operatorId"/>
+        <result column="admin_name" property="operatorName"/>
+        <result column="admin_avatar" property="operatorAvatar"/>
+        <result column="operation_content" property="content"/>
+        <result column="ip_address" property="ip"/>
+        <result column="request_params" property="requestParams"/>
+        <result column="response_result" property="responseResult"/>
+    </resultMap>
+    
+    <!-- 分页查询日志列表 -->
+    <select id="selectLogsPage" resultMap="LogVOResultMap">
+        SELECT 
+            id, 
+            admin_id, 
+            admin_name, 
+            admin_avatar, 
+            operation_type, 
+            type_name, 
+            operation_module, 
+            operation_content, 
+            ip_address, 
+            operation_time,
+            request_params,
+            response_result
+        FROM 
+            admin_operation_logs
+        <where>
+            <if test="params.searchQuery != null and params.searchQuery != ''">
+                AND operation_content LIKE CONCAT('%', #{params.searchQuery}, '%')
+            </if>
+            <if test="params.operationType != null and params.operationType != '' and params.operationType != 'all'">
+                AND operation_type = #{params.operationType}
+            </if>
+            <if test="params.module != null and params.module != '' and params.module != 'all'">
+                AND operation_module = #{params.module}
+            </if>
+            <if test="params.operator != null and params.operator != '' and params.operator != 'all'">
+                AND admin_id = #{params.operator}
+            </if>
+            <if test="params.ipAddress != null and params.ipAddress != ''">
+                AND ip_address LIKE CONCAT('%', #{params.ipAddress}, '%')
+            </if>
+            <if test="params.startDate != null and params.startDate != ''">
+                AND operation_time &gt;= CONCAT(#{params.startDate}, ' 00:00:00')
+            </if>
+            <if test="params.endDate != null and params.endDate != ''">
+                AND operation_time &lt;= CONCAT(#{params.endDate}, ' 23:59:59')
+            </if>
+        </where>
+        ORDER BY operation_time DESC
+    </select>
+    
+    <!-- 获取今日操作次数 -->
+    <select id="getTodayCount" resultType="java.lang.Integer">
+        SELECT 
+            COUNT(1)
+        FROM 
+            admin_operation_logs
+        WHERE 
+            operation_time &gt;= CURDATE()
+    </select>
+    
+    <!-- 获取昨日操作次数 -->
+    <select id="getYesterdayCount" resultType="java.lang.Integer">
+        SELECT 
+            COUNT(1)
+        FROM 
+            admin_operation_logs
+        WHERE 
+            operation_time &gt;= DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+            AND operation_time &lt; CURDATE()
+    </select>
+    
+    <!-- 获取本周操作次数 -->
+    <select id="getWeekCount" resultType="java.lang.Integer">
+        SELECT 
+            COUNT(1)
+        FROM 
+            admin_operation_logs
+        WHERE 
+            YEARWEEK(date_format(operation_time,'%Y-%m-%d')) = YEARWEEK(now())
+    </select>
+    
+    <!-- 获取上周操作次数 -->
+    <select id="getLastWeekCount" resultType="java.lang.Integer">
+        SELECT 
+            COUNT(1)
+        FROM 
+            admin_operation_logs
+        WHERE 
+            YEARWEEK(date_format(operation_time,'%Y-%m-%d')) = YEARWEEK(now()) - 1
+    </select>
+    
+    <!-- 获取最活跃管理员及操作次数 -->
+    <select id="getMostActiveAdmin" resultType="java.util.Map">
+        SELECT 
+            admin_name AS adminName, 
+            COUNT(1) AS operationCount
+        FROM 
+            admin_operation_logs
+        WHERE 
+            YEARWEEK(date_format(operation_time,'%Y-%m-%d')) = YEARWEEK(now())
+        GROUP BY 
+            admin_id, admin_name
+        ORDER BY 
+            COUNT(1) DESC
+        LIMIT 1
+    </select>
+    
+    <!-- 获取最频繁操作及次数 -->
+    <select id="getMostFrequentOperation" resultType="java.util.Map">
+        SELECT 
+            operation_module AS operationModule, 
+            COUNT(1) AS operationCount
+        FROM 
+            admin_operation_logs
+        WHERE 
+            YEARWEEK(date_format(operation_time,'%Y-%m-%d')) = YEARWEEK(now())
+        GROUP BY 
+            operation_module
+        ORDER BY 
+            COUNT(1) DESC
+        LIMIT 1
+    </select>
+    
+    <!-- 清除指定日期之前的日志 -->
+    <delete id="clearLogsBefore">
+        DELETE FROM 
+            admin_operation_logs
+        WHERE 
+            operation_time &lt; #{date}
+    </delete>
+</mapper> 

@@ -5,6 +5,7 @@ import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.server.web.admin.pojo.dto.TransactionPageQueryDTO;
 import com.hnuit.skilio.server.web.admin.pojo.vo.OrderVO;
 import com.hnuit.skilio.server.web.admin.service.TransactionDomainService;
+import com.hnuit.skilio.server.web.admin.annotation.OperationLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +34,7 @@ public class TransactionController {
      */
     @GetMapping("/page")
     @Operation(summary = "交易分页查询", description = "根据条件分页查询交易列表")
+    @OperationLog(value = "查询交易列表", operationType = "query", operationModule = "交易管理")
     public Result<PageResult> page(TransactionPageQueryDTO transactionPageQueryDTO) {
         log.info("交易分页查询，参数为：{}", transactionPageQueryDTO);
         PageResult pageResult = transactionDomainService.pageQuery(transactionPageQueryDTO);
@@ -47,6 +49,7 @@ public class TransactionController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "查询交易详情", description = "根据ID查询交易详情")
+    @OperationLog(value = "查看交易详情", operationType = "query", operationModule = "交易管理")
     public Result<OrderVO> getById(@PathVariable Long id) {
         log.info("查询交易详情，ID：{}", id);
         OrderVO transaction = transactionDomainService.getById(id);
@@ -65,6 +68,7 @@ public class TransactionController {
      */
     @PostMapping("/status")
     @Operation(summary = "更新交易状态", description = "更新指定交易的状态")
+    @OperationLog(value = "更新交易状态", operationType = "edit", operationModule = "交易管理")
     public Result<String> updateStatus(@RequestParam Long id, @RequestParam String status) {
         log.info("更新交易状态，ID：{}，新状态：{}", id, status);
         
