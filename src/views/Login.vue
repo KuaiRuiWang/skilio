@@ -157,7 +157,9 @@ onMounted(() => {
           </el-form>
           
           <div class="login-footer">
-            <p class="copyright">© 2024 Skilio. 版权所有</p>
+            <p class="copyright">© Skilio. 版权所有</p>
+            <p class="copyright">版本号：1.0</p>
+            <p class="copyright">所有操作都会被记录，请谨慎操作</p>
           </div>
         </div>
       </div>

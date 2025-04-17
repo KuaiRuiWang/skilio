@@ -127,11 +127,14 @@ export const batchDeleteUsers = (ids: (number | string)[]) => {
  * @param status 状态
  * @returns 操作结果
  */
-export const updateUserStatus = (id: number | string, status: string) => {
+export const updateUserStatus = (id: number | string | any, status: string) => {
+  // 确保id是一个简单的值，而不是对象
+  const userId = id && typeof id === 'object' && 'id' in id ? id.id : id;
+  
   return request({
     url: '/admin/user/status',
     method: 'put',
-    params: { id, status }
+    params: { id: userId, status }
   }).then(response => {
     // 处理响应数据
     if (response && response.data) {
@@ -147,11 +150,16 @@ export const updateUserStatus = (id: number | string, status: string) => {
  * @param status 状态
  * @returns 操作结果
  */
-export const batchUpdateUserStatus = (ids: (number | string)[], status: string) => {
+export const batchUpdateUserStatus = (ids: (number | string | any)[], status: string) => {
+  // 确保ids数组中的每个元素都是简单的id值，而不是对象
+  const userIds = ids.map(id => {
+    return id && typeof id === 'object' && 'id' in id ? id.id : id;
+  });
+  
   return request({
     url: '/admin/user/status/batch',
     method: 'post',
-    data: { ids, status }
+    data: { ids: userIds, status }
   }).then(response => {
     // 处理响应数据
     if (response && response.data) {

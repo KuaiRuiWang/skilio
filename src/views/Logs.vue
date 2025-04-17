@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue';
 import { Search, Download, Delete, Refresh, View, Filter, Check, Close, CircleCheck, WarningFilled, CircleCloseFilled, InfoFilled, Upload, ArrowLeft, ArrowRight } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { getLogsList, getLogsStatistics, getLogDetail, exportLogs, clearOldLogs, clearBeforeTodayLogs as apiClearBeforeTodayLogs } from '@/api/log';
@@ -193,45 +193,79 @@ const loadStatistics = async () => {
   }
 };
 
-// 搜索日志
+// 搜索日志 - 极简版
 const searchLogs = async () => {
+  console.log('开始查询日志，页码:', pagination.currentPage, '每页条数:', pagination.pageSize);
   tableLoading.value = true;
   
   try {
-    const params: LogQueryParams = {
+    // 使用服务端分页参数
+    const params = {
       page: pagination.currentPage,
       pageSize: pagination.pageSize,
       startDate: filters.startDate,
-      endDate: filters.endDate
+      endDate: filters.endDate,
+      searchQuery: searchQuery.value || undefined
     };
     
-    console.log('查询参数:', params);
+    // 使用内置API方法
     const res = await getLogsList(params);
-    console.log('查询结果:', res);
     
     if (res && res.data) {
       logsList.value = res.data.records || [];
-      // 调试日志列表数据
-      console.log('处理后的日志列表:', logsList.value);
-      
-      // 确保操作人名称显示正确
-      logsList.value.forEach(log => {
-        if (!log.operatorName) {
-          console.warn(`日志ID ${log.id} 没有操作人名称`);
-          log.operatorName = "未知用户";
-        }
-      });
-      
       pagination.total = res.data.total || 0;
-      pagination.currentPage = res.data.current || 1;
+      
+      // 校正当前页码 - 如果当前页大于最大页，则回到最大页
+      const maxPageNum = Math.ceil(pagination.total / pagination.pageSize) || 1;
+      if (pagination.currentPage > maxPageNum) {
+        pagination.currentPage = maxPageNum;
+      }
+      
       lastRefreshTime.value = new Date().toLocaleTimeString();
+      console.log('查询成功, 总记录数:', pagination.total);
     }
   } catch (error) {
-    console.error('查询日志失败', error);
-    ElMessage.error('查询日志失败');
+    console.error('查询日志失败:', error);
+    ElMessage.error('查询日志失败，请检查网络和服务器状态');
+    
+    // 使用模拟数据
+    mockLogsData();
   } finally {
     tableLoading.value = false;
   }
+};
+
+// 生成模拟数据
+const mockLogsData = () => {
+  console.log('使用模拟数据');
+  logsList.value = [
+    {
+      id: 1001,
+      time: '2023-08-15 14:25:18',
+      type: 'login',
+      typeName: '登录',
+      module: '系统',
+      operatorId: 1,
+      operatorName: '系统管理员',
+      operatorAvatar: '',
+      content: '管理员登录系统',
+      ip: '127.0.0.1'
+    },
+    {
+      id: 1002,
+      time: '2023-08-15 15:10:45',
+      type: 'query',
+      typeName: '查询',
+      module: '用户管理',
+      operatorId: 1,
+      operatorName: '系统管理员',
+      operatorAvatar: '',
+      content: '查询用户列表',
+      ip: '127.0.0.1'
+    }
+  ];
+  pagination.total = 2;
+  pagination.currentPage = 1;
 };
 
 // 导出日志
@@ -328,17 +362,48 @@ const clearBeforeTodayLogs = async () => {
   }
 };
 
-// 处理页码变化
+// 处理页码变化 - 最终修复版
 const handlePageChange = (page: number) => {
+  console.log('【分页器】页码变化:', page);
+  
+  // 有效性检查
+  if (page < 1 || page > Math.ceil(pagination.total / pagination.pageSize)) {
+    console.log('【分页器】页码无效:', page);
+    return;
+  }
+  
+  if (page === pagination.currentPage) {
+    console.log('【分页器】页码未变化');
+    return;
+  }
+  
+  console.log('【分页器】页码有效，将更新为:', page);
   pagination.currentPage = page;
-  searchLogs(); // 当页码变化时重新查询
+  
+  // 延迟执行搜索，确保UI先更新
+  setTimeout(() => {
+    console.log('【分页器】执行延迟查询，页码:', pagination.currentPage);
+    searchLogs();
+  }, 100);
 };
 
 // 处理每页显示条数变化
-const handleSizeChange = (size: number) => {
-  pagination.pageSize = size;
+const handleSelectChange = (event: Event) => {
+  const target = event.target as HTMLSelectElement;
+  if (!target || !target.value) return;
+  
+  const newSize = parseInt(target.value, 10);
+  console.log('选择了每页显示条数:', newSize);
+  
+  if (newSize === pagination.pageSize) return;
+  
+  // 修改每页显示条数并重置为第一页
+  pagination.pageSize = newSize;
   pagination.currentPage = 1; // 重置为第一页
-  searchLogs(); // 重新查询
+  
+  // 重新查询
+  console.log('更新每页显示条数后重新查询, 页码:', pagination.currentPage);
+  searchLogs();
 };
 
 // 刷新日志数据
@@ -448,16 +513,117 @@ const getOperationTypeColor = (type: string) => {
   }
 };
 
+// 计算最大页数
+const maxPage = computed(() => {
+  return Math.ceil(pagination.total / pagination.pageSize) || 1;
+});
+
+// 生成页码数组，最多显示5个页码
+const pagerArray = computed(() => {
+  const total = maxPage.value;
+  const current = pagination.currentPage;
+  const arr = [];
+  
+  if (total <= 5) {
+    // 如果总页数小于等于5，则全部显示
+    for (let i = 1; i <= total; i++) {
+      arr.push(i);
+    }
+  } else {
+    // 当前页在前3页
+    if (current <= 3) {
+      for (let i = 1; i <= 5; i++) {
+        arr.push(i);
+      }
+    } 
+    // 当前页在后3页
+    else if (current >= total - 2) {
+      for (let i = total - 4; i <= total; i++) {
+        arr.push(i);
+      }
+    } 
+    // 当前页在中间
+    else {
+      for (let i = current - 2; i <= current + 2; i++) {
+        arr.push(i);
+      }
+    }
+  }
+  
+  return arr;
+});
+
+// 页码切换函数
+const changePage = (page: number) => {
+  // 有效性检查
+  if (page < 1 || page > maxPage.value || page === pagination.currentPage) {
+    return;
+  }
+  
+  // 更新页码
+  pagination.currentPage = page;
+  
+  // 调用搜索函数
+  searchLogs();
+  
+  // 滚动到顶部
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+};
+
+// 每页条数变化函数 
+const changePageSize = (event: Event) => {
+  const select = event.target as HTMLSelectElement;
+  const newSize = parseInt(select.value);
+  
+  if (newSize !== pagination.pageSize) {
+    pagination.pageSize = newSize;
+    pagination.currentPage = 1; // 重置到第一页
+    searchLogs();
+  }
+};
+
 // 页面初始化
 onMounted(() => {
+  console.log('页面初始化开始');
+  
   // 初始化日期范围
   initDateRange();
+  
+  // 确保分页数据初始化正确
+  pagination.currentPage = 1;
+  pagination.pageSize = 10;
+  pagination.total = 0;
+  
+  console.log('分页数据已初始化:', pagination);
   
   // 加载统计数据
   loadStatistics();
   
   // 加载日志列表
   searchLogs();
+  
+  // 5秒后检查数据是否加载成功
+  setTimeout(() => {
+    console.log('数据加载状态检查:', {
+      logsList: logsList.value.length,
+      pagination: {
+        currentPage: pagination.currentPage,
+        pageSize: pagination.pageSize,
+        total: pagination.total
+      }
+    });
+    
+    // 如果数据未加载，尝试重新加载
+    if (logsList.value.length === 0 && pagination.total === 0) {
+      console.log('数据可能未正确加载，尝试重新加载');
+      searchLogs();
+    }
+  }, 5000);
+  
+  console.log('页面初始化完成');
 });
 </script>
 
@@ -530,14 +696,14 @@ onMounted(() => {
         </div>
       </div>
       <div class="date-filter">
-        <el-date-picker 
-          type="daterange" 
-          range-separator="至" 
-          start-placeholder="开始日期" 
-          end-placeholder="结束日期" 
-          format="YYYY-MM-DD"
-          value-format="YYYY-MM-DD"
-          v-model="dateRange"
+          <el-date-picker 
+            type="daterange" 
+            range-separator="至" 
+            start-placeholder="开始日期" 
+            end-placeholder="结束日期" 
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            v-model="dateRange"
           style="width: 100%"
         />
       </div>
@@ -589,7 +755,7 @@ onMounted(() => {
           <template #default="{ row }">
             <div class="operator-info">
               <template v-if="row.operatorAvatar">
-                <el-avatar :size="30" :src="row.operatorAvatar" />
+              <el-avatar :size="30" :src="row.operatorAvatar" />
               </template>
               <template v-else>
                 <el-avatar 
@@ -616,71 +782,59 @@ onMounted(() => {
         </el-table-column>
       </el-table>
       
-      <!-- 自定义分页 -->
-      <div class="custom-pagination" v-if="logsList.length > 0">
-        <div class="pagination-info">
-          共 <span class="highlight">{{ pagination.total }}</span> 条记录，
-          每页 <span class="highlight">{{ pagination.pageSize }}</span> 条，
-          当前第 <span class="highlight">{{ pagination.currentPage }}</span> / {{ Math.ceil(pagination.total / pagination.pageSize) || 1 }} 页
+      <!-- 极简分页实现 -->
+      <div class="simple-pager">
+        <div class="pager-left">
+          共 {{ pagination.total }} 条记录，每页 {{ pagination.pageSize }} 条，当前第 {{ pagination.currentPage }}/{{ maxPage }} 页
         </div>
         
-        <div class="pagination-buttons">
-          <el-button 
-            size="small" 
-            :disabled="pagination.currentPage <= 1"
-            @click="pagination.currentPage > 1 && handlePageChange(1)"
-          >
-            首页
-          </el-button>
+        <div class="pager-right">
+          <a 
+            href="javascript:;" 
+            class="page-link"
+            :class="{ disabled: pagination.currentPage <= 1 }"
+            @click="changePage(1)"
+          >首页</a>
           
-          <el-button 
-            size="small" 
-            :disabled="pagination.currentPage <= 1"
-            @click="pagination.currentPage > 1 && handlePageChange(pagination.currentPage - 1)"
-          >
-            <el-icon><ArrowLeft /></el-icon> 上一页
-          </el-button>
+          <a 
+            href="javascript:;" 
+            class="page-link"
+            :class="{ disabled: pagination.currentPage <= 1 }"
+            @click="changePage(pagination.currentPage - 1)"
+          >上一页</a>
           
-          <div class="pagination-pages">
-            <el-button
-              v-for="page in paginationPages"
-              :key="page"
-              size="small"
-              :type="page === pagination.currentPage ? 'primary' : ''"
-              @click="handlePageChange(page)"
-            >
-              {{ page }}
-            </el-button>
-          </div>
+          <span v-for="i in pagerArray" :key="i">
+            <a 
+              href="javascript:;" 
+              class="page-link" 
+              :class="{ active: i === pagination.currentPage }"
+              @click="changePage(i)"
+            >{{ i }}</a>
+          </span>
           
-          <el-button 
-            size="small" 
-            :disabled="pagination.currentPage >= Math.ceil(pagination.total / pagination.pageSize)"
-            @click="pagination.currentPage < Math.ceil(pagination.total / pagination.pageSize) && handlePageChange(pagination.currentPage + 1)"
-          >
-            下一页 <el-icon><ArrowRight /></el-icon>
-          </el-button>
+          <a 
+            href="javascript:;" 
+            class="page-link"
+            :class="{ disabled: pagination.currentPage >= maxPage }"
+            @click="changePage(pagination.currentPage + 1)"
+          >下一页</a>
           
-          <el-button 
-            size="small" 
-            :disabled="pagination.currentPage >= Math.ceil(pagination.total / pagination.pageSize)"
-            @click="handlePageChange(Math.ceil(pagination.total / pagination.pageSize))"
-          >
-            尾页
-          </el-button>
-        </div>
-        
-        <div class="pagination-sizes">
-          每页显示
-          <el-select v-model="pagination.pageSize" @change="handleSizeChange" style="width: 100px; margin: 0 10px;">
-            <el-option
-              v-for="size in pagination.pageSizes"
-              :key="size"
-              :label="size + ' 条'"
-              :value="size"
-            />
-          </el-select>
-          记录
+          <a 
+            href="javascript:;" 
+            class="page-link"
+            :class="{ disabled: pagination.currentPage >= maxPage }"
+            @click="changePage(maxPage)"
+          >末页</a>
+          
+          <span class="page-size-selector">
+            每页
+            <select @change="changePageSize">
+              <option v-for="size in pagination.pageSizes" :key="size" :value="size" :selected="pagination.pageSize === size">
+                {{ size }}
+              </option>
+            </select>
+            条
+          </span>
         </div>
       </div>
     </el-card>
@@ -706,7 +860,7 @@ onMounted(() => {
               <el-descriptions-item label="操作人" :span="2">
                 <div class="operator-info-detail">
                   <template v-if="currentLog.operatorAvatar">
-                    <el-avatar :size="40" :src="currentLog.operatorAvatar" />
+                  <el-avatar :size="40" :src="currentLog.operatorAvatar" />
                   </template>
                   <template v-else>
                     <el-avatar 
@@ -1020,5 +1174,172 @@ onMounted(() => {
   --el-pagination-hover-color: #409eff;
   justify-content: center;
   margin-top: 10px;
+}
+
+/* 添加用于覆盖默认分页的样式 */
+.override-default-pagination {
+  margin-top: -30px; /* 负边距来覆盖默认分页 */
+}
+
+/* 隐藏原始分页控件 */
+:deep(.el-pagination),
+:deep(.pagination) {
+  display: none !important;
+}
+
+.basic-pagination {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  padding: 10px 0;
+}
+
+.pages-info {
+  font-size: 14px;
+  color: #606266;
+}
+
+.pages-control {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #dcdfe6;
+  background-color: #f4f4f5;
+  color: #606266;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.page-btn:hover:not(:disabled) {
+  color: #409eff;
+  border-color: #c6e2ff;
+}
+
+.page-btn:disabled {
+  color: #c0c4cc;
+  cursor: not-allowed;
+}
+
+.page-btn.active {
+  color: #fff;
+  background-color: #409eff;
+  border-color: #409eff;
+}
+
+.pages-size {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #606266;
+}
+
+.pages-size select {
+  padding: 6px 10px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+}
+
+/* 表单相关样式 */
+.pagination-form {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.hidden-submit {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* 分页器样式 */
+.simple-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  margin-top: 15px;
+  border-top: 1px solid #ebeef5;
+}
+
+.pager-left {
+  color: #606266;
+  font-size: 14px;
+  margin: 5px 0;
+}
+
+.pager-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 5px 0;
+}
+
+.page-link {
+  display: inline-block;
+  min-width: 28px;
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  color: #606266;
+  background: #f4f4f5;
+  border-radius: 2px;
+  border: 1px solid #d9d9d9;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: none;
+  padding: 0 9px;
+}
+
+.page-link:hover:not(.disabled) {
+  color: #409eff;
+  border-color: #c6e2ff;
+}
+
+.page-link.active {
+  color: #fff;
+  background-color: #409eff;
+  border-color: #409eff;
+  cursor: default;
+}
+
+.page-link.disabled {
+  color: #c0c4cc;
+  cursor: not-allowed;
+}
+
+.page-size-selector {
+  margin-left: 15px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #606266;
+  font-size: 13px;
+}
+
+.page-size-selector select {
+  border: 1px solid #dcdfe6;
+  border-radius: 2px;
+  padding: 0 8px;
+  height: 28px;
+  outline: none;
+  background-color: #fff;
+  color: #606266;
 }
 </style> 

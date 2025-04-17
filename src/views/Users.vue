@@ -682,13 +682,16 @@ const batchDisableUsers = () => {
 
 // 启用单个用户
 const enableUser = (row: any) => {
+  // 确保userId是用户ID而不是整个用户对象
+  const userId = row?.id ? row.id : row;
+  
   ElMessageBox.confirm('确定要激活该用户账号吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
     try {
-      const res = await updateUserStatus(row.id, 'active');
+      const res = await updateUserStatus(userId, 'active');
       if (res && res.code === 1) {
         ElMessage.success('用户账号已激活');
         fetchUserList();
@@ -809,14 +812,17 @@ const editUser = (id: string | number) => {
 };
 
 // 禁用用户
-const disableUser = (id: string | number) => {
+const disableUser = (id: any) => {
+  // 确保userId是用户ID而不是整个用户对象
+  const userId = id?.id ? id.id : id;
+  
   ElMessageBox.confirm('确定要将该用户标记为待删除吗？', '警告', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
     try {
-      const res = await updateUserStatus(id, 'pending_deletion');
+      const res = await updateUserStatus(userId, 'pending_deletion');
       if (res && res.code === 1) {
         ElMessage.success('用户已标记为待删除');
         fetchUserList();
