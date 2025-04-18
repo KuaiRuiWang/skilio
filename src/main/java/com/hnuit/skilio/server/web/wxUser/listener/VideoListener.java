@@ -23,15 +23,16 @@ public class VideoListener {
 
     @RabbitListener(queues = "skilio.video.queue")
     public void listenVideoQueueMessage(String msg) {
-        System.out.println("收到skilio.video.queue队列的消息:"+msg);
+        System.out.println("-------------收到skilio.video.queue队列的消息:"+msg);
         JSONObject jsonObject = JSONObject.parseObject(msg);
         String type = jsonObject.getString("type");
         if(type.equals("meetingCode")){
-            String meetingCode = jsonObject.getString("meetingCode");
+            String meetingCode = jsonObject.getString("code");
             String orderId = jsonObject.getString("orderId");
             ChatSessions chatSessions = chatSessionsService
                     .getOne(new QueryWrapper<ChatSessions>()
                     .eq("orders_id", orderId));
+            if(chatSessions == null)return;
             Long sessionsId = chatSessions.getId();
             Map<String, String> map = new HashMap<>();
             map.put("type", "meetingCode");

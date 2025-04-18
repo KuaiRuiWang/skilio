@@ -5,6 +5,7 @@ import com.hnuit.skilio.common.utils.uuid.UUID;
 import com.hnuit.skilio.server.web.common.pojo.vo.DateVO;
 import com.hnuit.skilio.server.web.common.service.CommonService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -33,6 +34,12 @@ public class CommonServiceImpl implements CommonService {
             "video/x-matroska" // mkv
     };
 
+    @Value("${skilio.minio.endpoint}")
+    private String minioEndpoint;
+
+    @Value("${skilio.minio.bucketName}")
+    private String minioBucketName;
+
     @Override
     public String uploadImage(MultipartFile file) {
 
@@ -42,14 +49,27 @@ public class CommonServiceImpl implements CommonService {
                 throw new FileException(MessageConstant.ILLEGAL_FILE_TYPE);
             }
 
-            // 2. 构建存储路径
-            String filePath = buildFilePath(file.getOriginalFilename(),"image/");
-            log.info("文件存储路径：{}", filePath);
+            // 2. 构建文件名和存储路径
+            String originalFilename = file.getOriginalFilename();
+            String suffix = "";
+            if (originalFilename != null && originalFilename.contains(".")) {
+                suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
+            }
 
-            // 3. 上传文件到 MinIO
-            MinIOUtils.uploadFile(MinIOUtils.bucketName, file, filePath, file.getContentType());
+            String fileName = UUID.randomUUID() + suffix;
+            String imagerPath = "image/" + fileName;
+
+            // 3. 确保avatar目录存在
+            if (!MinIOUtils.isFolderExist(MinIOUtils.bucketName, "image/")) {
+                MinIOUtils.createDir(MinIOUtils.bucketName, "image/");
+            }
+
+            // 4. 上传文件到MinIO
+            MinIOUtils.uploadFile(MinIOUtils.bucketName, file, imagerPath, file.getContentType());
+
+            // 5. 生成访问URL - 使用配置文件中的参数构建URL
             // 4. 生成访问URL
-            return MinIOUtils.getPresignedObjectUrl(MinIOUtils.bucketName, filePath);
+            return minioEndpoint + "/" + minioBucketName + "/" + imagerPath;
         } catch (Exception e) {
             e.printStackTrace();
             throw new FileException(MessageConstant.UPLOAD_FAILED);
