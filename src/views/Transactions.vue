@@ -79,6 +79,7 @@ const tableLoading = ref(false);
 // 状态选项
 const statusOptions = [
   { value: 'all', label: '全部' },
+  { value: 'teaching', label: '授课中' },
   { value: 'completed', label: '已完成' },
   { value: 'pending', label: '进行中' },
   { value: 'cancelled', label: '已取消' },
@@ -150,6 +151,9 @@ const loadTransactions = async () => {
     if (filters.status && filters.status !== 'all') {
       // 转换状态值为后端接受的格式
       switch (filters.status) {
+        case 'teaching':
+          params.status = '授课中';
+          break;
         case 'completed':
           params.status = '已完成';
           break;
@@ -394,6 +398,9 @@ const exportTransactionData = async () => {
     if (filters.status && filters.status !== 'all') {
       // 转换状态值为后端接受的格式
       switch (filters.status) {
+        case 'teaching':
+          params.status = '授课中';
+          break;
         case 'completed':
           params.status = '已完成';
           break;
@@ -485,6 +492,9 @@ const getStatusName = (status: string): string => {
     case 'completed':
     case '已完成':
       return '已完成';
+    case 'teaching':
+    case '授课中':
+      return '授课中';
     case 'pending':
     case '进行中':
       return '进行中';
@@ -512,6 +522,8 @@ const getStatusClass = (status: string): string => {
   switch (status) {
     case '已完成':
       return 'completed';
+    case '授课中':
+      return 'teaching';
     case '进行中':
       return 'pending';
     case '已取消':
@@ -1022,6 +1034,10 @@ onMounted(() => {
 
 .status-completed {
   background-color: #67c23a;
+}
+
+.status-teaching {
+  background-color: #E6A23C;
 }
 
 .status-pending {

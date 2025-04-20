@@ -252,7 +252,7 @@ const openAIAssistant = () => {
 const aiDialogVisible = ref(false);
 const aiInput = ref('');
 const aiMessages = ref<Array<{content: string, type: 'user' | 'assistant', time: string}>>([
-  { content: '你好，我是Skilio智能助手，有什么可以帮助你的吗？', type: 'assistant', time: formatTime(new Date()) }
+  { content: '你好，我是学链引擎智能助手，有什么可以帮助你的吗？', type: 'assistant', time: formatTime(new Date()) }
 ]);
 const aiLoading = ref(false);
 const chatContainerRef = ref<HTMLElement | null>(null);
@@ -350,7 +350,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
       <!-- Logo -->
       <div class="logo-container">
         <div class="logo">
-          Skilio<span class="dot">.</span>
+          学链引擎<span class="dot">.</span>
           <span class="logo-badge">管理端</span>
         </div>
       </div>
@@ -449,7 +449,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
     <!-- AI助手对话框 -->
     <el-dialog
       v-model="aiDialogVisible"
-      title="Skilio智能助手"
+      title="学链引擎智能助手"
       width="650px"
       class="ai-dialog"
       :close-on-click-modal="false"
@@ -460,7 +460,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
         <div class="ai-dialog-header">
           <div class="ai-logo">
             <span class="ai-icon-large">AI</span>
-            <span class="ai-title">Skilio智能助手</span>
+            <span class="ai-title">学链引擎智能助手</span>
           </div>
           <el-tooltip content="关闭" placement="top">
             <el-button 
@@ -493,7 +493,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
             </div>
             <div class="message-content">
               <div class="message-header">
-                <span class="message-sender">{{ message.type === 'user' ? currentUser.name : 'Skilio AI' }}</span>
+                <span class="message-sender">{{ message.type === 'user' ? currentUser.name : '学链引擎 AI' }}</span>
                 <span class="message-time">{{ message.time }}</span>
               </div>
               <div class="message-text" v-html="message.content.replace(/\n/g, '<br>')"></div>

@@ -88,7 +88,7 @@ onMounted(() => {
     <div class="login-content">
       <div class="login-left">
         <div class="brand-logo">
-          <span class="logo-text">Skilio<span class="dot">.</span></span>
+          <span class="logo-text">学链引擎<span class="dot">.</span></span>
           <span class="logo-badge">管理系统</span>
         </div>
         <div class="welcome-text">
@@ -157,7 +157,7 @@ onMounted(() => {
           </el-form>
           
           <div class="login-footer">
-            <p class="copyright">© Skilio. 版权所有</p>
+            <p class="copyright">© 学链引擎 版权所有</p>
             <p class="copyright">版本号：1.0</p>
             <p class="copyright">所有操作都会被记录，请谨慎操作</p>
           </div>
