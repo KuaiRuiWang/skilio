@@ -1,0 +1,29 @@
+# Maven 构建目录
+target/
+!target/*.jar
+
+# 版本控制文件
+.git/
+.gitignore
+
+# IDE 文件
+.idea/
+*.iml
+.vscode/
+.cursor/
+
+# 日志文件
+*.log
+
+# 临时文件
+*.tmp
+*.swp
+*.bak
+
+# 其他不需要的文件
+README.md
+HELP.md
+*.md
+docker-compose.yml
+Dockerfile
+.dockerignore 

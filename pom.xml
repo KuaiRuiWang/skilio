@@ -272,7 +272,6 @@
                 <version>${spring-boot.version}</version>
                 <configuration>
                     <mainClass>com.hnuit.skilio.SkilioApplication</mainClass>
-                    <skip>true</skip>
                 </configuration>
                 <executions>
                     <execution>

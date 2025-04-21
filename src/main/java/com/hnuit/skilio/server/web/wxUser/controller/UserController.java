@@ -28,7 +28,7 @@ import javax.annotation.Resource;
 import java.util.HashMap;
 
 @Slf4j
-@Tag(name = "微信用户管理", description = "微信用户相关接口")
+@Tag(name = "用户管理", description = "用户相关接口")
 @RestController("wxUserController")
 @RequestMapping("/wxUser/user")
 public class UserController {

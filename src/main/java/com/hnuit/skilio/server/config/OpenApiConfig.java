@@ -35,7 +35,7 @@ public class OpenApiConfig {
     @Bean
     public GroupedOpenApi wxUserApi() {
         return GroupedOpenApi.builder()
-                .group("微信端接口")
+                .group("移动端接口")
                 .packagesToScan(ControllerPackageNameConstant.WX_USER_CONTROLLER_MAPPER_PACKAGE_NAME) // 指定扫描包
                 .build();
     }
@@ -55,9 +55,9 @@ public class OpenApiConfig {
     public OpenAPI customOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("兴趣技能交换平台(简称:Skilio)项目接口文档")
+                        .title("学链引擎技能交换项目接口文档")
                         .version("1.0")
-                        .description("兴趣技能交换平台接口文档"))
+                        .description("学链引擎技能交换平台接口文档"))
                 .components(new Components()
                         .addSecuritySchemes("BearerAuth", new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)
