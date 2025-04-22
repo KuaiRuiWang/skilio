@@ -55,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { getLeaderboard, getCurrentUserRank } from '../api/leaderboard'
 import type { LeaderboardItemVO, UserRankVO } from '../api/leaderboard'
 import { ElMessage } from 'element-plus'
@@ -90,6 +90,7 @@ const total = ref(0)
 
 // 切换标签
 const switchTab = (tabId: string) => {
+  if (activeTab.value === tabId) return; // 避免重复点击同一标签
   activeTab.value = tabId
   currentPage.value = 1 // 切换标签时重置页码
   fetchLeaderboardData()
@@ -191,11 +192,6 @@ const fetchUserRankInfo = async () => {
     }
   }
 }
-
-// 监听标签变化，重新获取数据
-watch(activeTab, () => {
-  fetchLeaderboardData()
-})
 
 // 组件挂载时获取数据
 onMounted(() => {
