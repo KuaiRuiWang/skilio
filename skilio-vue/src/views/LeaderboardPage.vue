@@ -16,63 +16,37 @@
           </div>
         </div>
 
-        <!-- 教学排行榜 -->
-        <div v-show="activeTab === 'teaching'" class="leaderboard-content">
+        <!-- 加载中状态 -->
+        <div v-if="loading" class="loading-container">
+          <el-skeleton :rows="5" animated />
+        </div>
+
+        <!-- 排行榜内容 -->
+        <div v-else class="leaderboard-content">
           <div class="leaderboard-list">
-            <div v-for="(user, index) in teachingRanking" :key="user.id"
-              :class="['leaderboard-item', user.isMe ? 'my-rank' : '']">
-              <div :class="['rank', getRankClass(index + 1)]">{{ index + 1 }}</div>
+            <div v-for="item in currentRanking" :key="item.userId"
+              :class="['leaderboard-item', item.isCurrentUser ? 'my-rank' : '']">
+              <div :class="['rank', getRankClass(item.rank)]">{{ item.rank }}</div>
               <div class="user-info">
                 <div class="user-avatar">
-                  <el-avatar :src="user.avatar" :size="50"></el-avatar>
+                  <el-avatar :src="item.avatarUrl || defaultAvatar" :size="50"></el-avatar>
                 </div>
                 <div class="user-detail">
-                  <div class="user-name">{{ user.name }}</div>
+                  <div class="user-name">{{ item.name }}</div>
                 </div>
               </div>
-              <div class="score">{{ user.score }}<div class="score-desc">教授课程数</div>
+              <div class="score">{{ item.value }}
+                <div class="score-desc">
+                  {{ getScoreDesc() }}
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- 学习排行榜 -->
-        <div v-show="activeTab === 'learning'" class="leaderboard-content">
-          <div class="leaderboard-list">
-            <div v-for="(user, index) in learningRanking" :key="user.id"
-              :class="['leaderboard-item', user.isMe ? 'my-rank' : '']">
-              <div :class="['rank', getRankClass(index + 1)]">{{ index + 1 }}</div>
-              <div class="user-info">
-                <div class="user-avatar">
-                  <el-avatar :src="user.avatar" :size="50"></el-avatar>
-                </div>
-                <div class="user-detail">
-                  <div class="user-name">{{ user.name }}</div>
-                </div>
-              </div>
-              <div class="score">{{ user.score }}<div class="score-desc">学习课程数</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 技能币排行榜 -->
-        <div v-show="activeTab === 'coins'" class="leaderboard-content">
-          <div class="leaderboard-list">
-            <div v-for="(user, index) in coinsRanking" :key="user.id"
-              :class="['leaderboard-item', user.isMe ? 'my-rank' : '']">
-              <div :class="['rank', getRankClass(index + 1)]">{{ index + 1 }}</div>
-              <div class="user-info">
-                <div class="user-avatar">
-                  <el-avatar :src="user.avatar" :size="50"></el-avatar>
-                </div>
-                <div class="user-detail">
-                  <div class="user-name">{{ user.name }}</div>
-                </div>
-              </div>
-              <div class="score">{{ user.score }}<div class="score-desc">技能币数</div>
-              </div>
-            </div>
+          <!-- 分页器 -->
+          <div class="pagination-container">
+            <el-pagination :current-page="currentPage" :page-size="pageSize" layout="prev, pager, next, jumper"
+              :total="total" @size-change="handleSizeChange" @current-change="handleCurrentChange" />
           </div>
         </div>
       </div>
@@ -81,25 +55,44 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import { getLeaderboard, getCurrentUserRank } from '../api/leaderboard'
+import type { LeaderboardItemVO, UserRankVO } from '../api/leaderboard'
+import { ElMessage } from 'element-plus'
 
 defineOptions({
   name: 'LeaderboardPage'
 })
 
+// 默认头像
+const defaultAvatar = 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'
+
 // 当前激活的标签
-const activeTab = ref('teaching')
+const activeTab = ref('teach')
 
 // 标签列表
 const tabs = [
-  { id: 'teaching', name: '教学排行' },
-  { id: 'learning', name: '学习排行' },
-  { id: 'coins', name: '技能币排行' }
+  { id: 'teach', name: '教学排行' },
+  { id: 'learn', name: '学习排行' },
+  { id: 'skill', name: '技能币排行' }
 ]
+
+// 排行榜数据
+const leaderboardData = ref<LeaderboardItemVO[]>([])
+// 当前用户在各排行榜中的排名信息
+const userRankInfo = ref<UserRankVO | null>(null)
+// 加载状态
+const loading = ref(false)
+// 分页相关
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
 
 // 切换标签
 const switchTab = (tabId: string) => {
   activeTab.value = tabId
+  currentPage.value = 1 // 切换标签时重置页码
+  fetchLeaderboardData()
 }
 
 // 获取排名样式类
@@ -110,123 +103,105 @@ const getRankClass = (rank: number) => {
   return 'rank-other'
 }
 
-// 教学排行榜数据
-const teachingRanking = [
-  {
-    id: 1,
-    name: '林小美',
-    avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
-    level: 'Lv.8',
-    score: 238,
-    isMe: false,
-    teachingCount: 12
-  },
-  {
-    id: 2,
-    name: '张大山',
-    avatar: 'https://randomuser.me/api/portraits/men/22.jpg',
-    level: 'Lv.7',
-    score: 186,
-    isMe: false,
-    teachingCount: 10
-  },
-  {
-    id: 3,
-    name: '王小琳',
-    avatar: 'https://randomuser.me/api/portraits/women/29.jpg',
-    level: 'Lv.6',
-    score: 153,
-    isMe: false,
-    teachingCount: 8
-  },
-  {
-    id: 4,
-    name: '刘天成',
-    avatar: 'https://randomuser.me/api/portraits/men/76.jpg',
-    level: 'Lv.6',
-    score: 142,
-    isMe: false,
-    teachingCount: 7
-  },
-  {
-    id: 5,
-    name: '赵小颖',
-    avatar: 'https://randomuser.me/api/portraits/women/12.jpg',
-    level: 'Lv.5',
-    score: 128,
-    isMe: false,
-    teachingCount: 6
-  },
-  {
-    id: 6,
-    name: '我',
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    level: 'Lv.3',
-    score: 37,
-    isMe: true,
-    teachingCount: 2
+// 获取分数描述
+const getScoreDesc = () => {
+  switch (activeTab.value) {
+    case 'teach':
+      return '教授课程数'
+    case 'learn':
+      return '学习课程数'
+    case 'skill':
+      return '技能币数'
+    default:
+      return ''
   }
-]
+}
 
-// 学习排行榜数据
-const learningRanking = [
-  {
-    id: 1,
-    name: '陈学者',
-    avatar: 'https://randomuser.me/api/portraits/men/28.jpg',
-    score: 312,
-    isMe: false
-  },
-  {
-    id: 2,
-    name: '李勤奋',
-    avatar: 'https://randomuser.me/api/portraits/women/28.jpg',
-    score: 287,
-    isMe: false
-  },
-  {
-    id: 3,
-    name: '王好学',
-    avatar: 'https://randomuser.me/api/portraits/men/29.jpg',
-    score: 245,
-    isMe: false
-  },
-  {
-    id: 4,
-    name: '我',
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    score: 76,
-    isMe: true
-  }
-]
+// 计算当前排行榜数据
+const currentRanking = computed(() => {
+  return leaderboardData.value
+})
 
-// 技能币排行榜数据
-const coinsRanking = [
-  {
-    id: 1,
-    name: '赵富豪',
-    avatar: 'https://randomuser.me/api/portraits/men/42.jpg',
-    score: 1000,
-    completedCount: 20,
-    isMe: false
-  },
-  {
-    id: 2,
-    name: '钱多多',
-    avatar: 'https://randomuser.me/api/portraits/women/45.jpg',
-    score: 800,
-    completedCount: 15,
-    isMe: false
-  },
-  {
-    id: 3,
-    name: '我',
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    score: 500,
-    completedCount: 8,
-    isMe: true
+// 处理页大小变化
+const handleSizeChange = (newSize: number) => {
+  pageSize.value = newSize
+  fetchLeaderboardData()
+}
+
+// 处理页码变化
+const handleCurrentChange = (newPage: number) => {
+  currentPage.value = newPage
+  fetchLeaderboardData()
+}
+
+// 获取排行榜数据
+const fetchLeaderboardData = async () => {
+  loading.value = true
+  try {
+    const response = await getLeaderboard(activeTab.value, currentPage.value, pageSize.value)
+    // 确保response有效并包含必要字段
+    if (response && Array.isArray(response.list)) {
+      leaderboardData.value = response.list
+      total.value = response.total || 0
+
+      // 如果当前页中没有当前用户，但API返回了currentUser，则添加到列表中
+      if (response.currentUser && !leaderboardData.value.some(item => item.isCurrentUser)) {
+        // 根据需要决定是否添加当前用户到列表中
+        // leaderboardData.value.push(response.currentUser)
+      }
+    } else {
+      console.error('排行榜数据格式不正确:', response)
+      ElMessage.warning('排行榜数据格式不正确，请稍后重试')
+      leaderboardData.value = []
+      total.value = 0
+    }
+  } catch (error) {
+    console.error('获取排行榜数据失败:', error)
+    ElMessage.error('获取排行榜数据失败，请稍后重试')
+    leaderboardData.value = []
+    total.value = 0
+  } finally {
+    loading.value = false
   }
-]
+}
+
+// 获取当前用户排名信息
+const fetchUserRankInfo = async () => {
+  try {
+    const response = await getCurrentUserRank()
+    // 确保response有效并包含必要字段
+    if (response &&
+      (response.teachRank || response.learnRank || response.skillRank)) {
+      userRankInfo.value = response
+    } else {
+      console.error('用户排名信息格式不正确:', response)
+      userRankInfo.value = {
+        teachRank: { rank: 0, total: 0, value: 0 },
+        learnRank: { rank: 0, total: 0, value: 0 },
+        skillRank: { rank: 0, total: 0, value: 0 }
+      }
+    }
+  } catch (error) {
+    console.error('获取用户排名信息失败:', error)
+    ElMessage.error('获取用户排名信息失败，请稍后重试')
+    userRankInfo.value = {
+      teachRank: { rank: 0, total: 0, value: 0 },
+      learnRank: { rank: 0, total: 0, value: 0 },
+      skillRank: { rank: 0, total: 0, value: 0 }
+    }
+  }
+}
+
+// 监听标签变化，重新获取数据
+watch(activeTab, () => {
+  fetchLeaderboardData()
+})
+
+// 组件挂载时获取数据
+onMounted(() => {
+  fetchLeaderboardData()
+  fetchUserRankInfo()
+})
 </script>
 
 <style scoped>
@@ -374,6 +349,76 @@ const coinsRanking = [
 .my-rank {
   background-color: #f0f3ff;
   border: 2px dashed #4a6bff;
+}
+
+/* 加载中状态 */
+.loading-container {
+  padding: 20px;
+}
+
+/* 分页容器 */
+.pagination-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+  padding: 10px 0;
+}
+
+/* 自定义分页样式 */
+:deep(.el-pagination) {
+  --el-pagination-button-bg-color: white;
+  --el-pagination-hover-color: #4a6bff;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 10px 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border-left: 3px solid #4a6bff;
+}
+
+:deep(.el-pagination .el-pager li) {
+  min-width: 32px;
+  height: 32px;
+  line-height: 32px;
+  border-radius: 4px;
+  margin: 0 3px;
+  transition: all 0.3s;
+}
+
+:deep(.el-pagination .el-pager li.is-active) {
+  background-color: #4a6bff;
+  color: white;
+  font-weight: 500;
+  border-radius: 4px;
+}
+
+:deep(.el-pagination .el-pager li:not(.is-active):hover) {
+  color: #4a6bff;
+}
+
+:deep(.el-pagination .btn-prev),
+:deep(.el-pagination .btn-next) {
+  background-color: transparent;
+  color: #606266;
+  border: none;
+  font-weight: normal;
+  min-width: 32px;
+  height: 32px;
+  transition: all 0.3s;
+}
+
+:deep(.el-pagination .btn-prev:hover),
+:deep(.el-pagination .btn-next:hover) {
+  color: #4a6bff;
+}
+
+:deep(.el-pagination .el-icon) {
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+:deep(.el-pagination .btn-prev:disabled),
+:deep(.el-pagination .btn-next:disabled) {
+  color: #C0C4CC;
 }
 
 /* 响应式设计 */
