@@ -41,7 +41,7 @@ public class SkillCourseController {
     @GetMapping("/recommended")
     public Result<List<CourseWithUserVO>> getRecommendedCourses(
             @RequestParam Integer type,
-            @RequestParam Integer categoryId,
+            @RequestParam Long categoryId,
             @RequestParam(required = false) String searchKeyword // 添加搜索关键字参数
     ) {
         log.info("筛选的类型为：{}，分类ID为：{}，搜索关键字为：{}",
@@ -56,8 +56,7 @@ public class SkillCourseController {
         }
 
         // 调用课程服务获取推荐课程列表，传入type、categoryId和searchKeyword
-        List<CourseWithUserVO> courses = skillCourseDomainService.getRecommendedCourses(type, categoryId,
-                searchKeyword);
+        List<CourseWithUserVO> courses = skillCourseDomainService.getRecommendedCourses(type, categoryId, searchKeyword);
 
         // 返回包含推荐课程列表的成功结果
         return Result.success(courses);

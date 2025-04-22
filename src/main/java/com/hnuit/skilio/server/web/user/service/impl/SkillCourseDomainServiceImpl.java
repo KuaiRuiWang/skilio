@@ -48,7 +48,7 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
     @Resource
     private SkillCoursesMapper skillCoursesMapper; // 注入 SkillCoursesMapper
 
-    public List<CourseWithUserVO> getRecommendedCourses(Integer type, Integer categoryId, String searchKeyword) {
+    public List<CourseWithUserVO> getRecommendedCourses(Integer type, Long categoryId, String searchKeyword) {
 
         // 1. 如果有搜索关键字，先查询匹配的用户ID
         Set<Long> matchedUserIds = null;

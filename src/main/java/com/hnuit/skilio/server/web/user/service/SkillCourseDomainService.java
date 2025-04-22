@@ -17,7 +17,7 @@ public interface SkillCourseDomainService {
      * @param searchKeyword 搜索关键字，用于模糊匹配课程名和用户名，可选参数
      * @return 带用户信息的课程列表
      */
-    List<CourseWithUserVO> getRecommendedCourses(Integer type, Integer categoryId, String searchKeyword);
+    List<CourseWithUserVO> getRecommendedCourses(Integer type, Long categoryId, String searchKeyword);
 
     /**
      * 根据课程id查询课程详细信息
