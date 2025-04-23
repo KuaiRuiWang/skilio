@@ -17,18 +17,18 @@ import lombok.NoArgsConstructor;
 @ApiModel(description = "导航栏用户信息VO")
 public class NavbarInfoVO {
 
-    @ApiModelProperty("用户ID")
-    private Long userId;
+  @ApiModelProperty("用户ID")
+  private Long userId;
 
-    @ApiModelProperty("用户名")
-    private String username;
+  @ApiModelProperty("用户名")
+  private String username;
 
-    @ApiModelProperty("用户头像URL")
-    private String avatar;
+  @ApiModelProperty("用户头像URL")
+  private String avatar;
 
-    @ApiModelProperty("技能币余额")
-    private Integer skillCoinBalance;
+  @ApiModelProperty("技能币余额")
+  private Integer skillCoinBalance;
 
-    @ApiModelProperty("未读消息数")
-    private Integer unreadMessageCount;
-} 
+  @ApiModelProperty("未读消息数")
+  private Integer unreadMessageCount;
+}
