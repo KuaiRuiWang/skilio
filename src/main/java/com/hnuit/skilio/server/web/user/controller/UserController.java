@@ -8,7 +8,10 @@ import com.hnuit.skilio.pojo.dto.UserLoginDTO;
 import com.hnuit.skilio.pojo.dto.UserSignInDTO;
 import com.hnuit.skilio.pojo.vo.UserLoginVO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
+import com.hnuit.skilio.server.web.user.pojo.vo.NavbarInfoVO;
 import com.hnuit.skilio.server.web.user.service.UserDomainService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,12 +20,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 
+/**
+ * <p>
+ * 用户控制器
+ * </p>
+ *
+ * @author Gemini
+ */
 @Slf4j
 @Tag(name = "网页端用户管理", description = "网页端用户相关接口")
+@Api(tags = "用户接口")
 @RestController("webUserController")
-@RequestMapping("/user/user")
+@RequestMapping("/api/v1/users")
 public class UserController {
 
     @Resource
@@ -31,16 +43,28 @@ public class UserController {
     @Resource
     private JwtProperties jwtProperties;
 
+    /**
+     * 获取导航栏信息
+     * 
+     * @return 导航栏用户信息VO
+     */
+    @GetMapping("/navbar")
+    @ApiOperation(value = "获取导航栏信息", notes = "获取当前登录用户的导航栏信息，包括用户ID、用户名、头像、技能币余额和未读消息数")
+    public Result<NavbarInfoVO> getNavbarInfo() {
+        log.info("获取导航栏信息");
+        NavbarInfoVO navbarInfo = userDomainService.getNavbarInfo();
+        return Result.success(navbarInfo);
+    }
+
     @Operation(summary = "网页端用户登录", description = "网页端用户登录")
     @PostMapping("/login")
     public Result<UserLoginVO> login(
-            @Parameter(name = "userLoginDTO", description = "网页端用户登录参数")
-            @RequestBody UserLoginDTO userLoginDTO) {
-        User user= userDomainService.login(userLoginDTO);
+            @Parameter(name = "userLoginDTO", description = "网页端用户登录参数") @RequestBody UserLoginDTO userLoginDTO) {
+        User user = userDomainService.login(userLoginDTO);
         log.info("用户登录成功{}", user);
-        //生成jwt令牌
+        // 生成jwt令牌
         HashMap<String, Object> claims = new HashMap<>();
-        claims.put(JwtClaimsConstant.USER_ID,user.getId());
+        claims.put(JwtClaimsConstant.USER_ID, user.getId());
         String jwt = JwtUtil.createJWT(jwtProperties.getUserSecretKey(), jwtProperties.getUserTtl(), claims);
         // 封装VO
         UserLoginVO userLoginVO = UserLoginVO.builder()
@@ -55,15 +79,13 @@ public class UserController {
     @Operation(summary = "网页端用户注册", description = "网页端用户注册")
     @PostMapping("/signUp")
     public Result<String> signIn(
-            @Parameter(name = "userSignInDTO", description = "网页端用户注册参数")
-            @RequestBody UserSignInDTO userSignInDTO){
+            @Parameter(name = "userSignInDTO", description = "网页端用户注册参数") @RequestBody UserSignInDTO userSignInDTO) {
         userDomainService.signUp(userSignInDTO);
         return Result.success();
     }
 
-
     @GetMapping("/testToken")
-    public Result<String> testToken(){
+    public Result<String> testToken() {
         return Result.success("Token可用通过认证");
     }
 }

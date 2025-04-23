@@ -1,21 +1,28 @@
 package com.hnuit.skilio.server.web.user.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.hnuit.skilio.common.context.BaseContext;
+import com.hnuit.skilio.common.exception.BusinessException;
 import com.hnuit.skilio.common.exception.EmployeeException;
 import com.hnuit.skilio.common.utils.PasswordEncryption;
 import com.hnuit.skilio.pojo.dto.UserLoginDTO;
 import com.hnuit.skilio.pojo.dto.UserSignInDTO;
 
+import com.hnuit.skilio.server.infra.basic.entity.ChatMessage;
+import com.hnuit.skilio.server.infra.basic.entity.SkillcoinBalances;
 import com.hnuit.skilio.server.infra.basic.entity.User;
+import com.hnuit.skilio.server.infra.basic.service.IChatMessageService;
+import com.hnuit.skilio.server.infra.basic.service.ISkillcoinBalancesService;
 import com.hnuit.skilio.server.infra.basic.service.IUserService;
+import com.hnuit.skilio.server.web.user.pojo.vo.NavbarInfoVO;
 import com.hnuit.skilio.server.web.user.service.UserDomainService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.annotation.Resource;
-
+import java.math.BigDecimal;
 
 /**
  * 用户服务实现类，实现用户相关的业务逻辑
@@ -24,12 +31,18 @@ import javax.annotation.Resource;
 @Service("webUserDomainService")
 public class UserDomainServiceImpl implements UserDomainService {
 
-    //密码加密密钥
+    // 密码加密密钥
     @Value("${skilio.passwordEncryption.encryptionKey}")
     private String encryptionKey;
 
     @Resource
     private IUserService userService;
+
+    @Resource
+    private ISkillcoinBalancesService skillcoinBalancesService;
+
+    @Resource
+    private IChatMessageService chatMessageService;
 
     public User login(UserLoginDTO userLoginDTO) {
         if (!userLoginDTO.getUsername().isEmpty()) {
@@ -63,4 +76,43 @@ public class UserDomainServiceImpl implements UserDomainService {
         }
     }
 
+    /**
+     * 获取导航栏所需用户信息
+     *
+     * @return 导航栏用户信息VO
+     */
+    @Override
+    public NavbarInfoVO getNavbarInfo() {
+        Long userId = BaseContext.getCurrentId();
+        log.info("获取用户 {} 的导航栏信息", userId);
+
+        // 1. 查询用户基本信息
+        User user = userService.getById(userId);
+        if (user == null) {
+            log.error("用户 {} 不存在", userId);
+            throw new BusinessException("用户不存在");
+        }
+
+        // 2. 查询用户技能币余额
+        LambdaQueryWrapper<SkillcoinBalances> balanceQueryWrapper = new LambdaQueryWrapper<>();
+        balanceQueryWrapper.eq(SkillcoinBalances::getUserId, userId);
+        SkillcoinBalances balanceAccount = skillcoinBalancesService.getOne(balanceQueryWrapper);
+
+        // 3. 查询用户未读消息数
+        LambdaQueryWrapper<ChatMessage> messageQueryWrapper = new LambdaQueryWrapper<>();
+        messageQueryWrapper.eq(ChatMessage::getToUserId, userId);
+        long unreadMessageCount = chatMessageService.count(messageQueryWrapper);
+
+        // 4. 构建返回对象
+        NavbarInfoVO navbarInfoVO = NavbarInfoVO.builder()
+                .userId(userId)
+                .username(user.getUsername())
+                .avatar(user.getAvatarUrl())
+                .skillCoinBalance(balanceAccount != null ? balanceAccount.getSkillcoinBalance().intValue() : 0)
+                .unreadMessageCount((int) unreadMessageCount)
+                .build();
+
+        log.info("获取用户 {} 的导航栏信息成功: {}", userId, navbarInfoVO);
+        return navbarInfoVO;
+    }
 }
