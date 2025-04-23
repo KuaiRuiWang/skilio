@@ -85,7 +85,8 @@
           <div class="form-group">
             <label class="form-label">总价格<span>*</span></label>
             <div class="price-input">
-              <el-input-number v-model="teachForm.price" :min="0" :max="10000" />
+              <el-input-number v-model="teachForm.price" :min="0" :max="10000" :precision="0"
+                :controls-position="'right'" :step="1" @change="handleTeachPriceChange" />
               <div class="price-unit">技能币</div>
             </div>
             <div class="form-hint">合理的价格更容易获得匹配</div>
@@ -174,7 +175,8 @@
           <div class="form-group">
             <label class="form-label">总价格<span>*</span></label>
             <div class="price-input">
-              <el-input-number v-model="learnForm.price" :min="0" :max="10000" />
+              <el-input-number v-model="learnForm.price" :min="0" :max="10000" :precision="0"
+                :controls-position="'right'" :step="1" @change="handleLearnPriceChange" />
               <div class="price-unit">技能币</div>
             </div>
             <div class="form-hint">合理的价格更容易获得匹配</div>
@@ -268,6 +270,28 @@ const learnForm = reactive({
   description: '',
   price: 0,
 })
+
+// 确保价格始终为整数
+const handlePriceChange = (value: any) => {
+  if (value !== undefined && !Number.isInteger(Number(value))) {
+    // 不自动转换为整数，而是提示用户
+    ElMessage.warning({
+      message: '请输入整数，小数价格将无法提交',
+      duration: 3000
+    })
+    // 不重置价格，让用户自己修改
+  }
+}
+
+// 处理教学价格变更
+const handleTeachPriceChange = (value: any) => {
+  handlePriceChange(value)
+}
+
+// 处理学习价格变更
+const handleLearnPriceChange = (value: any) => {
+  handlePriceChange(value)
+}
 
 const coverUrl = ref('')
 // 为"想学习"添加封面URL
@@ -488,6 +512,15 @@ const publishSkill = async (formType: 'teach' | 'learn') => {
 
     if (!form.description) {
       ElMessage.error('请填写描述')
+      return
+    }
+
+    // 检查价格是否为整数
+    if (!Number.isInteger(form.price) || form.price !== Math.floor(form.price)) {
+      ElMessageBox.alert('技能币必须为整数，请重新填写', '格式错误', {
+        confirmButtonText: '确定',
+        type: 'warning',
+      })
       return
     }
 
