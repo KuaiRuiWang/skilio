@@ -5,17 +5,23 @@
       <div class="nav-links">
         <router-link to="/discover" class="nav-link" active-class="active">发现</router-link>
         <router-link to="/match" class="nav-link" active-class="active">匹配</router-link>
-        <router-link to="/messages" class="nav-link" active-class="active">消息</router-link>
+        <router-link to="/messages" class="nav-link" active-class="active">
+          消息
+          <span v-if="navbarInfo && navbarInfo.unreadMessageCount > 0" class="message-badge">
+            {{ navbarInfo.unreadMessageCount > 99 ? '99+' : navbarInfo.unreadMessageCount }}
+          </span>
+        </router-link>
         <router-link to="/leaderboard" class="nav-link" active-class="active">排行榜</router-link>
       </div>
       <div class="user-actions" v-if="userStore.isLoggedIn">
         <router-link to="/wallet" class="skill-coin">
           <el-icon>
             <Money />
-          </el-icon> 技能币 120
+          </el-icon> 技能币 {{ navbarInfo?.skillCoinBalance || 0 }}
         </router-link>
         <router-link to="/profile" class="avatar">
-          <el-avatar :size="36" :src="userData?.avatar || 'https://randomuser.me/api/portraits/men/32.jpg'"></el-avatar>
+          <el-avatar :size="36"
+            :src="navbarInfo?.avatar || 'https://randomuser.me/api/portraits/men/32.jpg'"></el-avatar>
         </router-link>
         <router-link to="/settings" class="settings-link" title="设置">
           <el-icon>
@@ -34,22 +40,47 @@
 <script setup lang="ts">
 import { Money, Setting } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
-import { computed } from 'vue'
-
-// 用户类型定义
-interface UserData {
-  id: number;
-  username: string;
-  avatar?: string;
-  [key: string]: any;
-}
+import { ref, onMounted, watch } from 'vue'
+import { getNavbarInfo } from '../api/auth'
+import type { NavbarInfoVO } from '../api/auth'
 
 defineOptions({
   name: 'NavBar'
 })
 
 const userStore = useUserStore()
-const userData = computed<UserData | null>(() => userStore.getUser)
+const navbarInfo = ref<NavbarInfoVO | null>(null)
+
+// 获取导航栏信息
+const fetchNavbarInfo = async () => {
+  if (userStore.isLoggedIn) {
+    try {
+      console.log('开始获取导航栏信息...')
+      const data = await getNavbarInfo()
+      console.log('获取到的导航栏信息:', data)
+      navbarInfo.value = data
+    } catch (error) {
+      console.error('获取导航栏信息失败:', error)
+    }
+  } else {
+    console.log('用户未登录，不获取导航栏信息')
+    navbarInfo.value = null
+  }
+}
+
+// 组件挂载时获取导航栏信息
+onMounted(() => {
+  fetchNavbarInfo()
+})
+
+// 监听登录状态变化，当用户登录时重新获取信息
+watch(() => userStore.isLoggedIn, (newValue) => {
+  if (newValue) {
+    fetchNavbarInfo()
+  } else {
+    navbarInfo.value = null
+  }
+})
 </script>
 
 <style scoped>
@@ -116,6 +147,22 @@ const userData = computed<UserData | null>(() => userStore.getUser)
   width: 100%;
   height: 2px;
   background-color: #4a6bff;
+}
+
+.message-badge {
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  background-color: #ff6b4a;
+  color: white;
+  font-size: 10px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
 }
 
 .user-actions {
