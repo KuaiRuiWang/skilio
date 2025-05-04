@@ -41,6 +41,8 @@ export interface NavbarInfoVO {
    */
   avatar: string
 
+  
+
   /**
    * 技能币余额
    */

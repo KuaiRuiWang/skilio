@@ -21,7 +21,7 @@ router.beforeEach((to, from, next) => {
     // 未登录情况处理
     // 检查是否是白名单路径或包含在白名单路径中（比如/skill/:id）
     const inWhiteList = whiteList.some(path => to.path === path || (path === '/skill' && to.path.startsWith(path)))
-    
+
     if (inWhiteList) {
       // 在白名单中的路径，直接放行
       next()

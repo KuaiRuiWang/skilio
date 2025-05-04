@@ -4,18 +4,18 @@
       <!-- 个人信息卡片 -->
       <div class="profile-header">
         <div class="profile-avatar">
-          <el-avatar :size="120" src="https://randomuser.me/api/portraits/men/32.jpg"></el-avatar>
+          <el-avatar :size="120" :src="userInfo.avatar"></el-avatar>
         </div>
         <div class="profile-info">
-          <h2 class="profile-name">张三</h2>
-          <p class="profile-bio">北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。</p>
+          <h2 class="profile-name">{{ userInfo.name }}</h2>
+          <p class="profile-bio">{{ userInfo.bio }}</p>
           <div class="profile-stats">
             <div class="stat-item">
-              <div class="stat-value">12</div>
+              <div class="stat-value">{{ userInfo.teachCount }}</div>
               <div class="stat-label">已教课程</div>
             </div>
             <div class="stat-item">
-              <div class="stat-value">8</div>
+              <div class="stat-value">{{ userInfo.learnCount }}</div>
               <div class="stat-label">已学课程</div>
             </div>
           </div>
@@ -266,7 +266,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import {
   Wallet, Plus, SwitchButton, Star, User,
   Collection, Medal, OfficeBuilding, Trophy
@@ -274,6 +274,8 @@ import {
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { getCurrentUserRank } from '../api/leaderboard'
+import { getNavbarInfo } from '../api/auth'
 
 defineOptions({
   name: 'ProfilePage'
@@ -284,6 +286,14 @@ const userStore = useUserStore()
 
 // 技能币余额
 const skillCoinBalance = ref(120)
+// 个人信息
+const userInfo = ref({
+  name: '张三',
+  bio: '北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。',
+  teachCount: 12,
+  learnCount: 8,
+  avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
+})
 
 // 技能标签页
 const activeTab = ref('teach')
@@ -451,6 +461,64 @@ const logout = () => {
   // 跳转到登录页
   router.push('/login');
 }
+
+// 获取用户排名和导航栏信息
+onMounted(async () => {
+  try {
+    // 获取排名信息
+    const rankInfo = await getCurrentUserRank()
+    console.log('获取到的用户排名信息:', rankInfo)
+
+    if (rankInfo) {
+      // 从排行榜中获取技能币余额
+      if (rankInfo.skillRank && rankInfo.skillRank.value !== undefined) {
+        skillCoinBalance.value = Number(rankInfo.skillRank.value) || 120
+      }
+
+      // 从排行榜中获取已教课程数量
+      if (rankInfo.teachRank && rankInfo.teachRank.value !== undefined) {
+        userInfo.value.teachCount = Number(rankInfo.teachRank.value) || 0
+      }
+
+      // 从排行榜中获取已学课程数量
+      if (rankInfo.learnRank && rankInfo.learnRank.value !== undefined) {
+        userInfo.value.learnCount = Number(rankInfo.learnRank.value) || 0
+      }
+
+      console.log('从排行榜获取的数据:', {
+        技能币: skillCoinBalance.value,
+        已教课程: userInfo.value.teachCount,
+        已学课程: userInfo.value.learnCount
+      })
+    }
+
+    // 获取导航栏信息
+    const navbarInfo = await getNavbarInfo()
+    if (navbarInfo) {
+      if (navbarInfo.skillCoinBalance !== undefined) {
+        skillCoinBalance.value = navbarInfo.skillCoinBalance
+      }
+
+      // 更新用户其他信息
+      if (navbarInfo.username) {
+        userInfo.value.name = navbarInfo.username
+      }
+
+      if (navbarInfo.avatar) {
+        userInfo.value.avatar = navbarInfo.avatar
+      }
+    }
+
+    console.log('用户信息加载成功:', {
+      用户名: userInfo.value.name,
+      技能币: skillCoinBalance.value,
+      教学课程: userInfo.value.teachCount,
+      学习课程: userInfo.value.learnCount
+    })
+  } catch (error) {
+    console.error('获取用户信息失败:', error)
+  }
+})
 </script>
 
 <style scoped>
