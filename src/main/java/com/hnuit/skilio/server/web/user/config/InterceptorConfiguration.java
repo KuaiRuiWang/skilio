@@ -24,6 +24,7 @@ public class InterceptorConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/user/user/login",
                         "/user/user/signUp",
+                        "/api/v1/users/login",
                         "/course/course/recommended",
                         "/course/course/details/**",
                         "/course/course/related",
