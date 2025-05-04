@@ -285,14 +285,14 @@ const router = useRouter()
 const userStore = useUserStore()
 
 // 技能币余额
-const skillCoinBalance = ref(120)
+const skillCoinBalance = ref(0)
 // 个人信息
 const userInfo = ref({
-  name: '张三',
-  bio: '北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。',
-  teachCount: 12,
-  learnCount: 8,
-  avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
+  name: '',
+  bio: '',
+  teachCount: 0,
+  learnCount: 0,
+  avatar: 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png' // 默认头像
 })
 
 // 技能标签页
@@ -463,62 +463,64 @@ const logout = () => {
 }
 
 // 获取用户排名和导航栏信息
-onMounted(async () => {
-  try {
-    // 获取排名信息
-    const rankInfo = await getCurrentUserRank()
-    console.log('获取到的用户排名信息:', rankInfo)
+onMounted(() => {
+  // 立即异步加载数据，但不阻塞页面渲染
+  fetchUserData()
+})
 
-    if (rankInfo) {
+// 异步获取用户数据的函数
+const fetchUserData = async () => {
+  try {
+    // 同时发起多个请求以加快加载速度
+    const [rankInfo, navbarInfo] = await Promise.allSettled([
+      getCurrentUserRank(),
+      getNavbarInfo()
+    ])
+
+    // 处理排行榜信息
+    if (rankInfo.status === 'fulfilled' && rankInfo.value) {
       // 从排行榜中获取技能币余额
-      if (rankInfo.skillRank && rankInfo.skillRank.value !== undefined) {
-        skillCoinBalance.value = Number(rankInfo.skillRank.value) || 120
+      if (rankInfo.value.skillRank && rankInfo.value.skillRank.value !== undefined) {
+        skillCoinBalance.value = Number(rankInfo.value.skillRank.value) || 0
       }
 
       // 从排行榜中获取已教课程数量
-      if (rankInfo.teachRank && rankInfo.teachRank.value !== undefined) {
-        userInfo.value.teachCount = Number(rankInfo.teachRank.value) || 0
+      if (rankInfo.value.teachRank && rankInfo.value.teachRank.value !== undefined) {
+        userInfo.value.teachCount = Number(rankInfo.value.teachRank.value) || 0
       }
 
       // 从排行榜中获取已学课程数量
-      if (rankInfo.learnRank && rankInfo.learnRank.value !== undefined) {
-        userInfo.value.learnCount = Number(rankInfo.learnRank.value) || 0
+      if (rankInfo.value.learnRank && rankInfo.value.learnRank.value !== undefined) {
+        userInfo.value.learnCount = Number(rankInfo.value.learnRank.value) || 0
       }
-
-      console.log('从排行榜获取的数据:', {
-        技能币: skillCoinBalance.value,
-        已教课程: userInfo.value.teachCount,
-        已学课程: userInfo.value.learnCount
-      })
     }
 
-    // 获取导航栏信息
-    const navbarInfo = await getNavbarInfo()
-    if (navbarInfo) {
-      if (navbarInfo.skillCoinBalance !== undefined) {
-        skillCoinBalance.value = navbarInfo.skillCoinBalance
+    // 处理导航栏信息
+    if (navbarInfo.status === 'fulfilled' && navbarInfo.value) {
+      if (navbarInfo.value.skillCoinBalance !== undefined) {
+        skillCoinBalance.value = navbarInfo.value.skillCoinBalance
       }
 
       // 更新用户其他信息
-      if (navbarInfo.username) {
-        userInfo.value.name = navbarInfo.username
+      if (navbarInfo.value.username) {
+        userInfo.value.name = navbarInfo.value.username
       }
 
-      if (navbarInfo.avatar) {
-        userInfo.value.avatar = navbarInfo.avatar
+      if (navbarInfo.value.avatar) {
+        userInfo.value.avatar = navbarInfo.value.avatar
+      }
+
+      // 获取用户简介
+      if (navbarInfo.value.bio) {
+        userInfo.value.bio = navbarInfo.value.bio
       }
     }
 
-    console.log('用户信息加载成功:', {
-      用户名: userInfo.value.name,
-      技能币: skillCoinBalance.value,
-      教学课程: userInfo.value.teachCount,
-      学习课程: userInfo.value.learnCount
-    })
+    console.log('用户信息加载完成')
   } catch (error) {
     console.error('获取用户信息失败:', error)
   }
-})
+}
 </script>
 
 <style scoped>
@@ -553,6 +555,14 @@ onMounted(async () => {
   border-radius: 50%;
   overflow: hidden;
   border: 4px solid #4a6bff;
+  background-color: #f5f7fa;
+}
+
+/* 确保头像填满容器 */
+.profile-avatar :deep(.el-avatar) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .profile-info {

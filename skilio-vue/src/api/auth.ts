@@ -41,7 +41,10 @@ export interface NavbarInfoVO {
    */
   avatar: string
 
-  
+  /**
+   * 用户简介
+   */
+  bio: string
 
   /**
    * 技能币余额
@@ -109,6 +112,7 @@ export function getNavbarInfo() {
       userId: 0,
       username: '未登录',
       avatar: '',
+      bio: '',
       skillCoinBalance: 0,
       unreadMessageCount: 0
     } as NavbarInfoVO
