@@ -26,6 +26,9 @@ public class NavbarInfoVO {
   @ApiModelProperty("用户头像URL")
   private String avatar;
 
+  @ApiModelProperty("用户简洁")
+  private String bio;
+
   @ApiModelProperty("技能币余额")
   private Integer skillCoinBalance;
 

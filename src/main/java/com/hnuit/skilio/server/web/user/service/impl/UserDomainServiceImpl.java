@@ -108,6 +108,7 @@ public class UserDomainServiceImpl implements UserDomainService {
                 .userId(userId)
                 .username(user.getUsername())
                 .avatar(user.getAvatarUrl())
+                .bio(user.getBio())
                 .skillCoinBalance(balanceAccount != null ? balanceAccount.getSkillcoinBalance().intValue() : 0)
                 .unreadMessageCount((int) unreadMessageCount)
                 .build();
