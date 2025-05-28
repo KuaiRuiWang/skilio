@@ -9,6 +9,7 @@ import com.hnuit.skilio.pojo.dto.UserSignInDTO;
 import com.hnuit.skilio.pojo.vo.UserLoginVO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.web.user.pojo.vo.NavbarInfoVO;
+import com.hnuit.skilio.server.web.user.pojo.vo.UserProfileVO;
 import com.hnuit.skilio.server.web.user.service.UserDomainService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -54,6 +55,21 @@ public class UserController {
         log.info("获取导航栏信息");
         NavbarInfoVO navbarInfo = userDomainService.getNavbarInfo();
         return Result.success(navbarInfo);
+    }
+
+    /**
+     * 根据用户ID获取用户主页信息
+     *
+     * @param userId 用户ID
+     * @return 用户主页信息VO
+     */
+    @GetMapping("/profile/{userId}")
+    @ApiOperation(value = "获取用户主页信息", notes = "根据用户ID获取用户主页信息，包括用户基本信息、已教课程数、已学课程数、技能币余额等")
+    public Result<UserProfileVO> getUserProfile(
+            @Parameter(name = "userId", description = "用户ID") @PathVariable("userId") Long userId) {
+        log.info("获取用户 {} 的主页信息", userId);
+        UserProfileVO userProfile = userDomainService.getUserProfile(userId);
+        return Result.success(userProfile);
     }
 
     @Operation(summary = "网页端用户登录", description = "网页端用户登录")

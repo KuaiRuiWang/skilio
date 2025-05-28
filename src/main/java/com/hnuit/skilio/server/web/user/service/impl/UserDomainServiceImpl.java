@@ -9,12 +9,15 @@ import com.hnuit.skilio.pojo.dto.UserLoginDTO;
 import com.hnuit.skilio.pojo.dto.UserSignInDTO;
 
 import com.hnuit.skilio.server.infra.basic.entity.ChatMessage;
+import com.hnuit.skilio.server.infra.basic.entity.Leaderboard;
 import com.hnuit.skilio.server.infra.basic.entity.SkillcoinBalances;
 import com.hnuit.skilio.server.infra.basic.entity.User;
 import com.hnuit.skilio.server.infra.basic.service.IChatMessageService;
+import com.hnuit.skilio.server.infra.basic.service.ILeaderboardService;
 import com.hnuit.skilio.server.infra.basic.service.ISkillcoinBalancesService;
 import com.hnuit.skilio.server.infra.basic.service.IUserService;
 import com.hnuit.skilio.server.web.user.pojo.vo.NavbarInfoVO;
+import com.hnuit.skilio.server.web.user.pojo.vo.UserProfileVO;
 import com.hnuit.skilio.server.web.user.service.UserDomainService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -43,6 +46,9 @@ public class UserDomainServiceImpl implements UserDomainService {
 
     @Resource
     private IChatMessageService chatMessageService;
+
+    @Resource
+    private ILeaderboardService leaderboardService;
 
     public User login(UserLoginDTO userLoginDTO) {
         if (!userLoginDTO.getUsername().isEmpty()) {
@@ -115,5 +121,60 @@ public class UserDomainServiceImpl implements UserDomainService {
 
         log.info("获取用户 {} 的导航栏信息成功: {}", userId, navbarInfoVO);
         return navbarInfoVO;
+    }
+
+    /**
+     * 根据用户ID获取用户主页信息
+     *
+     * @param userId 用户ID
+     * @return 用户主页信息VO
+     */
+    @Override
+    public UserProfileVO getUserProfile(Long userId) {
+        log.info("获取用户 {} 的主页信息", userId);
+
+        // 1. 参数校验
+        if (userId == null) {
+            log.error("用户ID不能为空");
+            throw new BusinessException("用户ID不能为空");
+        }
+
+        // 2. 查询用户基本信息
+        User user = userService.getById(userId);
+        if (user == null) {
+            log.error("用户 {} 不存在", userId);
+            throw new BusinessException("用户不存在");
+        }
+
+        // 3. 查询用户排行榜信息（包含已教课程数和已学课程数）
+        LambdaQueryWrapper<Leaderboard> leaderboardQueryWrapper = new LambdaQueryWrapper<>();
+        leaderboardQueryWrapper.eq(Leaderboard::getUserId, userId);
+        Leaderboard leaderboard = leaderboardService.getOne(leaderboardQueryWrapper);
+
+        // 4. 查询用户技能币余额
+        LambdaQueryWrapper<SkillcoinBalances> balanceQueryWrapper = new LambdaQueryWrapper<>();
+        balanceQueryWrapper.eq(SkillcoinBalances::getUserId, userId);
+        SkillcoinBalances balanceAccount = skillcoinBalancesService.getOne(balanceQueryWrapper);
+
+        // 5. 构建返回对象
+        UserProfileVO userProfileVO = UserProfileVO.builder()
+                .userId(userId)
+                .username(user.getUsername())
+                .name(user.getName())
+                .avatarUrl(user.getAvatarUrl())
+                .bio(user.getBio())
+                .location(user.getLocation())
+                .personalUrl(user.getPersonalUrl())
+                .sex(user.getSex())
+                .status(user.getStatus())
+                .taughtCourseCount(leaderboard != null ? leaderboard.getTeachCount() : 0)
+                .learnedCourseCount(leaderboard != null ? leaderboard.getLearnCount() : 0)
+                .skillCoinBalance(balanceAccount != null ? balanceAccount.getSkillcoinBalance().intValue() : 0)
+                .createTime(user.getCreateTime())
+                .lastOnline(user.getLastOnline())
+                .build();
+
+        log.info("获取用户 {} 的主页信息成功: {}", userId, userProfileVO);
+        return userProfileVO;
     }
 }
