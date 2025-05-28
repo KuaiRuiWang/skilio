@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
   history: createWebHistory(),
-  routes:[
+  routes: [
     {
       path: '/',
       redirect: '/discover'
@@ -31,7 +31,7 @@ const router = createRouter({
       path: '/publish',
       name: 'Publish',
       component: () => import('../views/PublishPage.vue'),
-      props:true
+      props: true
     },
     {
       path: '/skill/:id',
@@ -57,6 +57,11 @@ const router = createRouter({
       path: '/profile',
       name: 'Profile',
       component: () => import('../views/ProfilePage.vue')
+    },
+    {
+      path: '/user/:userId',
+      name: 'UserProfile',
+      component: () => import('../views/UserProfilePage.vue')
     },
     {
       path: '/settings',

@@ -58,6 +58,81 @@ export interface NavbarInfoVO {
 }
 
 /**
+ * 用户主页信息接口
+ */
+export interface UserProfileVO {
+  /**
+   * 用户ID
+   */
+  userId: number
+
+  /**
+   * 用户名
+   */
+  username: string
+
+  /**
+   * 真实姓名
+   */
+  name: string
+
+  /**
+   * 用户头像URL
+   */
+  avatarUrl: string
+
+  /**
+   * 用户简介
+   */
+  bio: string
+
+  /**
+   * 地理位置
+   */
+  location: string
+
+  /**
+   * 个人主页URL
+   */
+  personalUrl: string
+
+  /**
+   * 性别
+   */
+  sex: string
+
+  /**
+   * 账号状态
+   */
+  status: string
+
+  /**
+   * 已教课程数
+   */
+  taughtCourseCount: number
+
+  /**
+   * 已学课程数
+   */
+  learnedCourseCount: number
+
+  /**
+   * 技能币余额
+   */
+  skillCoinBalance: number
+
+  /**
+   * 注册时间
+   */
+  createTime: string
+
+  /**
+   * 最后在线时间戳
+   */
+  lastOnline: number
+}
+
+/**
  * 用户登录
  * @param data 登录参数
  * @returns Promise<Result<UserLoginVO>>
@@ -116,5 +191,24 @@ export function getNavbarInfo() {
       skillCoinBalance: 0,
       unreadMessageCount: 0
     } as NavbarInfoVO
+  })
+}
+
+/**
+ * 根据用户ID获取用户主页信息
+ * @param userId 用户ID
+ * @returns Promise<UserProfileVO> 用户主页信息
+ */
+export function getUserProfile(userId: number) {
+  return request<any, Result<UserProfileVO>>({
+    url: `/api/v1/users/profile/${userId}`,
+    method: 'get'
+  }).then(response => {
+    // 响应拦截器已经处理了错误和数据提取，直接返回data
+    return response.data
+  }).catch(error => {
+    console.error(`获取用户 ${userId} 主页信息失败:`, error)
+    // 抛出错误，让调用方处理
+    throw new Error(`获取用户主页信息失败: ${error.message || '未知错误'}`)
   })
 } 

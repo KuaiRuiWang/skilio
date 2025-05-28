@@ -1,18 +1,30 @@
 <script>
 import NavBar from './components/NavBar.vue'
 import BottomNav from './components/BottomNav.vue'
+import { StagewiseToolbar } from '@stagewise/toolbar-vue'
+import { stagewiseConfig, isDevelopment } from './utils/stagewise'
 
 export default {
   name: 'App',
   components: {
     NavBar,
-    BottomNav
+    BottomNav,
+    StagewiseToolbar
+  },
+  data () {
+    return {
+      isDevelopment,
+      stagewiseConfig
+    }
   }
 }
 </script>
 
 <template>
   <div class="app-container">
+    <!-- Stagewise开发工具栏 - 仅开发环境 -->
+    <StagewiseToolbar v-if="isDevelopment" :config="stagewiseConfig" />
+
     <NavBar />
     <router-view />
     <BottomNav />

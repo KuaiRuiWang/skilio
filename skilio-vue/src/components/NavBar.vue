@@ -1,7 +1,7 @@
 <template>
   <nav class="navbar">
     <div class="container navbar-content">
-      <div class="logo">Skil<span>io</span></div>
+      <div class="logo">兴趣技能交换平台</div>
       <div class="nav-links">
         <router-link to="/discover" class="nav-link" active-class="active">发现</router-link>
         <router-link to="/match" class="nav-link" active-class="active">匹配</router-link>

@@ -110,7 +110,7 @@ const relatedSkills = ref<CourseWithUser[]>([])
 
 // 查看教师主页
 const viewProfile = () => {
-  router.push(`/profile?userId=${skill.value.userId}`)
+  router.push(`/user/${skill.value.userId}`)
 }
 
 // 跳转到预约页面，根据课程类型决定行为
@@ -209,7 +209,7 @@ onMounted(async () => {
 
 /* 技能图片 */
 .skill-image {
-  height: 300px;
+  height: 620px;
   background-color: #eee;
   position: relative;
 }

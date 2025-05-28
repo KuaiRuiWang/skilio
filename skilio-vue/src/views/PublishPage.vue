@@ -970,7 +970,7 @@ onMounted(() => {
 
 .cover-preview {
   width: 100%;
-  height: 300px;
+  height: 400px;
   object-fit: cover;
   border-radius: 8px;
 }
