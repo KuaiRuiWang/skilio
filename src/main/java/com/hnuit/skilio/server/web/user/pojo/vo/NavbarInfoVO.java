@@ -23,6 +23,9 @@ public class NavbarInfoVO {
   @ApiModelProperty("用户名")
   private String username;
 
+  @ApiModelProperty("真实姓名")
+  private String name;
+
   @ApiModelProperty("用户头像URL")
   private String avatar;
 

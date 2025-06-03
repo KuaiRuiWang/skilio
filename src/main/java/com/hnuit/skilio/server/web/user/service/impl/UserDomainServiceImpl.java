@@ -113,6 +113,7 @@ public class UserDomainServiceImpl implements UserDomainService {
         NavbarInfoVO navbarInfoVO = NavbarInfoVO.builder()
                 .userId(userId)
                 .username(user.getUsername())
+                .name(user.getName())
                 .avatar(user.getAvatarUrl())
                 .bio(user.getBio())
                 .skillCoinBalance(balanceAccount != null ? balanceAccount.getSkillcoinBalance().intValue() : 0)
