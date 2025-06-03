@@ -266,7 +266,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import {
   Wallet, Plus, SwitchButton, Star, User,
   Collection, Medal, OfficeBuilding, Trophy
@@ -354,9 +354,29 @@ const historySkills = [
   }
 ]
 
+// 用于存储请求控制器，以便在组件卸载时取消请求
+const abortController = new AbortController()
+
+// 组件卸载时清理资源
+onUnmounted(() => {
+  // 取消所有未完成的请求
+  abortController.abort()
+})
+
+// 组件挂载时获取用户数据
+onMounted(() => {
+  fetchUserData()
+})
+
 // 跳转到技能详情页
 const goToSkillDetail = (skill: any, type: string, index: number) => {
-  window.location.href = `/skill-detail.html?id=${activeTab.value}-${index + 1}&type=${type}&title=${encodeURIComponent(skill.title)}`
+  router.push({
+    path: `/skill/${index + 1}`,
+    query: {
+      type: type,
+      title: skill.title
+    }
+  })
 }
 
 // 充值相关
@@ -462,57 +482,61 @@ const logout = () => {
   router.push('/login');
 }
 
-// 获取用户排名和导航栏信息
-onMounted(() => {
-  // 立即异步加载数据，但不阻塞页面渲染
-  fetchUserData()
-})
-
 // 异步获取用户数据的函数
 const fetchUserData = async () => {
   try {
-    // 同时发起多个请求以加快加载速度
-    const [rankInfo, navbarInfo] = await Promise.allSettled([
-      getCurrentUserRank(),
-      getNavbarInfo()
+    // 同时获取排行榜信息和导航栏信息
+    const rankInfoPromise = getCurrentUserRank()
+    const navbarInfoPromise = getNavbarInfo()
+
+    // 等待所有请求完成
+    const [rankInfoResult, navbarInfoResult] = await Promise.all([
+      rankInfoPromise.catch(error => {
+        console.error('获取排行榜信息失败:', error)
+        return null
+      }),
+      navbarInfoPromise.catch(error => {
+        console.error('获取导航栏信息失败:', error)
+        return null
+      })
     ])
 
     // 处理排行榜信息
-    if (rankInfo.status === 'fulfilled' && rankInfo.value) {
+    if (rankInfoResult) {
       // 从排行榜中获取技能币余额
-      if (rankInfo.value.skillRank && rankInfo.value.skillRank.value !== undefined) {
-        skillCoinBalance.value = Number(rankInfo.value.skillRank.value) || 0
+      if (rankInfoResult.skillRank && rankInfoResult.skillRank.value !== undefined) {
+        skillCoinBalance.value = Number(rankInfoResult.skillRank.value) || 0
       }
 
       // 从排行榜中获取已教课程数量
-      if (rankInfo.value.teachRank && rankInfo.value.teachRank.value !== undefined) {
-        userInfo.value.teachCount = Number(rankInfo.value.teachRank.value) || 0
+      if (rankInfoResult.teachRank && rankInfoResult.teachRank.value !== undefined) {
+        userInfo.value.teachCount = Number(rankInfoResult.teachRank.value) || 0
       }
 
       // 从排行榜中获取已学课程数量
-      if (rankInfo.value.learnRank && rankInfo.value.learnRank.value !== undefined) {
-        userInfo.value.learnCount = Number(rankInfo.value.learnRank.value) || 0
+      if (rankInfoResult.learnRank && rankInfoResult.learnRank.value !== undefined) {
+        userInfo.value.learnCount = Number(rankInfoResult.learnRank.value) || 0
       }
     }
 
     // 处理导航栏信息
-    if (navbarInfo.status === 'fulfilled' && navbarInfo.value) {
-      if (navbarInfo.value.skillCoinBalance !== undefined) {
-        skillCoinBalance.value = navbarInfo.value.skillCoinBalance
+    if (navbarInfoResult) {
+      if (navbarInfoResult.skillCoinBalance !== undefined) {
+        skillCoinBalance.value = navbarInfoResult.skillCoinBalance
       }
 
       // 更新用户其他信息
-      if (navbarInfo.value.username) {
-        userInfo.value.name = navbarInfo.value.username
+      if (navbarInfoResult.username) {
+        userInfo.value.name = navbarInfoResult.username
       }
 
-      if (navbarInfo.value.avatar) {
-        userInfo.value.avatar = navbarInfo.value.avatar
+      if (navbarInfoResult.avatar) {
+        userInfo.value.avatar = navbarInfoResult.avatar
       }
 
       // 获取用户简介
-      if (navbarInfo.value.bio) {
-        userInfo.value.bio = navbarInfo.value.bio
+      if (navbarInfoResult.bio) {
+        userInfo.value.bio = navbarInfoResult.bio
       }
     }
 

@@ -40,7 +40,7 @@
 <script setup lang="ts">
 import { Money, Setting } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, onUnmounted } from 'vue'
 import { getNavbarInfo } from '../api/auth'
 import type { NavbarInfoVO } from '../api/auth'
 
@@ -69,8 +69,23 @@ const fetchNavbarInfo = async () => {
 }
 
 // 组件挂载时获取导航栏信息
+const handleUnreadMessagesUpdate = (event: CustomEvent) => {
+  if (navbarInfo.value) {
+    navbarInfo.value.unreadMessageCount = event.detail.unreadCount
+    console.log('导航栏未读消息数已更新:', navbarInfo.value.unreadMessageCount)
+  }
+}
+
 onMounted(() => {
   fetchNavbarInfo()
+
+  // 监听未读消息更新事件
+  window.addEventListener('unread-messages-updated', handleUnreadMessagesUpdate as EventListener)
+})
+
+// 组件卸载时移除事件监听
+onUnmounted(() => {
+  window.removeEventListener('unread-messages-updated', handleUnreadMessagesUpdate as EventListener)
 })
 
 // 监听登录状态变化，当用户登录时重新获取信息

@@ -37,6 +37,11 @@ export interface NavbarInfoVO {
   username: string
 
   /**
+   * 真实姓名
+   */
+  name: string
+
+  /**
    * 用户头像URL
    */
   avatar: string
@@ -179,11 +184,18 @@ export function getNavbarInfo() {
     method: 'get'
   }).then(response => {
     // 直接返回数据，因为响应拦截器已经处理了错误和数据提取
-    return response.data
+    const navbarInfo = response.data
+
+    // 将导航栏信息保存到localStorage，方便其他组件使用
+    if (navbarInfo) {
+      localStorage.setItem('navbarInfo', JSON.stringify(navbarInfo))
+    }
+
+    return navbarInfo
   }).catch(error => {
     console.error('获取导航栏信息失败:', error)
     // 返回默认值，避免UI显示错误
-    return {
+    const defaultInfo = {
       userId: 0,
       username: '未登录',
       avatar: '',
@@ -191,6 +203,8 @@ export function getNavbarInfo() {
       skillCoinBalance: 0,
       unreadMessageCount: 0
     } as NavbarInfoVO
+
+    return defaultInfo
   })
 }
 

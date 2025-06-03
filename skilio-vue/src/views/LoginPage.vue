@@ -64,7 +64,7 @@ import { ref, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
-import { login } from '../api/auth'
+import { login, getNavbarInfo } from '../api/auth'
 import type { userLoginDTO } from '../api/auth'
 
 defineOptions({
@@ -138,10 +138,25 @@ const handleLogin = async () => {
 
       // 使用Pinia存储用户信息和token
       userStore.setToken(token)
+
+      // 设置基本用户信息
       userStore.setUser({
         id,
-        username: name
+        username: name,
+        avatarUrl: '' // 初始化为空字符串
       })
+
+      // 登录成功后获取更多用户信息
+      try {
+        const navbarInfo = await getNavbarInfo()
+        // 更新用户头像
+        userStore.setUser({
+          ...userStore.user!,
+          avatarUrl: navbarInfo.avatar
+        })
+      } catch (error) {
+        console.error('获取用户信息失败:', error)
+      }
 
       ElMessage.success('登录成功')
 

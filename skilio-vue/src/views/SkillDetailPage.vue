@@ -49,6 +49,7 @@
               {{ skill.type === 1 ? '想学习' : '我能教' }}
             </el-button>
             <el-button size="large" class="action-btn" @click="viewProfile">查看主页</el-button>
+            <el-button type="success" size="large" class="action-btn" @click="goToMessages">去联系</el-button>
           </div>
         </div>
       </el-card>
@@ -82,6 +83,9 @@ import SkillCard from '../components/SkillCard.vue'
 import { Document } from '@element-plus/icons-vue'
 import type { SkillDetails, CourseWithUser } from '../api/course'
 import { getSkillDetails, getRelatedSkillsByType } from '../api/course'
+import { getChatSessionByUserId } from '../api/chat'
+import { ElMessage } from 'element-plus'
+import { useUserStore } from '../stores/user'
 
 const initialSkill: SkillDetails = {
   id: '',
@@ -102,6 +106,7 @@ defineOptions({
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
 // 技能详情数据
 const skill = ref(initialSkill)
@@ -126,6 +131,61 @@ const goToBooking = () => {
       actionType: courseType === 1 ? 'learn' : 'teach' // 添加动作类型
     }
   })
+}
+
+// 跳转到消息页面并创建与课程负责人的聊天会话
+const goToMessages = async () => {
+  // 检查用户是否已登录
+  if (!userStore.token) {
+    ElMessage.warning('请先登录后再联系')
+    router.push('/login?redirect=' + encodeURIComponent(route.fullPath))
+    return
+  }
+
+  try {
+    // 确保用户信息已加载
+    if (!userStore.user || !userStore.user.id) {
+      await userStore.ensureUserInfo()
+    }
+
+    // 如果仍然无法获取用户信息，可能是token有效但用户信息获取失败
+    if (!userStore.user || !userStore.user.id) {
+      ElMessage.warning('无法获取用户信息，请重新登录')
+      router.push('/login?redirect=' + encodeURIComponent(route.fullPath))
+      return
+    }
+
+    // 显示加载中提示
+    const loadingMessage = ElMessage({
+      message: '正在创建聊天会话...',
+      type: 'info',
+      duration: 0
+    })
+
+    // 获取课程负责人的用户ID
+    const targetUserId = String(skill.value.userId)
+
+    // 获取当前用户ID
+    const currentUserId = String(userStore.user.id)
+
+    // 创建或获取与课程负责人的聊天会话
+    await getChatSessionByUserId(targetUserId, currentUserId)
+
+    // 关闭加载提示
+    loadingMessage.close()
+
+    // 显示成功提示
+    ElMessage.success('已成功创建聊天会话')
+
+    // 跳转到消息页面，并传递目标用户ID作为查询参数
+    router.push({
+      path: '/messages',
+      query: { targetUserId }
+    })
+  } catch (error) {
+    console.error('创建聊天会话失败:', error)
+    ElMessage.error('创建聊天会话失败，请稍后再试')
+  }
 }
 
 // 加载技能详情的函数

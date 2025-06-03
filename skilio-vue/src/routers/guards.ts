@@ -32,4 +32,16 @@ router.beforeEach((to, from, next) => {
   }
 })
 
+// 路由后置守卫，处理页面滚动和清理工作
+router.afterEach((to, from) => {
+  // 重置滚动位置
+  window.scrollTo(0, 0)
+
+  // 如果从"我的"页面切换到其他页面，可以在这里添加额外的清理逻辑
+  if (from.path === '/profile') {
+    console.log('从个人页面切换到其他页面')
+    // 这里可以添加额外的清理逻辑，如果需要的话
+  }
+})
+
 export default router 
