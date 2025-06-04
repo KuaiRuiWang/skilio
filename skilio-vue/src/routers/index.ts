@@ -82,6 +82,11 @@ const router = createRouter({
       path: '/leaderboard',
       name: 'Leaderboard',
       component: () => import('../views/LeaderboardPage.vue')
+    },
+    {
+      path: '/test-chat',
+      name: 'TestChat',
+      component: () => import('../views/TestChatPage.vue')
     }
   ]
 })

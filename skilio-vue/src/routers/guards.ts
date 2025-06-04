@@ -2,7 +2,7 @@ import router from './index'
 import { useUserStore } from '../stores/user'
 
 // 不需要登录就可以访问的白名单路由
-const whiteList = ['/discover', '/login', '/register', '/skill']
+const whiteList = ['/discover', '/login', '/register', '/skill', '/test-chat']
 
 router.beforeEach((to, from, next) => {
   const userStore = useUserStore()

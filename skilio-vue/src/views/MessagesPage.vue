@@ -54,24 +54,24 @@
               <el-loading v-else :text="'加载中...'" />
             </div>
             <!-- 添加日期分割线 -->
-            <template v-for="(message, index) in messages" :key="message.id">
+            <div v-for="(messageGroup, index) in processedMessages" :key="`group-${index}`">
               <!-- 日期分割线 -->
-              <div v-if="shouldShowDateDivider(message, index)" class="date-divider">
-                <span class="date-text">{{ formatMessageDate(message.createTime) }}</span>
+              <div v-if="messageGroup.showDivider" class="date-divider">
+                <span class="date-text">{{ formatMessageDate(messageGroup.message.createTime) }}</span>
               </div>
               <!-- 消息气泡 -->
               <div
-                :class="['message', { 'message-sent': message.userId === currentUserId, 'message-received': message.userId !== currentUserId }]">
-                <el-avatar v-if="message.userId !== currentUserId" :size="36" :src="currentSession.targetAvatar"
-                  class="message-avatar" />
+                :class="['message', { 'message-sent': messageGroup.message.userId === currentUserId, 'message-received': messageGroup.message.userId !== currentUserId }]">
+                <el-avatar v-if="messageGroup.message.userId !== currentUserId" :size="36"
+                  :src="currentSession.targetAvatar" class="message-avatar" />
                 <div class="message-content">
-                  <div class="message-text">{{ message.message }}</div>
-                  <div class="message-time">{{ formatMessageTime(message.createTime) }}</div>
+                  <div class="message-text">{{ messageGroup.message.message }}</div>
+                  <div class="message-time">{{ formatMessageTime(messageGroup.message.createTime) }}</div>
                 </div>
-                <el-avatar v-if="message.userId === currentUserId" :size="36" :src="currentUserAvatar"
+                <el-avatar v-if="messageGroup.message.userId === currentUserId" :size="36" :src="currentUserAvatar"
                   class="message-avatar" />
               </div>
-            </template>
+            </div>
           </div>
         </div>
 
@@ -93,19 +93,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, nextTick, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   getChatSessions,
   getChatHistory,
   sendChatMessage,
   markMessagesAsRead,
-  isSessionRead,
-  saveReadStatus,
   type ChatSession as ApiChatSession
 } from '../api/chat'
 import { useUserStore } from '../stores/user'
 import { useRouter, useRoute } from 'vue-router'
+import { webSocketManager, wsConnected } from '../utils/webSocketManager'
 
 // 类型定义
 interface ChatSession extends ApiChatSession { }
@@ -139,6 +138,7 @@ const pageSize = ref(20)
 const totalMessages = ref(0)
 const totalSessions = ref(0)
 const hasMoreMessages = ref(false) // 是否有更多消息可加载
+const wsStatus = ref<'connected' | 'disconnected' | 'connecting'>('disconnected') // WebSocket连接状态
 
 // 监听用户登录状态
 watch(() => userStore.user, (newUser) => {
@@ -302,17 +302,42 @@ const sendMessage = async (event?: KeyboardEvent) => {
     // 更新会话列表中的最后一条消息
     updateSessionLastMessage(currentSession.value.id, content)
 
-    // 调用API发送消息
-    await sendChatMessage({
-      type: 'text', // 默认为文本类型
-      fromUserId: String(currentUserId.value),
-      toUserId: currentSession.value.targetId,
-      content: content
-    })
+    // 尝试通过WebSocket发送消息
+    if (wsConnected.value) {
+      try {
+        // 使用新的消息格式：接收者ID + 空格 + 消息内容
+        const wsMessage = `${currentSession.value.targetId} ${content}`
+        await webSocketManager.sendMessage({
+          toUserId: currentSession.value.targetId,
+          content: wsMessage
+        })
+        console.log('通过WebSocket发送消息成功')
+      } catch (error) {
+        console.error('通过WebSocket发送消息失败，回退到API:', error)
+        // WebSocket发送失败，回退到API
+        await sendViaApi(content)
+      }
+    } else {
+      console.log('WebSocket未连接，使用API发送消息')
+      // WebSocket未连接，使用API
+      await sendViaApi(content)
+    }
   } catch (error) {
     console.error('发送消息失败:', error)
     ElMessage.error('发送消息失败，请稍后再试')
   }
+}
+
+// 通过API发送消息
+const sendViaApi = async (content: string) => {
+  if (!currentSession.value) return;
+
+  await sendChatMessage({
+    type: 'text', // 默认为文本类型
+    fromUserId: String(currentUserId.value),
+    toUserId: currentSession.value.targetId,
+    content: content
+  })
 }
 
 // 更新会话最后一条消息
@@ -597,68 +622,162 @@ const loadChatSessions = async () => {
 
 // 监听新消息
 const setupMessageListener = () => {
-  // 这里应该设置WebSocket或轮询来接收新消息
-  // 示例代码：
-  /*
-  socket.on('new_message', (data) => {
-    // 如果是当前会话的消息，直接添加到消息列表
-    if (currentSession.value && data.sessionId === currentSession.value.id) {
-      messages.value.push({
-        id: data.id,
-        sessionId: data.sessionId,
-        userId: data.fromUserId,
-        toUserId: data.toUserId,
-        message: data.content,
-        createTime: data.createTime
-      })
-      scrollToBottom()
-      markAsRead(data.sessionId)
-    }
-    
-    // 查找是否存在与该用户的会话
-    const targetId = data.fromUserId === currentUserId.value ? data.toUserId : data.fromUserId
-    let sessionIndex = chatSessions.value.findIndex(s => s.id === data.sessionId)
-    
-    if (sessionIndex !== -1) {
-      // 如果找到了会话
-      const session = chatSessions.value[sessionIndex]
-      
-      // 如果不是当前会话，增加未读计数
-      if (!currentSession.value || currentSession.value.id !== data.sessionId) {
-        session.unreadCount++
-        // 更新导航栏未读消息数
-        updateNavbarUnreadCount(1)
+  // 添加WebSocket消息监听器
+  webSocketManager.addMessageListener((data) => {
+    console.log('收到WebSocket消息:', data)
+
+    // 处理收到的消息
+    try {
+      // 判断消息类型
+      if (data.status === 'processed') {
+        // 服务器确认消息
+        console.log('服务器已确认消息:', data)
+        return
       }
-      
-      session.lastMessage = data.content
-      session.time = '刚刚'
-      session.updateTime = data.createTime
-      
-      // 检查是否存在相同targetId的其他会话
-      const duplicateSessions = chatSessions.value.filter(
-        (s, i) => s.targetId === session.targetId && i !== sessionIndex
-      )
-      
-      // 如果存在重复会话，将其从列表中移除
-      if (duplicateSessions.length > 0) {
-        // 合并未读消息数
-        duplicateSessions.forEach(dupSession => {
-          session.unreadCount += dupSession.unreadCount
-        })
-        
-        // 从会话列表中移除重复会话
-        chatSessions.value = chatSessions.value.filter(
-          s => s.targetId !== session.targetId || s.id === session.id
-        )
+
+      // 从消息中提取关键信息
+      const fromUserId = data.fromUserId ? String(data.fromUserId) : undefined
+      const toUserId = data.toUserId ? String(data.toUserId) : undefined
+      const content = data.content || ''
+
+      if (!fromUserId || !toUserId) {
+        console.warn('收到无效消息，缺少发送者或接收者ID:', data)
+        return
       }
-      
-      // 将当前会话移到顶部
-      chatSessions.value = chatSessions.value.filter(s => s.id !== session.id)
-      chatSessions.value.unshift(session)
+
+      // 确定消息是发给当前用户的，或者是当前用户发出的
+      const isCurrentUserMessage =
+        fromUserId === currentUserId.value ||
+        toUserId === currentUserId.value
+
+      if (!isCurrentUserMessage) {
+        console.log('忽略非当前用户的消息')
+        return
+      }
+
+      // 处理收到的消息
+      handleReceivedMessage(fromUserId, toUserId, content)
+    } catch (error) {
+      console.error('处理WebSocket消息时出错:', error)
     }
   })
-  */
+
+  // 监听WebSocket状态
+  webSocketManager.addStatusListener((status) => {
+    wsStatus.value = status === 'connected' ? 'connected' : 'disconnected'
+    console.log('WebSocket状态变更:', wsStatus.value)
+  })
+
+  // 尝试连接WebSocket
+  connectWebSocket()
 }
+
+// 连接WebSocket
+const connectWebSocket = async () => {
+  if (userStore.isLoggedIn && currentUserId.value) {
+    wsStatus.value = 'connecting'
+    try {
+      await webSocketManager.connect(currentUserId.value)
+      console.log('WebSocket连接成功')
+      wsStatus.value = 'connected'
+    } catch (error) {
+      console.error('WebSocket连接失败:', error)
+      wsStatus.value = 'disconnected'
+    }
+  }
+}
+
+// 处理接收到的消息
+const handleReceivedMessage = async (fromUserId: string, _toUserId: string, content: string) => {
+  try {
+    console.log('处理收到的消息:', { fromUserId, content });
+    let messageData;
+
+    try {
+      // 尝试解析JSON格式的消息
+      messageData = JSON.parse(content);
+    } catch (e) {
+      // 如果解析失败，使用原始内容
+      messageData = {
+        type: 'chat',
+        fromUserId: fromUserId,
+        content: content,
+        timestamp: Date.now()
+      };
+    }
+
+    // 确保消息格式正确
+    if (!messageData.type || !messageData.fromUserId || !messageData.content) {
+      console.warn('消息格式不完整:', messageData);
+      return;
+    }
+
+    // 如果不是聊天消息，忽略
+    if (messageData.type !== 'chat') {
+      console.log('忽略非聊天消息:', messageData);
+      return;
+    }
+
+    // 如果消息是当前用户发送的，忽略（因为本地已经添加）
+    if (messageData.fromUserId === currentUserId.value) {
+      console.log('忽略自己发送的消息');
+      return;
+    }
+
+    // 判断消息属于哪个会话
+    const targetId = messageData.fromUserId;
+    let sessionToUpdate = chatSessions.value.find(s => s.targetId === targetId);
+
+    if (!sessionToUpdate) {
+      console.log('接收到来自未知会话的消息，尝试刷新会话列表');
+      // 如果找不到对应会话，刷新会话列表
+      await loadChatSessions();
+      sessionToUpdate = chatSessions.value.find(s => s.targetId === targetId);
+
+      if (!sessionToUpdate) {
+        console.warn('刷新后仍找不到对应会话，忽略消息:', messageData);
+        return;
+      }
+    }
+
+    // 创建新消息对象
+    const newMessage: ChatMessage = {
+      id: Date.now(), // 临时ID
+      sessionId: sessionToUpdate.id,
+      userId: messageData.fromUserId,
+      toUserId: currentUserId.value,
+      message: messageData.content,
+      createTime: new Date().toISOString()
+    };
+
+    // 如果是当前会话，直接添加消息并滚动到底部
+    if (currentSession.value && currentSession.value.targetId === targetId) {
+      messages.value.push(newMessage);
+      await nextTick();
+      scrollToBottom();
+      // 标记为已读
+      await markAsRead(currentSession.value.id);
+    } else {
+      // 如果不是当前会话，增加未读数
+      sessionToUpdate.unreadCount++;
+      // 更新导航栏未读消息数
+      updateNavbarUnreadCount(1);
+    }
+
+    // 更新会话的最后一条消息
+    sessionToUpdate.lastMessage = messageData.content;
+    sessionToUpdate.time = '刚刚';
+    sessionToUpdate.updateTime = new Date().toISOString();
+
+    // 将更新的会话移到顶部
+    chatSessions.value = chatSessions.value.filter(s => s.id !== sessionToUpdate!.id);
+    chatSessions.value.unshift(sessionToUpdate);
+
+    console.log('消息处理完成:', newMessage);
+  } catch (error) {
+    console.error('处理接收到的消息时出错:', error);
+  }
+};
 
 // 监听当前会话变化，自动滚动到底部
 watch(messages, () => {
@@ -777,6 +896,24 @@ const handleScroll = () => {
     loadMoreMessages()
   }
 }
+
+// 组件卸载时断开WebSocket连接
+onUnmounted(() => {
+  // 如果WebSocket已连接，断开连接
+  if (wsConnected.value) {
+    webSocketManager.disconnect()
+  }
+})
+
+// 添加计算属性处理消息和日期分割线
+const processedMessages = computed(() => {
+  return messages.value.map((message, index) => {
+    return {
+      message,
+      showDivider: shouldShowDateDivider(message, index)
+    }
+  })
+})
 </script>
 
 <style scoped>
