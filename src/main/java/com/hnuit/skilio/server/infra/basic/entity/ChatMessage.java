@@ -6,9 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.*;
 import lombok.experimental.Accessors;
 
 /**
@@ -20,6 +18,8 @@ import lombok.experimental.Accessors;
  * @since 2025-04-09
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)
 @TableName("chat_message")
@@ -57,5 +57,7 @@ public class ChatMessage implements Serializable {
      * 创建时间
      */
     private LocalDateTime createTime;
+
+
 
 }

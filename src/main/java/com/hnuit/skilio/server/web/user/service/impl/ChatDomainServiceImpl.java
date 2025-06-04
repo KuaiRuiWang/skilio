@@ -28,6 +28,8 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.alibaba.fastjson2.JSONObject;
+
 /**
  * 聊天领域服务实现类
  * 实现聊天相关的业务逻辑
@@ -143,43 +145,28 @@ public class ChatDomainServiceImpl implements ChatDomainService {
     Long targetUserId = Long.parseLong(targetId);
     log.info("获取用户 {} 和用户 {} 之间的聊天历史记录，页码：{}，每页记录数：{}", currentUserId, targetUserId, page, size);
 
-    // 查找两个用户之间的所有会话
-    LambdaQueryWrapper<ChatSessions> sessionQueryWrapper = new LambdaQueryWrapper<>();
-    sessionQueryWrapper.and(wrapper -> wrapper
-        .and(w -> w.eq(ChatSessions::getUserBuyId, currentUserId).eq(ChatSessions::getUserSellId, targetUserId))
-        .or(w -> w.eq(ChatSessions::getUserBuyId, targetUserId).eq(ChatSessions::getUserSellId, currentUserId)));
-
-    List<ChatSessions> sessions = chatSessionsService.list(sessionQueryWrapper);
-
-    if (sessions.isEmpty()) {
-      // 如果没有会话，创建一个新会话
-      ChatSessions newSession = findOrCreateSession(currentUserId, targetUserId);
-      sessions = Collections.singletonList(newSession);
-    }
-
-    log.info("找到用户 {} 和用户 {} 之间的 {} 个会话", currentUserId, targetUserId, sessions.size());
-
-    // 收集所有会话ID
-    List<Long> sessionIds = sessions.stream()
-        .map(ChatSessions::getId)
-        .collect(Collectors.toList());
-
-    // 查询所有会话的聊天历史记录
+    // 创建分页对象
     Page<ChatMessage> messagePage = new Page<>(page, size);
+
+    // 构建查询条件：查询两个用户之间的所有消息
     LambdaQueryWrapper<ChatMessage> queryWrapper = new LambdaQueryWrapper<>();
-    queryWrapper.in(ChatMessage::getSessionId, sessionIds)
+    queryWrapper.and(wrapper -> wrapper
+        .and(w -> w.eq(ChatMessage::getUserId, currentUserId).eq(ChatMessage::getToUserId, targetUserId))
+        .or(w -> w.eq(ChatMessage::getUserId, targetUserId).eq(ChatMessage::getToUserId, currentUserId)))
         .orderByDesc(ChatMessage::getCreateTime);
 
+    // 执行分页查询
     Page<ChatMessage> resultPage = chatMessageService.page(messagePage, queryWrapper);
 
     // 转换为VO
     List<ChatHistoryVO> historyList = resultPage.getRecords().stream().map(message -> {
       ChatHistoryVO vo = new ChatHistoryVO();
-      BeanUtils.copyProperties(message, vo);
+      vo.setId(message.getId());
       vo.setFromUserId(String.valueOf(message.getUserId()));
       vo.setToUserId(String.valueOf(message.getToUserId()));
       vo.setContent(message.getMessage());
-      vo.setIsRead(false);
+      vo.setCreateTime(message.getCreateTime());
+      vo.setIsRead(false); // 由于没有已读状态，默认设置为false
       return vo;
     }).collect(Collectors.toList());
 
@@ -210,12 +197,8 @@ public class ChatDomainServiceImpl implements ChatDomainService {
       throw new BusinessException("不能给自己发送消息");
     }
 
-    // 查找或创建会话，确保使用最新的会话
-    ChatSessions session = findOrCreateSession(fromUserId, toUserId);
-
     // 创建消息
     ChatMessage message = ChatMessage.builder()
-        .sessionId(session.getId())
         .userId(fromUserId)
         .toUserId(toUserId)
         .message(messageDTO.getContent())
@@ -225,21 +208,17 @@ public class ChatDomainServiceImpl implements ChatDomainService {
     // 保存消息
     chatMessageService.save(message);
 
-    // 更新会话的最后消息和时间
-    session.setLastMessage(messageDTO.getContent());
-    session.setUpdateTime(LocalDateTime.now());
-    chatSessionsService.updateById(session);
+    // 构建WebSocket消息
+    JSONObject wsMessage = new JSONObject();
+    wsMessage.put("type", "chat");
+    wsMessage.put("fromUserId", messageDTO.getFromUserId());
+    wsMessage.put("toUserId", messageDTO.getToUserId());
+    wsMessage.put("content", messageDTO.getContent());
+    wsMessage.put("messageId", message.getId());
+    wsMessage.put("createTime", message.getCreateTime().toString());
 
     // 通过WebSocket推送消息
-    String wsMessage = JSON.toJSONString(Map.of(
-        "type", "chat",
-        "fromUserId", messageDTO.getFromUserId(),
-        "toUserId", messageDTO.getToUserId(),
-        "content", messageDTO.getContent(),
-        "sessionId", session.getId(),
-        "time", messageDTO.getTime() != null ? messageDTO.getTime() : System.currentTimeMillis()));
-
-    webSocketServer.sendOneMessage(messageDTO.getToUserId(), wsMessage);
+    webSocketServer.sendOneMessage(messageDTO.getToUserId(), wsMessage.toJSONString());
   }
 
   /**

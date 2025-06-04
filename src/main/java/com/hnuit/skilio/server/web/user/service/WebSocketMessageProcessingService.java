@@ -7,4 +7,8 @@ public interface WebSocketMessageProcessingService {
     void online(String userId);
 
     void offline(String userId);
+
+    String handleMessage(String userId, String message);
+
+    void saveChatMessage(Long userId, Long toUserId, String message, Long sesssionId);
 } 
