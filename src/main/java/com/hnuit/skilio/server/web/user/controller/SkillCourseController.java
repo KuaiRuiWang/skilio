@@ -3,9 +3,9 @@ package com.hnuit.skilio.server.web.user.controller;
 import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.server.web.user.pojo.dto.LearnDTO;
 import com.hnuit.skilio.server.web.user.pojo.dto.TeachDTO;
-import com.hnuit.skilio.server.web.user.pojo.vo.CourseDetailsVO;
-import com.hnuit.skilio.server.web.user.pojo.vo.CourseWithUserVO;
+import com.hnuit.skilio.server.web.user.pojo.vo.*;
 import com.hnuit.skilio.server.web.user.service.SkillCourseDomainService;
+import com.hnuit.skilio.server.web.user.service.SkillcoinRecordsDomainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +28,7 @@ public class SkillCourseController {
      */
     @Resource
     private SkillCourseDomainService skillCourseDomainService;
+
 
     /**
      * 获取推荐课程列表
@@ -116,4 +117,29 @@ public class SkillCourseController {
         skillCourseDomainService.publishLearnSkill(learnDTO);
         return Result.success();
     }
+
+    /**
+     * 根据用户id查询想教的课程
+     *
+     * @return
+     */
+    @Operation(summary = "查询想教的课程", description = "根据用户id查询想教的课程")
+    @GetMapping("/myTeaching")
+    public Result<List<TeachingCoursesVO>> getTeachingCoursesById() {
+        List<TeachingCoursesVO> teachingCoursesById = skillCourseDomainService.getTeachingCoursesById();
+        return Result.success(teachingCoursesById);
+    }
+
+    /**
+     * 根据用户id查询想学的课程
+     *
+     * @return
+     */
+    @Operation(summary = "查询想学的课程", description = "根据用户id查询想学的课程")
+    @GetMapping("/myLearning")
+    public Result<List<LeaningCoursesVO>> getLeaningCoursesById() {
+        List<LeaningCoursesVO> leaningCoursesById = skillCourseDomainService.getLeaningCoursesByCategoryId();
+        return Result.success(leaningCoursesById);
+    }
+
 }

@@ -55,7 +55,7 @@ public class JwtTokenUseInterceptor implements HandlerInterceptor {
 
         // 如果没有找到，尝试其他可能的请求头名称
         if (token == null || token.isEmpty()) {
-            token = request.getHeader("Authorization");
+            token = request.getHeader("Authorication");
             log.info("从Authorization头中获取token: {}", token);
             // 可能带有Bearer前缀，去掉
             if (token != null && token.startsWith("Bearer ")) {

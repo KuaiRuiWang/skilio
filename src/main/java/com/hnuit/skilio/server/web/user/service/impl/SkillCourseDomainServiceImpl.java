@@ -4,19 +4,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Assert;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.hnuit.skilio.common.context.BaseContext;
-import com.hnuit.skilio.server.infra.basic.entity.SkillCourses;
-import com.hnuit.skilio.server.infra.basic.entity.SkillLearn;
-import com.hnuit.skilio.server.infra.basic.entity.SkillTeach;
-import com.hnuit.skilio.server.infra.basic.entity.User;
+import com.hnuit.skilio.server.infra.basic.entity.*;
 import com.hnuit.skilio.server.infra.basic.mapper.SkillCoursesMapper;
-import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;
-import com.hnuit.skilio.server.infra.basic.service.ISkillLearnService;
-import com.hnuit.skilio.server.infra.basic.service.ISkillTeachService;
-import com.hnuit.skilio.server.infra.basic.service.IUserService;
+import com.hnuit.skilio.server.infra.basic.service.*;
 import com.hnuit.skilio.server.web.user.pojo.dto.LearnDTO;
 import com.hnuit.skilio.server.web.user.pojo.dto.TeachDTO;
-import com.hnuit.skilio.server.web.user.pojo.vo.CourseDetailsVO;
-import com.hnuit.skilio.server.web.user.pojo.vo.CourseWithUserVO;
+import com.hnuit.skilio.server.web.user.pojo.vo.*;
 import com.hnuit.skilio.server.web.user.service.SkillCourseDomainService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -44,6 +37,8 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
 
     @Resource
     private IUserService userService;
+
+
 
     @Resource
     private SkillCoursesMapper skillCoursesMapper; // 注入 SkillCoursesMapper
@@ -285,4 +280,59 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
 
         log.info("用户{}成功发布学习需求: {}，学习详情ID: {}", userId, course.getId(), skillLearn.getId());
     }
+
+    /**
+     * 获取用户发布的我能教技能教学信息
+     *
+     * @return 教学课程信息列表
+     */
+    @Override
+    public List<TeachingCoursesVO> getTeachingCoursesById() {
+        // 1. 获取当前登录用户ID
+        Long userId = BaseContext.getCurrentId();
+        // 2. 查询用户发布的技能教学信息
+        List<SkillTeach> teachCourses = skillTeachService.lambdaQuery()
+                .eq(SkillTeach::getUserId, userId)
+                .eq(SkillTeach::getStatus, 1) // 假设1是正常状态
+                .list();
+        // 3. 转换为VO对象
+        if (CollectionUtils.isEmpty(teachCourses)) {
+            throw new RuntimeException("用户没有发布的技能教学信息");
+        }
+        // 使用 Stream API 遍历 teachCourses 并转换为 TeachingCoursesVO 列表
+        return teachCourses.stream().map(teach -> {
+            TeachingCoursesVO teachingCoursesVO = new TeachingCoursesVO();
+            BeanUtils.copyProperties(teach, teachingCoursesVO);
+            return teachingCoursesVO;
+        }).collect(Collectors.toList());
+    }
+
+    /**
+     * 获取用户发布的我想学技能教学信息
+     *
+     * @return 教学课程信息列表
+     */
+    @Override
+    public List<LeaningCoursesVO> getLeaningCoursesByCategoryId() {
+        // 1. 获取当前登录用户ID
+        Long userId = BaseContext.getCurrentId();
+        // 2. 查询用户发布的技能教学信息
+        List<SkillLearn> learnCourses = skillLearnService.lambdaQuery()
+                .eq(SkillLearn::getUserId, userId)
+                .eq(SkillLearn::getStatus, 1) // 假设1是正常状态
+                .list();
+        // 3. 转换为VO对象
+        if (CollectionUtils.isEmpty(learnCourses)) {
+            throw new RuntimeException("用户没有发布的技能教学信息");
+        }
+        // 使用 Stream API 遍历 learnCourses 并转换为 LeaningCoursesVO 列表
+        return learnCourses.stream().map(learn -> {
+            LeaningCoursesVO leaningCoursesVO = new LeaningCoursesVO();
+            BeanUtils.copyProperties(learn, leaningCoursesVO);
+            return leaningCoursesVO;
+        }).collect(Collectors.toList());
+    }
+
+
+
 }

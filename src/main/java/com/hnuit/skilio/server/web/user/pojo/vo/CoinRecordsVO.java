@@ -1,0 +1,41 @@
+package com.hnuit.skilio.server.web.user.pojo.vo;
+
+import lombok.Data;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Data
+public class CoinRecordsVO implements Serializable {
+    private static final long serialVersionUID = 1L;
+    /**
+     * 账户ID（逻辑外键，关联技能币余额表），表示交易所属账户
+     */
+    private Long accountId;
+
+    /**
+     * 交易类型：充值/消费/提现/奖励/教学收入
+     */
+    private String transactionType;
+
+    /**
+     * 交易金额（正数表示收入，负数表示支出）
+     */
+    private BigDecimal transactionAmount;
+
+    /**
+     * 支付方式（仅充值/提现时非空）
+     */
+    private String transactionMethod;
+
+    /**
+     * 交易发生时间
+     */
+    private LocalDateTime transactionTime;
+
+    /**
+     * 交易描述（如“购买课程《Python入门》”）
+     */
+    private String transactionDescription;
+}
