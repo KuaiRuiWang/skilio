@@ -82,17 +82,41 @@ export interface SkillCategoryResponse {
 }
 
 //技能详细信息
-export interface SkillDetails{
-  id:string
-  type:number
-  courseName:string
-  imageUrl:string
-  skillcoinPrice:number
-  description:string
-  userId:number
-  username:string
-  avatarUrl:string
-  bio:string
+export interface SkillDetails {
+  id: string
+  type: number
+  courseName: string
+  imageUrl: string
+  skillcoinPrice: number
+  description: string
+  userId: number
+  username: string
+  avatarUrl: string
+  bio: string
+}
+
+// 我的教学课程返回类型
+export interface TeachingCoursesVO {
+  id: string
+  courseName: string
+  imageUrl: string
+  description: string
+  skillcoinPrice: number
+  status: number
+  createTime: string
+  updateTime: string
+}
+
+// 我的学习课程返回类型
+export interface LeaningCoursesVO {
+  id: string
+  courseName: string
+  imageUrl: string
+  description: string
+  skillcoinPrice: number
+  status: number
+  createTime: string
+  updateTime: string
 }
 
 /**
@@ -173,20 +197,20 @@ export function listCategories(): Promise<SkillCategory[]> {
  * @returns Promise<CourseWithUser[]> 带用户信息的课程列表
  */
 export function getRecommendedCourses(
-  type: number, 
+  type: number,
   categoryId?: number,
   searchKeyword?: string
 ): Promise<CourseWithUser[]> {
-  const params: Record<string, any> = { 
+  const params: Record<string, any> = {
     type,
     categoryId: categoryId !== undefined ? categoryId : 101 // 添加默认分类ID为101
   }
-  
+
   // 添加搜索关键字参数
   if (searchKeyword && searchKeyword.trim()) {
     params.searchKeyword = searchKeyword.trim()
   }
-  
+
   console.log('API请求参数:', params)
   return http.get<CourseWithUserResponse>('/course/course/recommended', { params }) as unknown as Promise<CourseWithUser[]>
 }
@@ -210,4 +234,20 @@ export function getRelatedSkillsByType(
       console.error('获取相关技能失败:', error)
       return [] // 返回空数组避免页面崩溃
     })
+}
+
+/**
+ * 获取我的教学课程列表
+ * @returns Promise<TeachingCoursesVO[]> 我的教学课程列表
+ */
+export function getMyTeachingCourses(): Promise<TeachingCoursesVO[]> {
+  return http.get('/course/course/myTeaching')
+}
+
+/**
+ * 获取我的学习课程列表
+ * @returns Promise<LeaningCoursesVO[]> 我的学习课程列表
+ */
+export function getMyLearningCourses(): Promise<LeaningCoursesVO[]> {
+  return http.get('/course/course/myLearning')
 }

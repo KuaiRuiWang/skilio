@@ -42,6 +42,29 @@
           </div>
         </div>
 
+        <!-- 课程信息显示区域 -->
+        <div v-if="currentSession.courseInfo" class="course-info-container">
+          <!-- 当课程类型是"我能教"时，非课程创建者（学习者）看到付款按钮 -->
+          <div
+            v-if="currentSession.courseInfo.isTeaching === 1 && String(currentSession.courseInfo.userId) !== String(currentUserId)"
+            class="course-info my-course-info">
+            <div class="course-details">
+              <span class="course-name">{{ currentSession.courseInfo.courseName }}</span>
+              <span class="skill-coins">{{ currentSession.courseInfo.skillCoins }} 技能币</span>
+            </div>
+            <el-button type="primary" size="small" @click="goToPayment">
+              去付款
+            </el-button>
+          </div>
+          <!-- 当课程类型是"想学习"时，显示课程信息但不显示付款按钮（因为当前用户是教授者） -->
+          <div v-if="currentSession.courseInfo.isTeaching === 0" class="course-info target-course-info">
+            <div class="course-details">
+              <span class="course-name">{{ currentSession.courseInfo.courseName }}</span>
+              <span class="skill-coins">{{ currentSession.courseInfo.skillCoins }} 技能币</span>
+            </div>
+          </div>
+        </div>
+
         <!-- 聊天消息区域 -->
         <div class="chat-messages" ref="messagesContainer" @scroll="handleScroll">
           <div v-if="messages.length === 0" class="no-messages-yet">
@@ -92,6 +115,63 @@
   </div>
 </template>
 
+<style scoped>
+/* ... existing code ... */
+
+/* 课程信息容器样式 */
+.course-info-container {
+  padding: 10px 15px;
+  border-bottom: 1px solid #e6e6e6;
+  background-color: #f8f9fa;
+}
+
+.course-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background-color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.my-course-info {
+  margin-left: auto;
+  margin-right: 50px;
+  max-width: 60%;
+}
+
+.target-course-info {
+  margin-right: auto;
+  margin-left: 50px;
+  max-width: 60%;
+}
+
+.course-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.course-name {
+  font-size: 14px;
+  color: #333;
+  font-weight: 500;
+}
+
+.skill-coins {
+  font-size: 12px;
+  color: #ff6b4a;
+  font-weight: 500;
+}
+
+/* 调整聊天区域的高度以适应课程信息区域 */
+.chat-messages {
+  height: calc(100% - 180px);
+  /* 调整高度以适应课程信息区域 */
+}
+</style>
+
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -100,14 +180,33 @@ import {
   getChatHistory,
   sendChatMessage,
   markMessagesAsRead,
-  type ChatSession as ApiChatSession
+  type ChatSession as ApiChatSession,
+  getChatSessionByUserId
 } from '../api/chat'
 import { useUserStore } from '../stores/user'
 import { useRouter, useRoute } from 'vue-router'
 import { webSocketManager, wsConnected } from '../utils/webSocketManager'
 
 // 类型定义
-interface ChatSession extends ApiChatSession { }
+interface CourseInfo {
+  courseId: string
+  courseName: string
+  skillCoins: number
+  isTeaching: number // 0 表示想学习，1 表示我能教
+  userId: string // 添加课程创建者的用户ID
+}
+
+interface ChatSession extends ApiChatSession {
+  courseInfo?: CourseInfo
+  targetId: string
+  targetName: string
+  targetAvatar: string
+  bio?: string // 添加用户简介字段
+  lastMessage: string
+  unreadCount: number
+  updateTime: string
+  time: string
+}
 
 interface ChatMessage {
   id: number
@@ -138,19 +237,100 @@ const pageSize = ref(20)
 const totalMessages = ref(0)
 const totalSessions = ref(0)
 const hasMoreMessages = ref(false) // 是否有更多消息可加载
-const wsStatus = ref<'connected' | 'disconnected' | 'connecting'>('disconnected') // WebSocket连接状态
 
-// 监听用户登录状态
-watch(() => userStore.user, (newUser) => {
-  if (newUser) {
-    currentUserId.value = String(newUser.id)
-    currentUserAvatar.value = newUser.avatarUrl || 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
-    // 如果用户登录了且当前没有会话列表，加载会话列表
-    if (chatSessions.value.length === 0) {
-      loadChatSessions()
+// 加载会话列表
+const loadChatSessions = async () => {
+  if (!(await checkUserLogin())) return
+
+  try {
+    loading.value = true
+    console.log('开始加载会话列表...')
+
+    // 调用API获取会话列表
+    const chatSessionsData = await getChatSessions(String(currentUserId.value))
+    console.log('获取到的原始会话数据:', chatSessionsData)
+
+    // API已经处理了响应，直接使用返回的数组
+    if (Array.isArray(chatSessionsData)) {
+      // 处理重复用户的会话，按targetId分组
+      const sessionMap = new Map<string, ChatSession>()
+
+      // 读取本地存储的已读状态
+      const readStatusKey = `chat_read_status_${currentUserId.value}`
+      const existingStatusStr = localStorage.getItem(readStatusKey)
+      const readStatus = existingStatusStr ? JSON.parse(existingStatusStr) : {}
+
+      // 读取本地存储的课程信息
+      const chatSessionsInfo = localStorage.getItem('chatSessionsInfo')
+      const courseInfoMap = chatSessionsInfo ? JSON.parse(chatSessionsInfo) : {}
+
+      // 遍历所有会话，保留每个targetId最新的会话
+      chatSessionsData.forEach(session => {
+        console.log('处理会话:', session)
+        const existingSession = sessionMap.get(session.targetId)
+
+        // 如果不存在该用户的会话，或者当前会话比已存在的更新，则更新Map
+        if (!existingSession || new Date(session.updateTime) > new Date(existingSession.updateTime)) {
+          // 检查本地存储中的已读状态
+          const readTimestamp = readStatus[session.targetId]
+          if (readTimestamp) {
+            const lastMessageTimestamp = new Date(session.updateTime).getTime()
+            // 如果已读时间戳大于等于最后消息时间戳，则标记为已读
+            if (readTimestamp >= lastMessageTimestamp) {
+              session.unreadCount = 0
+            }
+          }
+
+          // 尝试添加课程信息
+          if (courseInfoMap[session.targetId]) {
+            const courseInfo = courseInfoMap[session.targetId].courseInfo
+            // 确保 isTeaching 的值正确（type === 1 表示"我能教"，type === 2 表示"想学习"）
+            if (courseInfo) {
+              (session as ChatSession).courseInfo = {
+                ...courseInfo,
+                // 如果是从"想学习"的课程进入，isTeaching 应该为 false
+                isTeaching: courseInfo.isTeaching
+              }
+            }
+          }
+
+          sessionMap.set(session.targetId, session as ChatSession)
+        } else if (existingSession) {
+          // 如果存在旧会话，合并未读消息数
+          existingSession.unreadCount += session.unreadCount
+        }
+      })
+
+      // 将Map转换回数组并按updateTime排序
+      const mergedSessions = Array.from(sessionMap.values())
+      mergedSessions.sort((a, b) =>
+        new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime()
+      )
+
+      chatSessions.value = mergedSessions
+      totalSessions.value = mergedSessions.length
+      console.log('处理后的会话列表:', chatSessions.value)
+
+      // 计算总未读消息数并更新导航栏
+      updateNavbarUnreadCount()
+    } else {
+      console.error('会话列表返回格式错误:', chatSessionsData)
+      ElMessage.error('获取会话列表失败，请稍后再试')
+      chatSessions.value = []
     }
+
+    // 如果没有会话，显示提示
+    if (chatSessions.value.length === 0) {
+      console.log('暂无聊天会话')
+    }
+  } catch (error) {
+    console.error('加载会话列表失败:', error)
+    ElMessage.error('加载会话列表失败，请稍后再试')
+    chatSessions.value = []
+  } finally {
+    loading.value = false
   }
-}, { immediate: true })
+}
 
 // 检查用户是否已登录
 const checkUserLogin = async () => {
@@ -184,6 +364,38 @@ const checkUserLogin = async () => {
     return false
   }
 }
+
+// 监听用户登录状态
+watch(() => userStore.user, (newUser) => {
+  if (newUser) {
+    currentUserId.value = String(newUser.id)
+    currentUserAvatar.value = newUser.avatarUrl || 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
+    // 如果用户登录了且当前没有会话列表，加载会话列表
+    if (chatSessions.value.length === 0) {
+      loadChatSessions()
+    }
+  }
+}, { immediate: true })
+
+// 监听路由参数变化
+watch(
+  () => route.query.targetUserId,
+  async (newTargetUserId) => {
+    if (newTargetUserId && typeof newTargetUserId === 'string') {
+      console.log('路由参数targetUserId变化:', newTargetUserId)
+      // 确保用户已登录
+      if (await checkUserLogin()) {
+        // 确保会话列表已加载
+        if (chatSessions.value.length === 0) {
+          await loadChatSessions()
+        }
+        // 尝试查找或创建会话
+        await findAndSelectSessionByTargetId(newTargetUserId)
+      }
+    }
+  },
+  { immediate: true } // 立即执行一次
+)
 
 // 计算属性：过滤会话列表
 const filteredSessions = computed(() => {
@@ -546,255 +758,66 @@ const formatMessageTime = (timeString: string) => {
     date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
-// 加载会话列表
-const loadChatSessions = async () => {
-  if (!(await checkUserLogin())) return
-
-  try {
-    loading.value = true
-
-    // 调用API获取会话列表
-    const chatSessionsData = await getChatSessions(String(currentUserId.value))
-
-    // API已经处理了响应，直接使用返回的数组
-    if (Array.isArray(chatSessionsData)) {
-      // 处理重复用户的会话，按targetId分组
-      const sessionMap = new Map<string, ChatSession>()
-
-      // 读取本地存储的已读状态
-      const readStatusKey = `chat_read_status_${currentUserId.value}`;
-      const existingStatusStr = localStorage.getItem(readStatusKey);
-      const readStatus = existingStatusStr ? JSON.parse(existingStatusStr) : {};
-
-      // 遍历所有会话，保留每个targetId最新的会话
-      chatSessionsData.forEach(session => {
-        const existingSession = sessionMap.get(session.targetId)
-
-        // 如果不存在该用户的会话，或者当前会话比已存在的更新，则更新Map
-        if (!existingSession || new Date(session.updateTime) > new Date(existingSession.updateTime)) {
-          // 检查本地存储中的已读状态
-          const readTimestamp = readStatus[session.targetId];
-          if (readTimestamp) {
-            const lastMessageTimestamp = new Date(session.updateTime).getTime();
-            // 如果已读时间戳大于等于最后消息时间戳，则标记为已读
-            if (readTimestamp >= lastMessageTimestamp) {
-              session.unreadCount = 0;
-            }
-          }
-
-          sessionMap.set(session.targetId, session)
-        } else if (existingSession) {
-          // 如果存在旧会话，合并未读消息数
-          existingSession.unreadCount += session.unreadCount
-        }
-      })
-
-      // 将Map转换回数组并按updateTime排序
-      const mergedSessions = Array.from(sessionMap.values())
-      mergedSessions.sort((a, b) =>
-        new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime()
-      )
-
-      chatSessions.value = mergedSessions
-      totalSessions.value = mergedSessions.length
-      console.log('已加载并合并会话列表:', chatSessions.value)
-
-      // 计算总未读消息数并更新导航栏
-      updateNavbarUnreadCount()
-    } else {
-      console.error('会话列表返回格式错误:', chatSessionsData)
-      ElMessage.error('获取会话列表失败，请稍后再试')
-      chatSessions.value = []
-    }
-
-    // 如果没有会话，显示提示
-    if (chatSessions.value.length === 0) {
-      console.log('暂无聊天会话')
-    }
-  } catch (error) {
-    console.error('加载会话列表失败:', error)
-    ElMessage.error('加载会话列表失败，请稍后再试')
-    chatSessions.value = []
-  } finally {
-    loading.value = false
-  }
-}
-
-// 监听新消息
-const setupMessageListener = () => {
-  // 添加WebSocket消息监听器
-  webSocketManager.addMessageListener((data) => {
-    console.log('收到WebSocket消息:', data)
-
-    // 处理收到的消息
-    try {
-      // 判断消息类型
-      if (data.status === 'processed') {
-        // 服务器确认消息
-        console.log('服务器已确认消息:', data)
-        return
-      }
-
-      // 从消息中提取关键信息
-      const fromUserId = data.fromUserId ? String(data.fromUserId) : undefined
-      const toUserId = data.toUserId ? String(data.toUserId) : undefined
-      const content = data.content || ''
-
-      if (!fromUserId || !toUserId) {
-        console.warn('收到无效消息，缺少发送者或接收者ID:', data)
-        return
-      }
-
-      // 确定消息是发给当前用户的，或者是当前用户发出的
-      const isCurrentUserMessage =
-        fromUserId === currentUserId.value ||
-        toUserId === currentUserId.value
-
-      if (!isCurrentUserMessage) {
-        console.log('忽略非当前用户的消息')
-        return
-      }
-
-      // 处理收到的消息
-      handleReceivedMessage(fromUserId, toUserId, content)
-    } catch (error) {
-      console.error('处理WebSocket消息时出错:', error)
-    }
-  })
-
-  // 监听WebSocket状态
-  webSocketManager.addStatusListener((status) => {
-    wsStatus.value = status === 'connected' ? 'connected' : 'disconnected'
-    console.log('WebSocket状态变更:', wsStatus.value)
-  })
-
-  // 尝试连接WebSocket
-  connectWebSocket()
-}
-
-// 连接WebSocket
-const connectWebSocket = async () => {
-  if (userStore.isLoggedIn && currentUserId.value) {
-    wsStatus.value = 'connecting'
-    try {
-      await webSocketManager.connect(currentUserId.value)
-      console.log('WebSocket连接成功')
-      wsStatus.value = 'connected'
-    } catch (error) {
-      console.error('WebSocket连接失败:', error)
-      wsStatus.value = 'disconnected'
-    }
-  }
-}
-
-// 处理接收到的消息
-const handleReceivedMessage = async (fromUserId: string, _toUserId: string, content: string) => {
-  try {
-    console.log('处理收到的消息:', { fromUserId, content });
-    let messageData;
-
-    try {
-      // 尝试解析JSON格式的消息
-      messageData = JSON.parse(content);
-    } catch (e) {
-      // 如果解析失败，使用原始内容
-      messageData = {
-        type: 'chat',
-        fromUserId: fromUserId,
-        content: content,
-        timestamp: Date.now()
-      };
-    }
-
-    // 确保消息格式正确
-    if (!messageData.type || !messageData.fromUserId || !messageData.content) {
-      console.warn('消息格式不完整:', messageData);
-      return;
-    }
-
-    // 如果不是聊天消息，忽略
-    if (messageData.type !== 'chat') {
-      console.log('忽略非聊天消息:', messageData);
-      return;
-    }
-
-    // 如果消息是当前用户发送的，忽略（因为本地已经添加）
-    if (messageData.fromUserId === currentUserId.value) {
-      console.log('忽略自己发送的消息');
-      return;
-    }
-
-    // 判断消息属于哪个会话
-    const targetId = messageData.fromUserId;
-    let sessionToUpdate = chatSessions.value.find(s => s.targetId === targetId);
-
-    if (!sessionToUpdate) {
-      console.log('接收到来自未知会话的消息，尝试刷新会话列表');
-      // 如果找不到对应会话，刷新会话列表
-      await loadChatSessions();
-      sessionToUpdate = chatSessions.value.find(s => s.targetId === targetId);
-
-      if (!sessionToUpdate) {
-        console.warn('刷新后仍找不到对应会话，忽略消息:', messageData);
-        return;
-      }
-    }
-
-    // 创建新消息对象
-    const newMessage: ChatMessage = {
-      id: Date.now(), // 临时ID
-      sessionId: sessionToUpdate.id,
-      userId: messageData.fromUserId,
-      toUserId: currentUserId.value,
-      message: messageData.content,
-      createTime: new Date().toISOString()
-    };
-
-    // 如果是当前会话，直接添加消息并滚动到底部
-    if (currentSession.value && currentSession.value.targetId === targetId) {
-      messages.value.push(newMessage);
-      await nextTick();
-      scrollToBottom();
-      // 标记为已读
-      await markAsRead(currentSession.value.id);
-    } else {
-      // 如果不是当前会话，增加未读数
-      sessionToUpdate.unreadCount++;
-      // 更新导航栏未读消息数
-      updateNavbarUnreadCount(1);
-    }
-
-    // 更新会话的最后一条消息
-    sessionToUpdate.lastMessage = messageData.content;
-    sessionToUpdate.time = '刚刚';
-    sessionToUpdate.updateTime = new Date().toISOString();
-
-    // 将更新的会话移到顶部
-    chatSessions.value = chatSessions.value.filter(s => s.id !== sessionToUpdate!.id);
-    chatSessions.value.unshift(sessionToUpdate);
-
-    console.log('消息处理完成:', newMessage);
-  } catch (error) {
-    console.error('处理接收到的消息时出错:', error);
-  }
-};
-
-// 监听当前会话变化，自动滚动到底部
-watch(messages, () => {
-  nextTick(() => {
-    scrollToBottom()
-  })
-})
-
 // 根据targetUserId查找并选中对应的会话
 const findAndSelectSessionByTargetId = async (targetId: string) => {
-  if (!targetId || chatSessions.value.length === 0) return false
+  console.log('尝试查找会话，targetId:', targetId)
+  console.log('当前会话列表:', chatSessions.value)
 
-  const session = chatSessions.value.find(s => s.targetId === targetId)
-  if (session) {
-    await selectSession(session)
-    return true
+  if (!targetId) {
+    console.log('targetId为空')
+    return false
   }
+
+  try {
+    // 1. 首先尝试从现有会话列表中查找
+    let session = chatSessions.value.find(s => s.targetId === targetId)
+
+    // 2. 如果没有找到会话，尝试创建新会话
+    if (!session) {
+      console.log('未找到现有会话，尝试创建新会话')
+      const newSession = await getChatSessionByUserId(targetId, currentUserId.value)
+
+      // 从本地存储获取课程信息
+      const chatSessionsInfo = localStorage.getItem('chatSessionsInfo')
+      if (chatSessionsInfo) {
+        const sessionsInfo = JSON.parse(chatSessionsInfo)
+        if (sessionsInfo[targetId]) {
+          const courseInfo = sessionsInfo[targetId].courseInfo
+          if (courseInfo) {
+            console.log('找到课程信息:', courseInfo)
+            newSession.courseInfo = courseInfo
+          }
+        }
+      }
+
+      // 将新会话添加到会话列表的最前面
+      chatSessions.value = [newSession, ...chatSessions.value]
+      session = newSession
+    } else {
+      // 如果找到了现有会话，也要检查是否需要更新课程信息
+      const chatSessionsInfo = localStorage.getItem('chatSessionsInfo')
+      if (chatSessionsInfo) {
+        const sessionsInfo = JSON.parse(chatSessionsInfo)
+        if (sessionsInfo[targetId]) {
+          const courseInfo = sessionsInfo[targetId].courseInfo
+          if (courseInfo) {
+            console.log('更新现有会话的课程信息:', courseInfo)
+            session.courseInfo = courseInfo
+          }
+        }
+      }
+    }
+
+    if (session) {
+      console.log('找到或创建了会话:', session)
+      await selectSession(session)
+      return true
+    }
+  } catch (error) {
+    console.error('查找或创建会话失败:', error)
+    ElMessage.error('无法创建聊天会话，请稍后再试')
+  }
+
   return false
 }
 
@@ -812,32 +835,8 @@ onMounted(async () => {
 
         // 加载会话列表
         await loadChatSessions()
-        setupMessageListener()
 
-        // 检查路由查询参数是否包含targetUserId
-        const targetUserId = route.query.targetUserId as string
-        if (targetUserId) {
-          // 尝试查找并选中对应的会话
-          const found = await findAndSelectSessionByTargetId(targetUserId)
-          if (!found) {
-            // 如果没有找到对应的会话，可能是因为会话列表还没有加载完成
-            // 添加一个监听器，在会话列表变化时再次尝试查找
-            const unwatch = watch(chatSessions, async () => {
-              const found = await findAndSelectSessionByTargetId(targetUserId)
-              if (found) {
-                // 找到会话后，移除监听器
-                unwatch()
-                // 初始滚动到底部
-                await nextTick()
-                initialScrollToBottom()
-              }
-            })
-          } else {
-            // 初始滚动到底部
-            await nextTick()
-            initialScrollToBottom()
-          }
-        }
+        // 不需要在这里处理targetUserId，因为watch会处理
       } else {
         console.warn('无法获取用户信息，请重新登录')
         ElMessage.warning('无法获取用户信息，请重新登录')
@@ -914,6 +913,25 @@ const processedMessages = computed(() => {
     }
   })
 })
+
+// 跳转到支付页面
+const goToPayment = () => {
+  if (currentSession.value?.courseInfo) {
+    // 跳转到预约页面，使用与技能详情页相同的参数格式
+    router.push({
+      path: '/booking',
+      query: {
+        id: currentSession.value.courseInfo.courseId,
+        courseName: encodeURIComponent(currentSession.value.courseInfo.courseName),
+        skillCoins: currentSession.value.courseInfo.skillCoins,
+        teacherName: currentSession.value.targetName,
+        teacherAvatar: currentSession.value.targetAvatar,
+        teacherBio: currentSession.value.bio || '',
+        actionType: 'learn' // 因为这里是学习者支付，所以固定为learn
+      }
+    })
+  }
+}
 </script>
 
 <style scoped>
@@ -1320,5 +1338,24 @@ const processedMessages = computed(() => {
 
 .load-more-container .el-loading {
   margin: 0 auto;
+}
+
+.course-info {
+  display: flex;
+  align-items: center;
+  margin-left: 12px;
+}
+
+.course-name {
+  font-weight: 500;
+  color: #333;
+  font-size: 15px;
+  margin-right: 10px;
+}
+
+.skill-coins {
+  font-size: 13px;
+  color: #666;
+  margin-right: 10px;
 }
 </style>

@@ -44,6 +44,51 @@
         </div>
       </div>
 
+      <!-- 课程列表部分 -->
+      <div class="courses-section">
+        <!-- 我能教的课程 -->
+        <div class="course-category">
+          <h2>我能教</h2>
+          <div v-if="teachingCourses.length" class="course-list">
+            <el-card v-for="course in teachingCourses" :key="course.id" class="course-card">
+              <img v-if="course.imageUrl" :src="course.imageUrl" class="course-image" />
+              <div class="course-info">
+                <h3>{{ course.courseName }}</h3>
+                <p class="description">{{ course.description }}</p>
+                <div class="course-footer">
+                  <span class="price">{{ course.skillcoinPrice }} 技能币</span>
+                  <el-tag :type="course.status === 1 ? 'success' : 'info'">
+                    {{ course.status === 1 ? '进行中' : '已结束' }}
+                  </el-tag>
+                </div>
+              </div>
+            </el-card>
+          </div>
+          <el-empty v-else description="暂无教学课程" />
+        </div>
+
+        <!-- 我想学习的课程 -->
+        <div class="course-category">
+          <h2>想学习</h2>
+          <div v-if="learningCourses.length" class="course-list">
+            <el-card v-for="course in learningCourses" :key="course.id" class="course-card">
+              <img v-if="course.imageUrl" :src="course.imageUrl" class="course-image" />
+              <div class="course-info">
+                <h3>{{ course.courseName }}</h3>
+                <p class="description">{{ course.description }}</p>
+                <div class="course-footer">
+                  <span class="price">{{ course.skillcoinPrice }} 技能币</span>
+                  <el-tag :type="course.status === 1 ? 'success' : 'info'">
+                    {{ course.status === 1 ? '进行中' : '已结束' }}
+                  </el-tag>
+                </div>
+              </div>
+            </el-card>
+          </div>
+          <el-empty v-else description="暂无学习课程" />
+        </div>
+      </div>
+
       <!-- 其他信息 -->
       <div class="additional-info">
         <div class="info-item">
@@ -81,6 +126,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { LocationFilled } from '@element-plus/icons-vue'
 import { getUserProfile, type UserProfileVO } from '../api/auth'
+import { getMyTeachingCourses, getMyLearningCourses, type TeachingCoursesVO, type LeaningCoursesVO } from '../api/course'
 
 export default defineComponent({
   name: 'UserProfile',
@@ -94,6 +140,8 @@ export default defineComponent({
     const userProfile = ref<UserProfileVO | null>(null)
     const loading = ref(false)
     const errorMessage = ref('')
+    const teachingCourses = ref<TeachingCoursesVO[]>([])
+    const learningCourses = ref<LeaningCoursesVO[]>([])
 
     // 获取用户ID（从路由参数或props）
     const userId = computed(() => {
@@ -122,6 +170,26 @@ export default defineComponent({
         ElMessage.error('获取用户信息失败')
       } finally {
         loading.value = false
+      }
+    }
+
+    /**
+     * 加载用户课程信息
+     */
+    const loadUserCourses = async () => {
+      try {
+        // 由于响应拦截器会自动处理 data 部分，所以这里直接获取返回值即可
+        const [teaching, learning] = await Promise.all([
+          getMyTeachingCourses(),
+          getMyLearningCourses()
+        ])
+
+        // 确保返回的数据是数组
+        teachingCourses.value = Array.isArray(teaching) ? teaching : []
+        learningCourses.value = Array.isArray(learning) ? learning : []
+      } catch (error: any) {
+        console.error('获取用户课程信息失败:', error)
+        // 错误消息已经由响应拦截器处理，这里不需要再次显示
       }
     }
 
@@ -191,12 +259,15 @@ export default defineComponent({
     // 组件挂载时加载数据
     onMounted(() => {
       loadUserProfile()
+      loadUserCourses()
     })
 
     return {
       userProfile,
       loading,
       errorMessage,
+      teachingCourses,
+      learningCourses,
       loadUserProfile,
       formatDate,
       formatLastOnline,
@@ -318,6 +389,69 @@ export default defineComponent({
   padding: 40px;
 }
 
+.courses-section {
+  padding: 30px;
+}
+
+.course-category {
+  margin-bottom: 40px;
+}
+
+.course-category h2 {
+  margin-bottom: 20px;
+  color: #333;
+  font-size: 1.5rem;
+}
+
+.course-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.course-card {
+  height: 100%;
+}
+
+.course-image {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.course-info {
+  padding: 15px 0;
+}
+
+.course-info h3 {
+  margin: 0 0 10px 0;
+  font-size: 1.1rem;
+  color: #333;
+}
+
+.description {
+  margin: 0 0 15px 0;
+  font-size: 0.9rem;
+  color: #666;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.course-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.price {
+  font-weight: bold;
+  color: #409eff;
+}
+
 @media (max-width: 768px) {
   .profile-header {
     flex-direction: column;
@@ -337,6 +471,10 @@ export default defineComponent({
   .info-item {
     flex-direction: column;
     gap: 4px;
+  }
+
+  .course-list {
+    grid-template-columns: 1fr;
   }
 }
 </style>

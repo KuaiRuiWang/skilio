@@ -28,19 +28,27 @@
           <div class="transaction-list">
             <el-timeline>
               <el-timeline-item v-for="(transaction, index) in transactions" :key="index"
-                :type="transaction.type === 'income' ? 'success' : 'danger'"
-                :icon="transaction.type === 'income' ? ArrowDown : ArrowUp" :timestamp="transaction.time">
+                :type="isIncomeType(transaction.transactionType) ? 'success' : 'danger'"
+                :icon="isIncomeType(transaction.transactionType) ? ArrowDown : ArrowUp"
+                :timestamp="transaction.transactionTime">
                 <div class="transaction-item">
                   <div class="transaction-info">
-                    <div class="transaction-title">{{ transaction.title }}</div>
+                    <div class="transaction-title">{{ transaction.transactionDescription }}</div>
+                    <div class="transaction-method" v-if="transaction.transactionMethod">
+                      支付方式: {{ transaction.transactionMethod }}
+                    </div>
                   </div>
                   <div
-                    :class="['transaction-amount', transaction.type === 'income' ? 'amount-income' : 'amount-expense']">
-                    {{ transaction.type === 'income' ? '+' : '-' }}{{ transaction.amount }}
+                    :class="['transaction-amount', isIncomeType(transaction.transactionType) ? 'amount-income' : 'amount-expense']">
+                    {{ isIncomeType(transaction.transactionType) ? '+' : '-' }}{{
+                      Math.abs(transaction.transactionAmount) }}
                   </div>
                 </div>
               </el-timeline-item>
             </el-timeline>
+            <div v-if="transactions.length === 0" class="empty-state">
+              暂无交易记录
+            </div>
           </div>
         </el-card>
       </div>
@@ -147,7 +155,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   Coin,
@@ -158,6 +166,8 @@ import {
   ArrowUp
 } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
+import { getNavbarInfo } from '../api/auth'
+import { getCoinRecords, type CoinRecord, TransactionType } from '../api/coin'
 
 defineOptions({
   name: 'WalletPage'
@@ -167,7 +177,7 @@ defineOptions({
 const userStore = useUserStore()
 
 // 余额
-const balance = ref(120)
+const balance = ref(0)
 
 // 充值弹窗
 const rechargeDialogVisible = ref(false)
@@ -184,42 +194,41 @@ const withdrawForm = reactive({
   account: ''
 })
 
+// 获取余额信息
+const fetchBalance = async () => {
+  try {
+    const data = await getNavbarInfo()
+    if (data && typeof data.skillCoinBalance === 'number') {
+      balance.value = data.skillCoinBalance
+    }
+  } catch (error) {
+    console.error('获取余额信息失败:', error)
+    ElMessage.error('获取余额信息失败')
+  }
+}
+
 // 充值金额选项
 const amountOptions = [20, 50, 100, 200, 500]
 
 // 交易记录
-const transactions = ref([
-  {
-    type: 'expense',
-    title: '预约 Vue.js前端开发入门到精通',
-    time: '2023-10-25 15:30',
-    amount: 22
-  },
-  {
-    type: 'income',
-    title: '技能币充值',
-    time: '2023-10-20 10:15',
-    amount: 50
-  },
-  {
-    type: 'income',
-    title: '教学收入 - 民谣吉他弹唱教学',
-    time: '2023-10-18 16:45',
-    amount: 30
-  },
-  {
-    type: 'expense',
-    title: '预约 数字插画设计入门',
-    time: '2023-10-15 14:20',
-    amount: 15
-  },
-  {
-    type: 'income',
-    title: '注册奖励',
-    time: '2023-10-10 09:00',
-    amount: 20
+const transactions = ref<CoinRecord[]>([])
+
+// 获取交易记录
+const fetchTransactions = async () => {
+  try {
+    const { data: records } = await getCoinRecords()
+    console.log('获取到的交易记录:', records)
+    transactions.value = records || []
+  } catch (error) {
+    console.error('获取交易记录失败:', error)
+    ElMessage.error('获取交易记录失败')
   }
-])
+}
+
+// 判断交易类型是否为收入
+const isIncomeType = (type: string) => {
+  return [TransactionType.RECHARGE, TransactionType.REWARD, TransactionType.TEACHING_INCOME].includes(type as TransactionType)
+}
 
 // 显示充值弹窗
 const showRechargeModal = () => {
@@ -242,7 +251,7 @@ const withdrawAll = () => {
 }
 
 // 处理充值
-const handleRecharge = () => {
+const handleRecharge = async () => {
   if (!rechargeForm.amount || rechargeForm.amount <= 0) {
     ElMessage.error('请输入有效的充值金额')
     return
@@ -251,23 +260,18 @@ const handleRecharge = () => {
   // 更新余额
   balance.value += rechargeForm.amount
 
-  // 添加交易记录
-  transactions.value.unshift({
-    type: 'income',
-    title: '技能币充值',
-    time: new Date().toLocaleString(),
-    amount: rechargeForm.amount
-  })
-
   // 关闭弹窗
   rechargeDialogVisible.value = false
 
   // 显示成功消息
   ElMessage.success(`充值成功！您已成功充值${rechargeForm.amount}技能币，当前余额：${balance.value}技能币`)
+
+  // 重新获取余额信息和交易记录以保持同步
+  await Promise.all([fetchBalance(), fetchTransactions()])
 }
 
 // 处理提现
-const handleWithdraw = () => {
+const handleWithdraw = async () => {
   if (!withdrawForm.amount || withdrawForm.amount <= 0) {
     ElMessage.error('请输入有效的提现金额')
     return
@@ -286,14 +290,6 @@ const handleWithdraw = () => {
   // 更新余额
   balance.value -= withdrawForm.amount
 
-  // 添加交易记录
-  transactions.value.unshift({
-    type: 'expense',
-    title: '技能币提现',
-    time: new Date().toLocaleString(),
-    amount: withdrawForm.amount
-  })
-
   // 关闭弹窗
   withdrawDialogVisible.value = false
 
@@ -305,14 +301,25 @@ const handleWithdraw = () => {
   }[withdrawForm.paymentMethod]
 
   ElMessage.success(`提现申请已提交！您已申请提现${withdrawForm.amount}技能币到${paymentMethodText}账户，当前余额：${balance.value}技能币`)
+
+  // 重新获取余额信息和交易记录以保持同步
+  await Promise.all([fetchBalance(), fetchTransactions()])
 }
 
 // 页面加载时初始化
 onMounted(() => {
-  // 用户如果登录则获取余额信息（实际项目中应该从用户信息或专门的API获取）
   if (userStore.isLoggedIn) {
-    // 这里是示例，实际项目中可能从API获取余额
-    balance.value = 120
+    Promise.all([fetchBalance(), fetchTransactions()])
+  }
+})
+
+// 监听登录状态变化
+watch(() => userStore.isLoggedIn, (newValue) => {
+  if (newValue) {
+    Promise.all([fetchBalance(), fetchTransactions()])
+  } else {
+    balance.value = 0
+    transactions.value = []
   }
 })
 </script>
@@ -386,20 +393,22 @@ onMounted(() => {
 .transaction-item {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .transaction-info {
   flex: 1;
+  margin-right: 20px;
 }
 
 .transaction-title {
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 4px;
 }
 
 .transaction-amount {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: bold;
 }
 
@@ -409,6 +418,19 @@ onMounted(() => {
 
 .amount-expense {
   color: #ff4d4f;
+}
+
+.transaction-method {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+}
+
+.empty-state {
+  text-align: center;
+  color: #999;
+  padding: 40px 0;
+  font-size: 14px;
 }
 
 /* 表单样式 */

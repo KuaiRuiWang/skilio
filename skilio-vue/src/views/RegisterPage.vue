@@ -136,9 +136,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+
+// 定时器引用
+let phoneTimer: number | null = null
+let emailTimer: number | null = null
 
 defineOptions({
   name: 'RegisterPage'
@@ -364,6 +368,16 @@ const handleEmailRegister = async () => {
     loading.value = false
   }
 }
+
+// 组件卸载时清理定时器
+onUnmounted(() => {
+  if (phoneTimer) {
+    clearInterval(phoneTimer)
+  }
+  if (emailTimer) {
+    clearInterval(emailTimer)
+  }
+})
 </script>
 
 <style scoped>

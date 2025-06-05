@@ -137,11 +137,10 @@
       <el-tabs v-model="activeTab" class="skills-tabs">
         <el-tab-pane label="我能教" name="teach">
           <div class="skill-list">
-            <div v-for="(skill, index) in teachSkills" :key="index" class="skill-item"
-              @click="goToSkillDetail(skill, 'teach', index)">
+            <div v-for="skill in teachSkills" :key="skill.id" class="skill-item" @click="goToSkillDetail(skill)">
               <div class="skill-header">
                 <span class="skill-type type-teach">我能教</span>
-                <span class="skill-status">{{ skill.status }}</span>
+                <span class="skill-status">进行中</span>
               </div>
               <h4 class="skill-title">{{ skill.title }}</h4>
               <p class="skill-description">{{ skill.description }}</p>
@@ -153,11 +152,10 @@
         </el-tab-pane>
         <el-tab-pane label="想学习" name="learn">
           <div class="skill-list">
-            <div v-for="(skill, index) in learnSkills" :key="index" class="skill-item"
-              @click="goToSkillDetail(skill, 'learn', index)">
+            <div v-for="skill in learnSkills" :key="skill.id" class="skill-item" @click="goToSkillDetail(skill)">
               <div class="skill-header">
                 <span class="skill-type type-learn">想学习</span>
-                <span class="skill-status">{{ skill.status }}</span>
+                <span class="skill-status">进行中</span>
               </div>
               <h4 class="skill-title">{{ skill.title }}</h4>
               <p class="skill-description">{{ skill.description }}</p>
@@ -169,13 +167,12 @@
         </el-tab-pane>
         <el-tab-pane label="历史记录" name="history">
           <div class="skill-list">
-            <div v-for="(skill, index) in historySkills" :key="index" class="skill-item"
-              @click="goToSkillDetail(skill, skill.type, index)">
+            <div v-for="skill in historySkills" :key="skill.id" class="skill-item" @click="goToSkillDetail(skill)">
               <div class="skill-header">
                 <span :class="['skill-type', skill.type === 'teach' ? 'type-teach' : 'type-learn']">
                   {{ skill.type === 'teach' ? '我能教' : '想学习' }}
                 </span>
-                <span class="skill-status">{{ skill.status }}</span>
+                <span class="skill-status">已完成</span>
               </div>
               <h4 class="skill-title">{{ skill.title }}</h4>
               <p class="skill-description">{{ skill.description }}</p>
@@ -276,6 +273,22 @@ import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { getCurrentUserRank } from '../api/leaderboard'
 import { getNavbarInfo } from '../api/auth'
+import { getMyTeachingCourses, getMyLearningCourses } from '../api/course'
+
+// 定义扩展的课程类型
+interface ExtendedCourse {
+  id: string
+  courseName: string
+  imageUrl: string
+  description: string
+  skillcoinPrice: number
+  status: number
+  createTime: string
+  updateTime: string
+  type: 'teach' | 'learn'
+  title: string
+  price: string
+}
 
 defineOptions({
   name: 'ProfilePage'
@@ -299,60 +312,13 @@ const userInfo = ref({
 const activeTab = ref('teach')
 
 // 我能教的技能
-const teachSkills = [
-  {
-    title: 'Vue.js前端开发入门到精通',
-    description: '3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。',
-    price: '20技能币',
-    status: '已发布'
-  },
-  {
-    title: 'UI设计基础与实战',
-    description: '熟悉Figma、Sketch等设计工具，可教授界面设计原则、交互设计和原型制作，有实际项目经验。',
-    price: '25技能币',
-    status: '已发布'
-  },
-  {
-    title: 'Python数据分析入门',
-    description: '可教授Python基础、Pandas数据处理、Matplotlib数据可视化等内容，适合数据分析初学者。',
-    price: '15技能币',
-    status: '草稿'
-  }
-]
+const teachSkills = ref<ExtendedCourse[]>([])
 
 // 想学习的技能
-const learnSkills = [
-  {
-    title: '吉他弹唱入门',
-    description: '想学习基础的吉他弹唱技巧，希望能够自弹自唱简单的民谣歌曲，完全零基础。',
-    price: '15技能币',
-    status: '已发布'
-  },
-  {
-    title: '摄影构图与后期',
-    description: '想学习摄影的基本构图技巧和Lightroom后期处理，提升照片质量，有一定基础。',
-    price: '20技能币',
-    status: '已发布'
-  }
-]
+const learnSkills = ref<ExtendedCourse[]>([])
 
 // 历史记录
-const historySkills = [
-  {
-    type: 'teach',
-    title: 'HTML/CSS基础教学',
-    description: '教授了网页开发的基础知识，包括HTML标签、CSS样式和简单的页面布局。',
-    price: '15技能币',
-    status: '已完成'
-  },
-  {
-    type: 'learn',
-    title: 'Java基础编程',
-    description: '学习了Java语言基础、面向对象编程概念和简单的算法实现。',
-    price: '20技能币',
-    status: '已完成'
-  }
-]
+const historySkills = ref<ExtendedCourse[]>([])
 
 // 用于存储请求控制器，以便在组件卸载时取消请求
 const abortController = new AbortController()
@@ -366,14 +332,67 @@ onUnmounted(() => {
 // 组件挂载时获取用户数据
 onMounted(() => {
   fetchUserData()
+  loadCourses()
 })
 
+// 加载课程数据
+const loadCourses = async () => {
+  try {
+    // 并行获取教学和学习课程
+    const [teaching, learning] = await Promise.all([
+      getMyTeachingCourses(),
+      getMyLearningCourses()
+    ])
+
+    // 更新教学课程列表
+    teachSkills.value = teaching.map(course => ({
+      ...course,
+      title: course.courseName,
+      price: `${course.skillcoinPrice}技能币`,
+      type: 'teach' as const
+    })) as ExtendedCourse[]
+
+    // 更新学习课程列表
+    learnSkills.value = learning.map(course => ({
+      ...course,
+      title: course.courseName,
+      price: `${course.skillcoinPrice}技能币`,
+      type: 'learn' as const
+    })) as ExtendedCourse[]
+
+    // 更新历史记录（这里我们取两个列表中状态为已结束的课程）
+    const teachingHistory = teaching
+      .filter(course => course.status !== 1)
+      .map(course => ({
+        ...course,
+        type: 'teach' as const,
+        title: course.courseName,
+        price: `${course.skillcoinPrice}技能币`
+      })) as ExtendedCourse[]
+
+    const learningHistory = learning
+      .filter(course => course.status !== 1)
+      .map(course => ({
+        ...course,
+        type: 'learn' as const,
+        title: course.courseName,
+        price: `${course.skillcoinPrice}技能币`
+      })) as ExtendedCourse[]
+
+    historySkills.value = [...teachingHistory, ...learningHistory]
+
+  } catch (error) {
+    console.error('获取课程数据失败:', error)
+    ElMessage.error('获取课程数据失败')
+  }
+}
+
 // 跳转到技能详情页
-const goToSkillDetail = (skill: any, type: string, index: number) => {
+const goToSkillDetail = (skill: ExtendedCourse) => {
   router.push({
-    path: `/skill/${index + 1}`,
+    path: `/skill/${skill.id}`,
     query: {
-      type: type,
+      type: skill.type,
       title: skill.title
     }
   })

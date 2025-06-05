@@ -171,19 +171,16 @@ const router = useRouter()
 const currentStep = ref(0)
 
 // 课程信息
-const skillId = ref(route.query.id as string || '1')
-const skillTitle = ref(decodeURIComponent(route.query.title as string || 'Vue.js前端开发入门到精通'))
+const skillId = ref(route.query.id as string || '')
+const skillTitle = ref(decodeURIComponent(route.query.courseName as string || ''))
+const price = ref(Number(route.query.skillCoins) || 0)
 
 // 老师信息
 const teacher = ref({
-  name: '张开发',
-  avatar: 'https://randomuser.me/api/portraits/men/42.jpg',
-  bio: '3年前端开发经验，擅长Vue全家桶、组件化开发、状态管理'
+  name: route.query.teacherName as string || '',
+  avatar: route.query.teacherAvatar as string || 'https://randomuser.me/api/portraits/men/42.jpg',
+  bio: route.query.teacherBio as string || ''
 })
-
-// 支付信息
-const prices = [20, 15, 25, 30, 10, 12, 18, 22]
-const price = ref(20)
 
 // 支付方式
 const paymentMethods = ref([
@@ -234,11 +231,13 @@ const goToHome = () => {
   router.push('/')
 }
 
+// 验证必要的参数是否存在
 onMounted(() => {
-  // 根据 skillId 设置价格
-  const skillIdNum = parseInt(skillId.value.toString().split('-')[0])
-  const priceIndex = (skillIdNum - 1) % prices.length
-  price.value = prices[priceIndex]
+  if (!skillId.value || !skillTitle.value || !price.value) {
+    ElMessage.error('缺少必要的课程信息')
+    router.push('/discover')
+    return
+  }
 })
 </script>
 

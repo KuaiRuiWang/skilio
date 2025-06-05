@@ -379,6 +379,33 @@ class WebSocketManager {
       });
     }
   }
+
+  /**
+   * 清理所有资源
+   */
+  cleanup(): void {
+    // 清理重连定时器
+    if (this.reconnectTimer !== null) {
+      window.clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+
+    // 关闭WebSocket连接
+    if (this.socket) {
+      this.socket.close(1000, 'Cleanup')
+      this.socket = null
+    }
+
+    // 清理所有监听器
+    this.messageListeners = []
+    this.statusListeners = []
+    this.pendingMessages = []
+
+    // 重置状态
+    this.connecting = false
+    this.reconnectAttempts = 0
+    this.userId = null
+  }
 }
 
 // 创建单例实例

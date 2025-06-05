@@ -30,7 +30,7 @@ export const responseInterceptor = {
     // 处理 HTTP 状态码错误
     if (error.response) {
       const status = error.response.status
-      
+
       switch (status) {
         case 401:
           // token过期或无效，跳转到登录页

@@ -14,6 +14,13 @@ export interface ChatSession {
   unreadCount: number
   updateTime: string
   time: string
+  courseInfo?: {
+    courseId: string
+    courseName: string
+    skillCoins: number
+    isTeaching: number
+    userId: string
+  }
 }
 
 // 聊天消息类型定义

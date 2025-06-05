@@ -45,11 +45,10 @@
             <p class="user-bio">{{ skill.bio }}</p>
           </div>
           <div class="user-actions">
-            <el-button type="primary" size="large" class="action-btn" @click="goToBooking">
-              {{ skill.type === 1 ? '想学习' : '我能教' }}
+            <el-button type="primary" size="large" class="action-btn" @click="goToMessages">
+              联系TA
             </el-button>
             <el-button size="large" class="action-btn" @click="viewProfile">查看主页</el-button>
-            <el-button type="success" size="large" class="action-btn" @click="goToMessages">去联系</el-button>
           </div>
         </div>
       </el-card>
@@ -83,7 +82,6 @@ import SkillCard from '../components/SkillCard.vue'
 import { Document } from '@element-plus/icons-vue'
 import type { SkillDetails, CourseWithUser } from '../api/course'
 import { getSkillDetails, getRelatedSkillsByType } from '../api/course'
-import { getChatSessionByUserId } from '../api/chat'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
 
@@ -118,27 +116,15 @@ const viewProfile = () => {
   router.push(`/user/${skill.value.userId}`)
 }
 
-// 跳转到预约页面，根据课程类型决定行为
-const goToBooking = () => {
-  // 获取当前课程类型
-  const courseType = skill.value.type
-
-  router.push({
-    path: '/booking',
-    query: {
-      id: skill.value.id,
-      courseName: encodeURIComponent(skill.value.courseName),
-      actionType: courseType === 1 ? 'learn' : 'teach' // 添加动作类型
-    }
-  })
-}
-
 // 跳转到消息页面并创建与课程负责人的聊天会话
 const goToMessages = async () => {
   // 检查用户是否已登录
   if (!userStore.token) {
     ElMessage.warning('请先登录后再联系')
-    router.push('/login?redirect=' + encodeURIComponent(route.fullPath))
+    // 构建目标URL，包含targetUserId
+    const targetPath = `/messages?targetUserId=${skill.value.userId}`
+    // 跳转到登录页面，并带上redirect参数
+    router.push(`/login?redirect=${encodeURIComponent(targetPath)}`)
     return
   }
 
@@ -155,36 +141,37 @@ const goToMessages = async () => {
       return
     }
 
-    // 显示加载中提示
-    const loadingMessage = ElMessage({
-      message: '正在创建聊天会话...',
-      type: 'info',
-      duration: 0
-    })
-
     // 获取课程负责人的用户ID
     const targetUserId = String(skill.value.userId)
 
-    // 获取当前用户ID
-    const currentUserId = String(userStore.user.id)
+    // 构建课程信息
+    const courseInfo = {
+      courseId: String(skill.value.id),
+      courseName: skill.value.courseName,
+      skillCoins: skill.value.skillcoinPrice,
+      isTeaching: skill.value.type === 1 ? 1 : 0, // type === 1 表示"我能教"，type === 2 表示"想学习"
+      userId: String(skill.value.userId)
+    }
 
-    // 创建或获取与课程负责人的聊天会话
-    await getChatSessionByUserId(targetUserId, currentUserId)
+    // 保存课程信息到本地存储，以便在消息页面恢复
+    const chatSessionsInfo = localStorage.getItem('chatSessionsInfo') || '{}'
+    const sessionsInfo = JSON.parse(chatSessionsInfo)
+    const sessionKey = `${targetUserId}`
+    sessionsInfo[sessionKey] = {
+      courseInfo,
+      updateTime: new Date().toISOString()
+    }
+    localStorage.setItem('chatSessionsInfo', JSON.stringify(sessionsInfo))
+    console.log('已保存课程信息到本地存储:', courseInfo)
 
-    // 关闭加载提示
-    loadingMessage.close()
-
-    // 显示成功提示
-    ElMessage.success('已成功创建聊天会话')
-
-    // 跳转到消息页面，并传递目标用户ID作为查询参数
-    router.push({
+    // 跳转到消息页面，使用query参数
+    await router.push({
       path: '/messages',
       query: { targetUserId }
     })
   } catch (error) {
-    console.error('创建聊天会话失败:', error)
-    ElMessage.error('创建聊天会话失败，请稍后再试')
+    console.error('跳转失败:', error)
+    ElMessage.error('跳转失败，请稍后再试')
   }
 }
 
