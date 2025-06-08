@@ -64,61 +64,37 @@
         <!-- 成就概览 -->
         <div class="achievement-overview">
           <div class="stats-item">
-            <div class="stats-value">5/20</div>
+            <div class="stats-value">{{ completedAchievements.length }}/{{ totalAchievements }}</div>
             <div class="stats-label">已解锁成就</div>
           </div>
           <div class="stats-item">
-            <div class="stats-value achievement-coins">130</div>
+            <div class="stats-value achievement-coins">{{ totalRewards }}</div>
             <div class="stats-label">累计奖励技能币</div>
           </div>
         </div>
 
-        <div class="achievements-list">
-          <div class="achievement-item">
+        <!-- 加载指示器 -->
+        <div v-if="achievementsLoading" class="achievements-loading">
+          <el-skeleton :rows="3" animated />
+        </div>
+
+        <!-- 成就列表 -->
+        <div v-else-if="completedAchievements.length > 0" class="achievements-list">
+          <div v-for="achievement in completedAchievements.slice(0, 5)" :key="achievement.id" class="achievement-item">
             <div class="achievement-icon">
-              <el-icon>
+              <el-image v-if="achievement.iconUrl" :src="achievement.iconUrl" fit="contain"></el-image>
+              <el-icon v-else>
                 <Star />
               </el-icon>
             </div>
-            <div class="achievement-name">初入江湖</div>
+            <div class="achievement-name">{{ achievement.achievementName }}</div>
             <div class="achievement-progress">已完成</div>
           </div>
-          <div class="achievement-item">
-            <div class="achievement-icon">
-              <el-icon>
-                <User />
-              </el-icon>
-            </div>
-            <div class="achievement-name">社交达人</div>
-            <div class="achievement-progress">已完成</div>
-          </div>
-          <div class="achievement-item">
-            <div class="achievement-icon">
-              <el-icon>
-                <Collection />
-              </el-icon>
-            </div>
-            <div class="achievement-name">知识启蒙</div>
-            <div class="achievement-progress">已完成</div>
-          </div>
-          <div class="achievement-item">
-            <div class="achievement-icon">
-              <el-icon>
-                <Medal />
-              </el-icon>
-            </div>
-            <div class="achievement-name">备受好评</div>
-            <div class="achievement-progress">7/10</div>
-          </div>
-          <div class="achievement-item">
-            <div class="achievement-icon">
-              <el-icon>
-                <OfficeBuilding />
-              </el-icon>
-            </div>
-            <div class="achievement-name">技能传授者</div>
-            <div class="achievement-progress">3/5</div>
-          </div>
+        </div>
+
+        <!-- 空状态 -->
+        <div v-else class="achievements-empty">
+          <el-empty description="暂无已完成成就" />
         </div>
 
         <!-- 查看排行榜按钮 -->
@@ -265,8 +241,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import {
-  Wallet, Plus, SwitchButton, Star, User,
-  Collection, Medal, OfficeBuilding, Trophy
+  Wallet, Plus, SwitchButton, Star, Trophy
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
@@ -274,6 +249,8 @@ import { useUserStore } from '../stores/user'
 import { getCurrentUserRank } from '../api/leaderboard'
 import { getNavbarInfo } from '../api/auth'
 import { getMyTeachingCourses, getMyLearningCourses } from '../api/course'
+import { achievementApi } from '../api/achievement'
+import type { UserAchievement } from '../api/achievement'
 
 // 定义扩展的课程类型
 interface ExtendedCourse {
@@ -320,6 +297,13 @@ const learnSkills = ref<ExtendedCourse[]>([])
 // 历史记录
 const historySkills = ref<ExtendedCourse[]>([])
 
+// 添加成就相关的数据
+const achievements = ref<UserAchievement[]>([])
+const completedAchievements = ref<UserAchievement[]>([])
+const totalAchievements = ref(0)
+const totalRewards = ref(0)
+const achievementsLoading = ref(false)
+
 // 用于存储请求控制器，以便在组件卸载时取消请求
 const abortController = new AbortController()
 
@@ -333,6 +317,7 @@ onUnmounted(() => {
 onMounted(() => {
   fetchUserData()
   loadCourses()
+  fetchUserAchievements() // 添加获取成就数据的调用
 })
 
 // 加载课程数据
@@ -562,6 +547,32 @@ const fetchUserData = async () => {
     console.log('用户信息加载完成')
   } catch (error) {
     console.error('获取用户信息失败:', error)
+  }
+}
+
+// 获取用户成就数据
+const fetchUserAchievements = async () => {
+  achievementsLoading.value = true
+  try {
+    const data = await achievementApi.getMyAchievements()
+    console.log('成就数据:', data)
+
+    // 保存所有成就
+    achievements.value = data
+
+    // 获取已完成的成就
+    completedAchievements.value = data.filter(achievement => achievement.isCompleted === 1)
+
+    // 计算总成就数和累计奖励
+    totalAchievements.value = data.length
+    totalRewards.value = completedAchievements.value.reduce((total, achievement) => {
+      return total + achievement.skillcoinReward
+    }, 0)
+  } catch (error) {
+    console.error('获取成就数据失败:', error)
+    ElMessage.error('获取成就数据失败，请稍后重试')
+  } finally {
+    achievementsLoading.value = false
   }
 }
 </script>

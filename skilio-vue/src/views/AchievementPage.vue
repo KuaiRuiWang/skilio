@@ -9,7 +9,7 @@
         </div>
 
         <!-- 成就概览卡片 -->
-        <el-card class="card">
+        <el-card class="card" v-loading="loading">
           <template #header>
             <h2>成就概览</h2>
           </template>
@@ -35,69 +35,85 @@
           </el-button>
         </div>
 
-        <!-- 已完成成就 -->
-        <h3 class="section-title">已完成成就</h3>
-        <div class="achievement-list">
-          <div v-for="achievement in completedAchievements" :key="achievement.id" class="achievement-item">
-            <div class="achievement-icon">
-              <el-icon>
-                <component :is="achievement.icon" />
-              </el-icon>
-            </div>
-            <div class="achievement-title">{{ achievement.title }}</div>
-            <div class="achievement-desc">{{ achievement.description }}</div>
-            <div class="achievement-progress">
-              <div class="progress-bar" style="width: 100%;"></div>
-            </div>
-            <div class="achievement-status">已完成</div>
-            <div class="achievement-date">获得于 {{ achievement.completedDate }}</div>
-            <div class="achievement-reward">奖励: {{ achievement.reward }} 技能币</div>
-          </div>
-        </div>
-
-        <!-- 进行中成就 -->
-        <h3 class="section-title">进行中成就</h3>
-        <div class="achievement-list">
-          <div v-for="achievement in inProgressAchievements" :key="achievement.id" class="achievement-item">
-            <div class="achievement-icon">
-              <el-icon>
-                <component :is="achievement.icon" />
-              </el-icon>
-            </div>
-            <div class="achievement-title">{{ achievement.title }}</div>
-            <div class="achievement-desc">{{ achievement.description }}</div>
-            <div class="achievement-progress">
-              <div class="progress-bar" :style="{ width: `${(achievement.current / achievement.target) * 100}%` }">
+        <div v-loading="loading">
+          <!-- 已完成成就 -->
+          <h3 class="section-title">已完成成就</h3>
+          <div class="achievement-list" v-if="completedAchievements.length > 0">
+            <div v-for="achievement in completedAchievements" :key="achievement.id" class="achievement-item"
+              @click="goToDetail(achievement.achievementId)">
+              <div class="achievement-icon">
+                <el-image v-if="achievement.iconUrl" :src="achievement.iconUrl" fit="contain"></el-image>
+                <el-icon v-else>
+                  <Star />
+                </el-icon>
               </div>
-            </div>
-            <div class="achievement-status">
-              进行中 ({{ achievement.current }}/{{ achievement.target }})
-            </div>
-            <div class="achievement-reward">奖励: {{ achievement.reward }} 技能币</div>
-          </div>
-        </div>
-
-        <!-- 未解锁成就 -->
-        <h3 class="section-title">未解锁成就</h3>
-        <div class="achievement-list">
-          <div v-for="achievement in lockedAchievements" :key="achievement.id" class="achievement-item">
-            <div class="achievement-icon locked">
-              <el-icon>
-                <Lock />
-              </el-icon>
-            </div>
-            <div class="achievement-title">{{ achievement.title }}</div>
-            <div class="achievement-desc">{{ achievement.description }}</div>
-            <div class="achievement-progress">
-              <div class="progress-bar" :style="{ width: `${(achievement.current / achievement.target) * 100}%` }">
+              <div class="achievement-title">{{ achievement.achievementName }}</div>
+              <div class="achievement-desc">{{ achievement.description }}</div>
+              <div class="achievement-progress">
+                <div class="progress-bar" style="width: 100%;"></div>
               </div>
+              <div class="achievement-status">已完成</div>
+              <div class="achievement-reward">奖励: {{ achievement.skillcoinReward }} 技能币</div>
             </div>
-            <div class="achievement-status">
-              {{ achievement.current > 0 ? `进行中 (${achievement.current}/${achievement.target})` : `未开始
-              (${achievement.current}/${achievement.target})` }}
-            </div>
-            <div class="achievement-reward">奖励: {{ achievement.reward }} 技能币</div>
           </div>
+          <el-empty v-else description="暂无已完成成就"></el-empty>
+
+          <!-- 进行中成就 -->
+          <h3 class="section-title">进行中成就</h3>
+          <div class="achievement-list" v-if="inProgressAchievements.length > 0">
+            <div v-for="achievement in inProgressAchievements" :key="achievement.id" class="achievement-item"
+              @click="goToDetail(achievement.achievementId)">
+              <div class="achievement-icon">
+                <el-image v-if="achievement.iconUrl" :src="achievement.iconUrl" fit="contain"></el-image>
+                <el-icon v-else>
+                  <Trophy />
+                </el-icon>
+              </div>
+              <div class="achievement-title">{{ achievement.achievementName }}</div>
+              <div class="achievement-desc">{{ achievement.description }}</div>
+              <div class="achievement-progress">
+                <div class="progress-bar"
+                  :style="{ width: `${(achievement.completionProgress / achievement.unlockConditions) * 100}%` }">
+                </div>
+              </div>
+              <div class="achievement-status">
+                进行中 ({{ achievement.completionProgress }}/{{ achievement.unlockConditions }})
+              </div>
+              <div class="achievement-actions" v-if="achievement.completionProgress >= achievement.unlockConditions">
+                <el-button type="primary" size="small" @click="unlockAchievement(achievement.achievementId)">
+                  解锁成就
+                </el-button>
+              </div>
+              <div class="achievement-reward">奖励: {{ achievement.skillcoinReward }} 技能币</div>
+            </div>
+          </div>
+          <el-empty v-else description="暂无进行中成就"></el-empty>
+
+          <!-- 未开始成就 -->
+          <h3 class="section-title">未开始成就</h3>
+          <div class="achievement-list" v-if="notStartedAchievements.length > 0">
+            <div v-for="achievement in notStartedAchievements" :key="achievement.id" class="achievement-item"
+              @click="goToDetail(achievement.achievementId)">
+              <div class="achievement-icon locked">
+                <el-image v-if="achievement.iconUrl" :src="achievement.iconUrl" fit="contain"></el-image>
+                <el-icon v-else>
+                  <Lock />
+                </el-icon>
+              </div>
+              <div class="achievement-title">{{ achievement.achievementName }}</div>
+              <div class="achievement-desc">{{ achievement.description }}</div>
+              <div class="achievement-progress">
+                <div class="progress-bar"
+                  :style="{ width: `${(achievement.completionProgress / achievement.unlockConditions) * 100}%` }">
+                </div>
+              </div>
+              <div class="achievement-status">
+                未开始 ({{ achievement.completionProgress }}/{{ achievement.unlockConditions }})
+              </div>
+              <div class="achievement-reward">奖励: {{ achievement.skillcoinReward }} 技能币</div>
+            </div>
+          </div>
+          <el-empty v-else description="暂无未开始成就"></el-empty>
         </div>
       </div>
     </div>
@@ -105,171 +121,106 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import {
   Star,
-  User,
-  Reading,
-  Calendar,
-  Opportunity,
-  Collection,
-  School,
-  Lock,
   Trophy,
+  Lock,
   ArrowLeft
 } from '@element-plus/icons-vue'
+import { achievementApi } from '@/api/achievement'
+import type { UserAchievement } from '@/api/achievement'
 
 defineOptions({
   name: 'AchievementPage'
 })
 
-// 所有成就数据
-const achievements = ref([
-  {
-    id: 1,
-    title: '初入江湖',
-    description: '完成第一次技能交换',
-    icon: Star,
-    current: 1,
-    target: 1,
-    reward: 20,
-    completed: true,
-    completedDate: '2023-09-15'
-  },
-  {
-    id: 2,
-    title: '社交达人',
-    description: '关注 10 位用户',
-    icon: User,
-    current: 10,
-    target: 10,
-    reward: 30,
-    completed: true,
-    completedDate: '2023-09-20'
-  },
-  {
-    id: 3,
-    title: '知识启蒙',
-    description: '发布第一个技能教学',
-    icon: Reading,
-    current: 1,
-    target: 1,
-    reward: 50,
-    completed: true,
-    completedDate: '2023-09-25'
-  },
-  {
-    id: 5,
-    title: '坚持不懈',
-    description: '连续登录 7 天',
-    icon: Calendar,
-    current: 7,
-    target: 7,
-    reward: 15,
-    completed: true,
-    completedDate: '2023-10-10'
-  },
-  {
-    id: 7,
-    title: '技能传授者',
-    description: '完成 5 次技能教学',
-    icon: Opportunity,
-    current: 3,
-    target: 5,
-    reward: 60,
-    completed: false,
-    completedDate: null
-  },
-  {
-    id: 8,
-    title: '技能多面手',
-    description: '在 3 个不同领域发布技能',
-    icon: Collection,
-    current: 1,
-    target: 3,
-    reward: 40,
-    completed: false,
-    completedDate: null
-  },
-  {
-    id: 9,
-    title: '学习先锋',
-    description: '学习 10 种不同技能',
-    icon: School,
-    current: 2,
-    target: 10,
-    reward: 80,
-    completed: false,
-    completedDate: null
-  },
-  {
-    id: 10,
-    title: '超级导师',
-    description: '累计教授50名学员',
-    icon: Lock,
-    current: 12,
-    target: 50,
-    reward: 100,
-    completed: false,
-    completedDate: null
-  },
-  {
-    id: 11,
-    title: '终身学习者',
-    description: '累计学习100门课程',
-    icon: Lock,
-    current: 8,
-    target: 100,
-    reward: 150,
-    completed: false,
-    completedDate: null
-  },
-  {
-    id: 12,
-    title: '推广大使',
-    description: '成功邀请 5 名好友注册平台',
-    icon: Lock,
-    current: 0,
-    target: 5,
-    reward: 200,
-    completed: false,
-    completedDate: null
+const router = useRouter()
+
+// 数据加载状态
+const loading = ref(false)
+
+// 用户成就数据
+const userAchievements = ref<UserAchievement[]>([])
+
+// 获取用户成就数据
+const fetchUserAchievements = async () => {
+  loading.value = true
+  try {
+    const data = await achievementApi.getMyAchievements()
+    console.log('API响应数据:', data) // 添加日志输出查看响应结构
+
+    // 直接使用返回的数据，因为拦截器已经处理过响应
+    userAchievements.value = data
+  } catch (error) {
+    console.error('获取成就数据失败:', error)
+    ElMessage.error('获取成就数据失败，请稍后重试')
+  } finally {
+    loading.value = false
   }
-])
+}
+
+// 解锁成就
+const unlockAchievement = async (achievementId: number | string) => {
+  try {
+    loading.value = true
+    await achievementApi.unlockAchievement(achievementId)
+    console.log('成就解锁成功')
+
+    ElMessage.success('成就解锁成功')
+    // 重新获取成就数据
+    await fetchUserAchievements()
+  } catch (error) {
+    console.error('解锁成就失败:', error)
+    ElMessage.error('解锁成就失败，请稍后重试')
+  } finally {
+    loading.value = false
+  }
+}
 
 // 已完成成就
 const completedAchievements = computed(() => {
-  return achievements.value.filter(achievement => achievement.completed)
+  return userAchievements.value.filter(achievement => achievement.isCompleted === 1)
 })
 
 // 进行中成就
 const inProgressAchievements = computed(() => {
-  return achievements.value.filter(achievement =>
-    !achievement.completed &&
-    achievement.current > 0 &&
-    achievement.current < achievement.target
+  return userAchievements.value.filter(achievement =>
+    achievement.isCompleted === 0 &&
+    achievement.completionProgress > 0 &&
+    achievement.completionProgress < achievement.unlockConditions
   )
 })
 
-// 未解锁成就
-const lockedAchievements = computed(() => {
-  return achievements.value.filter(achievement =>
-    !achievement.completed &&
-    (achievement.current === 0 || achievement.icon === Lock)
+// 未开始成就
+const notStartedAchievements = computed(() => {
+  return userAchievements.value.filter(achievement =>
+    achievement.isCompleted === 0 &&
+    achievement.completionProgress === 0
   )
 })
 
 // 总成就数
 const totalAchievements = computed(() => {
-  return achievements.value.length
+  return userAchievements.value.length
 })
 
 // 累计奖励
 const totalRewards = computed(() => {
   return completedAchievements.value.reduce((total, achievement) => {
-    return total + achievement.reward
+    return total + achievement.skillcoinReward
   }, 0)
 })
+
+// 在组件挂载时获取数据
+onMounted(fetchUserAchievements)
+
+// 点击成就项跳转到详情页面
+const goToDetail = (achievementId: number | string) => {
+  router.push(`/achievements/${achievementId}`)
+}
 </script>
 
 <style scoped>
@@ -434,6 +385,10 @@ const totalRewards = computed(() => {
   font-size: 12px;
   font-weight: 500;
   margin-top: 10px;
+}
+
+.achievement-actions {
+  margin: 10px 0;
 }
 
 /* 响应式设计 */

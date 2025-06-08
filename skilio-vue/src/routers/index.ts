@@ -79,6 +79,11 @@ const router = createRouter({
       component: () => import('../views/AchievementPage.vue')
     },
     {
+      path: '/achievements/:id',
+      name: 'AchievementDetail',
+      component: () => import('../views/AchievementDetailPage.vue')
+    },
+    {
       path: '/leaderboard',
       name: 'Leaderboard',
       component: () => import('../views/LeaderboardPage.vue')

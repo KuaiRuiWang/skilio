@@ -47,7 +47,7 @@
           <!-- 设置内容 -->
           <div class="settings-content">
             <!-- 个人资料设置 -->
-            <el-card v-show="activeMenu === 'profile-settings'" class="settings-section">
+            <el-card v-show="activeMenu === 'profile-settings'" class="settings-section" v-loading="loading">
               <template #header>
                 <h3 class="settings-section-title">个人资料设置</h3>
               </template>
@@ -55,7 +55,8 @@
               <!-- 头像上传 -->
               <div class="avatar-upload">
                 <div class="avatar-preview">
-                  <el-avatar :size="100" :src="userProfile.avatar" />
+                  <el-avatar :size="100"
+                    :src="userProfile.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" />
                 </div>
                 <div class="avatar-actions">
                   <el-upload class="avatar-uploader" action="#" :auto-upload="false" :show-file-list="false"
@@ -70,10 +71,10 @@
               <el-form :model="userProfile" label-width="80px">
                 <div class="form-row">
                   <el-form-item label="用户名">
-                    <el-input v-model="userProfile.username" />
+                    <el-input v-model="userProfile.username" placeholder="请输入用户名" />
                   </el-form-item>
                   <el-form-item label="昵称">
-                    <el-input v-model="userProfile.nickname" />
+                    <el-input v-model="userProfile.nickname" placeholder="请输入昵称" />
                   </el-form-item>
                 </div>
 
@@ -83,10 +84,10 @@
 
                 <div class="form-row">
                   <el-form-item label="所在城市">
-                    <el-input v-model="userProfile.city" />
+                    <el-input v-model="userProfile.city" placeholder="请输入所在城市" />
                   </el-form-item>
                   <el-form-item label="职业">
-                    <el-input v-model="userProfile.occupation" />
+                    <el-input v-model="userProfile.occupation" placeholder="请输入职业" />
                   </el-form-item>
                 </div>
 
@@ -102,7 +103,7 @@
             </el-card>
 
             <!-- 账号安全设置 -->
-            <el-card v-show="activeMenu === 'account-settings'" class="settings-section">
+            <el-card v-show="activeMenu === 'account-settings'" class="settings-section" v-loading="loading">
               <template #header>
                 <h3 class="settings-section-title">账号安全</h3>
               </template>
@@ -294,6 +295,7 @@ import {
   ChatDotRound,
   CreditCard as CreditCardIcon
 } from '@element-plus/icons-vue'
+import { getNavbarInfo } from '../api/auth'
 
 defineOptions({
   name: 'SettingsPage'
@@ -301,22 +303,23 @@ defineOptions({
 
 const route = useRoute()
 const activeMenu = ref('profile-settings')
+const loading = ref(false)
 
 // 用户个人资料
 const userProfile = ref({
-  username: '张三',
-  nickname: '三儿',
-  bio: '北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。',
-  city: '北京',
-  occupation: '学生',
-  website: 'https://github.com/zhangsan',
-  avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
+  username: '',
+  nickname: '',
+  bio: '',
+  city: '',
+  occupation: '',
+  website: '',
+  avatar: ''
 })
 
 // 账号安全设置
 const accountSecurity = ref({
-  email: 'zhangsan@example.com',
-  phone: '133****5678',
+  email: '',
+  phone: '',
   currentPassword: '',
   newPassword: '',
   confirmPassword: '',
@@ -423,18 +426,41 @@ const removeAvatar = () => {
 }
 
 // 保存个人资料
-const saveProfile = () => {
-  ElMessage.success('个人资料已保存')
+const saveProfile = async () => {
+  try {
+    // TODO: 调用API保存用户信息
+    // const response = await updateUserProfile(userProfile.value);
+
+    ElMessage.success('个人资料已保存')
+    // 重新获取用户信息以刷新页面
+    await fetchUserData()
+  } catch (error) {
+    console.error('保存个人资料失败:', error)
+    ElMessage.error('保存个人资料失败，请稍后重试')
+  }
 }
 
 // 保存账号安全设置
-const saveAccountSecurity = () => {
+const saveAccountSecurity = async () => {
   if (accountSecurity.value.newPassword && accountSecurity.value.newPassword !== accountSecurity.value.confirmPassword) {
     ElMessage.error('两次输入的密码不一致')
     return
   }
 
-  ElMessage.success('账号安全设置已保存')
+  try {
+    // TODO: 调用API保存账号安全设置
+    // const response = await updateAccountSecurity(accountSecurity.value);
+
+    ElMessage.success('账号安全设置已保存')
+
+    // 重置密码相关字段
+    accountSecurity.value.currentPassword = ''
+    accountSecurity.value.newPassword = ''
+    accountSecurity.value.confirmPassword = ''
+  } catch (error) {
+    console.error('保存账号安全设置失败:', error)
+    ElMessage.error('保存账号安全设置失败，请稍后重试')
+  }
 }
 
 // 保存通知设置
@@ -522,25 +548,18 @@ const resetNewPayment = () => {
 }
 
 // 重置表单
-const resetForm = (type: string) => {
+const resetForm = async (type: string) => {
   if (type === 'profile') {
-    userProfile.value = {
-      username: '张三',
-      nickname: '三儿',
-      bio: '北京大学计算机科学专业大三学生，热爱编程和设计，擅长前端开发和UI设计，希望在平台上交流学习更多技能。',
-      city: '北京',
-      occupation: '学生',
-      website: 'https://github.com/zhangsan',
-      avatar: 'https://randomuser.me/api/portraits/men/32.jpg'
-    }
+    // 重新获取用户信息，放弃本地修改
+    await fetchUserData()
   } else if (type === 'security') {
     accountSecurity.value = {
-      email: 'zhangsan@example.com',
-      phone: '133****5678',
+      email: accountSecurity.value.email, // 保留原有邮箱
+      phone: accountSecurity.value.phone, // 保留原有手机号
       currentPassword: '',
       newPassword: '',
       confirmPassword: '',
-      twoFactorAuth: false
+      twoFactorAuth: accountSecurity.value.twoFactorAuth
     }
   }
 }
@@ -572,7 +591,45 @@ onMounted(() => {
   if (tab && ['profile-settings', 'account-settings', 'notification-settings', 'privacy-settings', 'payment-settings'].includes(tab)) {
     activeMenu.value = tab
   }
+
+  // 获取用户信息
+  fetchUserData()
 })
+
+// 获取用户数据
+const fetchUserData = async () => {
+  loading.value = true
+  try {
+    const navbarInfoResult = await getNavbarInfo()
+
+    if (navbarInfoResult) {
+      // 更新用户个人资料
+      if (navbarInfoResult.username) {
+        userProfile.value.username = navbarInfoResult.username
+        // 如果没有昵称，就用用户名代替
+        userProfile.value.nickname = userProfile.value.nickname || navbarInfoResult.username
+      }
+
+      if (navbarInfoResult.avatar) {
+        userProfile.value.avatar = navbarInfoResult.avatar
+      }
+
+      if (navbarInfoResult.bio) {
+        userProfile.value.bio = navbarInfoResult.bio
+      }
+
+      // 其他信息可能需要单独的API获取
+      // TODO: 获取用户的详细信息
+    }
+
+    console.log('用户信息加载完成', userProfile.value)
+  } catch (error) {
+    console.error('获取用户信息失败:', error)
+    ElMessage.error('获取用户信息失败，请稍后重试')
+  } finally {
+    loading.value = false
+  }
+}
 </script>
 
 <style scoped>
