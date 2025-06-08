@@ -24,6 +24,12 @@ public class EmailController {
     @PutMapping("/send")
     public Result<Long> send(@RequestBody String email) {
         try {
+            // 去除可能的引号和空白字符
+            email = email.trim();
+            if (email.startsWith("\"") && email.endsWith("\"")) {
+                email = email.substring(1, email.length() - 1);
+            }
+            
             log.info("发送邮箱验证码，邮箱: {}", email);
             Long verificationId = emailService.sendVerificationCode(email);
             return Result.success(verificationId);

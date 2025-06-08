@@ -1,9 +1,12 @@
 package com.hnuit.skilio.server.web.user.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.hnuit.skilio.common.context.BaseContext;
 import com.hnuit.skilio.common.exception.BusinessException;
 import com.hnuit.skilio.common.exception.EmployeeException;
+import com.hnuit.skilio.common.exception.LoginFailedException;
+import com.hnuit.skilio.common.exception.VerificationCodeException;
 import com.hnuit.skilio.common.utils.PasswordEncryption;
 import com.hnuit.skilio.pojo.dto.UserLoginDTO;
 import com.hnuit.skilio.pojo.dto.UserSignInDTO;
@@ -12,10 +15,14 @@ import com.hnuit.skilio.server.infra.basic.entity.ChatMessage;
 import com.hnuit.skilio.server.infra.basic.entity.Leaderboard;
 import com.hnuit.skilio.server.infra.basic.entity.SkillcoinBalances;
 import com.hnuit.skilio.server.infra.basic.entity.User;
+import com.hnuit.skilio.server.infra.basic.entity.VerificationCodes;
+import com.hnuit.skilio.server.infra.basic.mapper.UserMapper;
 import com.hnuit.skilio.server.infra.basic.service.IChatMessageService;
 import com.hnuit.skilio.server.infra.basic.service.ILeaderboardService;
 import com.hnuit.skilio.server.infra.basic.service.ISkillcoinBalancesService;
 import com.hnuit.skilio.server.infra.basic.service.IUserService;
+import com.hnuit.skilio.server.infra.basic.service.IVerificationCodesService;
+import com.hnuit.skilio.server.web.user.pojo.dto.UserEmailSignUpDTO;
 import com.hnuit.skilio.server.web.user.pojo.vo.NavbarInfoVO;
 import com.hnuit.skilio.server.web.user.pojo.vo.UserProfileVO;
 import com.hnuit.skilio.server.web.user.service.UserDomainService;
@@ -26,6 +33,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * 用户服务实现类，实现用户相关的业务逻辑
@@ -37,9 +45,15 @@ public class UserDomainServiceImpl implements UserDomainService {
     // 密码加密密钥
     @Value("${skilio.passwordEncryption.encryptionKey}")
     private String encryptionKey;
+    
+    // 默认头像URL
+    private static final String DEFAULT_AVATAR_URL = "https://img1.baidu.com/it/u=2714783938,820933587&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500";
 
     @Resource
     private IUserService userService;
+    
+    @Resource
+    private UserMapper userMapper;
 
     @Resource
     private ISkillcoinBalancesService skillcoinBalancesService;
@@ -49,6 +63,9 @@ public class UserDomainServiceImpl implements UserDomainService {
 
     @Resource
     private ILeaderboardService leaderboardService;
+    
+    @Resource
+    private IVerificationCodesService verificationCodesService;
 
     public User login(UserLoginDTO userLoginDTO) {
         if (!userLoginDTO.getUsername().isEmpty()) {
@@ -72,6 +89,10 @@ public class UserDomainServiceImpl implements UserDomainService {
         BeanUtils.copyProperties(userSignInDTO, user);
         String encrypt = PasswordEncryption.encrypt(user.getPassword(), encryptionKey);
         user.setPassword(encrypt);
+        // 设置默认头像
+        if (user.getAvatarUrl() == null || user.getAvatarUrl().trim().isEmpty()) {
+            user.setAvatarUrl(DEFAULT_AVATAR_URL);
+        }
         userService.save(user);
     }
 
@@ -177,5 +198,83 @@ public class UserDomainServiceImpl implements UserDomainService {
 
         log.info("获取用户 {} 的主页信息成功: {}", userId, userProfileVO);
         return userProfileVO;
+    }
+    
+    /**
+     * 网页端用户邮箱注册
+     * @param userEmailSignUpDTO 邮箱注册参数
+     * @return 注册成功的用户对象
+     */
+    @Override
+    public User signUpByEmail(UserEmailSignUpDTO userEmailSignUpDTO) {
+        // 参数校验
+        if (userEmailSignUpDTO.getEmail() == null || userEmailSignUpDTO.getPassword() == null) {
+            throw new LoginFailedException("邮箱或密码不能为空");
+        }
+        
+        // 验证码校验
+        if (userEmailSignUpDTO.getVerificationId() == null || userEmailSignUpDTO.getVerificationCode() == null) {
+            throw new VerificationCodeException("验证码信息不完整");
+        }
+        
+        // 查询验证码
+        VerificationCodes verificationCode = verificationCodesService.getById(userEmailSignUpDTO.getVerificationId());
+        if (verificationCode == null) {
+            throw new VerificationCodeException("验证码不存在");
+        }
+        
+        // 验证码校验
+        if (!verificationCode.getVerificationCode().equals(userEmailSignUpDTO.getVerificationCode())) {
+            throw new VerificationCodeException("验证码错误");
+        }
+        
+        // 验证码过期校验
+        if (verificationCode.getExpiresTime().isBefore(LocalDateTime.now())) {
+            throw new VerificationCodeException("验证码已过期");
+        }
+        
+        // 邮箱匹配校验
+        if (!verificationCode.getEmail().equals(userEmailSignUpDTO.getEmail())) {
+            throw new VerificationCodeException("验证码与邮箱不匹配");
+        }
+        
+        // 检查邮箱是否已被注册
+        QueryWrapper<User> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("email", userEmailSignUpDTO.getEmail());
+        User existingUser = userMapper.selectOne(queryWrapper);
+        if (existingUser != null) {
+            throw new LoginFailedException("该邮箱已被注册");
+        }
+        
+        // 检查用户名是否已被注册
+        if (userEmailSignUpDTO.getUsername() != null) {
+            QueryWrapper<User> usernameQuery = new QueryWrapper<>();
+            usernameQuery.eq("username", userEmailSignUpDTO.getUsername());
+            User userWithSameUsername = userMapper.selectOne(usernameQuery);
+            if (userWithSameUsername != null) {
+                throw new LoginFailedException("该用户名已被使用");
+            }
+        }
+        
+        // 创建用户对象
+        User user = new User();
+        BeanUtils.copyProperties(userEmailSignUpDTO, user);
+        
+        // 加密密码
+        user.setPassword(PasswordEncryption.encrypt(userEmailSignUpDTO.getPassword(), encryptionKey));
+        user.setCreateTime(LocalDateTime.now());
+        user.setStatus("ACTIVE");
+        // user.setUserType("WEB_USER"); // 暂时移除userType设置，数据库中可能没有该字段
+        
+        // 设置默认头像
+        user.setAvatarUrl(DEFAULT_AVATAR_URL);
+        
+        // 保存用户
+        userMapper.insert(user);
+        
+        // 删除验证码记录
+        verificationCodesService.removeById(userEmailSignUpDTO.getVerificationId());
+        
+        return user;
     }
 }

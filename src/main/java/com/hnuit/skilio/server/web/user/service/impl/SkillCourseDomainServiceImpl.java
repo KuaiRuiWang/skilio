@@ -297,7 +297,9 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
                 .list();
         // 3. 转换为VO对象
         if (CollectionUtils.isEmpty(teachCourses)) {
-            throw new RuntimeException("用户没有发布的技能教学信息");
+            // 返回空列表而不是抛出异常
+            log.info("用户{}没有发布的技能教学信息", userId);
+            return Collections.emptyList();
         }
         // 使用 Stream API 遍历 teachCourses 并转换为 TeachingCoursesVO 列表
         return teachCourses.stream().map(teach -> {
@@ -323,7 +325,9 @@ public class SkillCourseDomainServiceImpl implements SkillCourseDomainService {
                 .list();
         // 3. 转换为VO对象
         if (CollectionUtils.isEmpty(learnCourses)) {
-            throw new RuntimeException("用户没有发布的技能教学信息");
+            // 返回空列表而不是抛出异常
+            log.info("用户{}没有发布的想学技能信息", userId);
+            return Collections.emptyList();
         }
         // 使用 Stream API 遍历 learnCourses 并转换为 LeaningCoursesVO 列表
         return learnCourses.stream().map(learn -> {

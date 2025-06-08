@@ -99,6 +99,18 @@ public class User implements Serializable {
     private String status;
 
     /**
+     * 用户类型（WEB_USER:网页用户, MOBILE_USER:移动端用户, ADMIN:管理员）
+     * 暂时注释掉，数据库中可能没有该字段
+     */
+    // private String userType;
+
+    /**
+     * 微信昵称
+     * 暂时注释掉，数据库中可能没有该字段
+     */
+    // private String nickName;
+
+    /**
      * 最后在线时间戳
      */
     private Long lastOnline;

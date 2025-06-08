@@ -25,6 +25,7 @@ public class InterceptorConfiguration implements WebMvcConfigurer {
                         "/user/user/login",
                         "/user/user/signUp",
                         "/api/v1/users/login",
+                        "/api/v1/users/signUpByEmail",
                         "/course/course/recommended",
                         "/course/course/details/**",
                         "/course/course/related",

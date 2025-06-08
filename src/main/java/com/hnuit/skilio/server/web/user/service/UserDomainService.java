@@ -3,6 +3,7 @@ package com.hnuit.skilio.server.web.user.service;
 import com.hnuit.skilio.pojo.dto.UserLoginDTO;
 import com.hnuit.skilio.pojo.dto.UserSignInDTO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
+import com.hnuit.skilio.server.web.user.pojo.dto.UserEmailSignUpDTO;
 import com.hnuit.skilio.server.web.user.pojo.vo.NavbarInfoVO;
 import com.hnuit.skilio.server.web.user.pojo.vo.UserProfileVO;
 
@@ -29,4 +30,11 @@ public interface UserDomainService {
      * @return 用户主页信息VO
      */
     UserProfileVO getUserProfile(Long userId);
+    
+    /**
+     * 网页端用户邮箱注册
+     * @param userEmailSignUpDTO 邮箱注册参数
+     * @return 注册成功的用户对象
+     */
+    User signUpByEmail(UserEmailSignUpDTO userEmailSignUpDTO);
 }

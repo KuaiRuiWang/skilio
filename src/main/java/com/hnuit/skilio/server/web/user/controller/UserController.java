@@ -8,6 +8,7 @@ import com.hnuit.skilio.pojo.dto.UserLoginDTO;
 import com.hnuit.skilio.pojo.dto.UserSignInDTO;
 import com.hnuit.skilio.pojo.vo.UserLoginVO;
 import com.hnuit.skilio.server.infra.basic.entity.User;
+import com.hnuit.skilio.server.web.user.pojo.dto.UserEmailSignUpDTO;
 import com.hnuit.skilio.server.web.user.pojo.vo.NavbarInfoVO;
 import com.hnuit.skilio.server.web.user.pojo.vo.UserProfileVO;
 import com.hnuit.skilio.server.web.user.service.UserDomainService;
@@ -28,7 +29,6 @@ import java.util.HashMap;
  * <p>
  * 用户控制器
  * </p>
- *
  * @author Gemini
  */
 @Slf4j
@@ -98,6 +98,32 @@ public class UserController {
             @Parameter(name = "userSignInDTO", description = "网页端用户注册参数") @RequestBody UserSignInDTO userSignInDTO) {
         userDomainService.signUp(userSignInDTO);
         return Result.success();
+    }
+    
+    @Operation(summary = "网页端用户邮箱注册", description = "通过邮箱验证码进行用户注册")
+    @PostMapping("/signUpByEmail")
+    public Result<UserLoginVO> signUpByEmail(
+            @Parameter(name = "userEmailSignUpDTO", description = "网页端用户邮箱注册参数") 
+            @RequestBody UserEmailSignUpDTO userEmailSignUpDTO) {
+        log.info("邮箱注册: {}", userEmailSignUpDTO);
+        
+        // 调用服务层方法完成注册
+        User user = userDomainService.signUpByEmail(userEmailSignUpDTO);
+        
+        // 生成JWT令牌
+        HashMap<String, Object> claims = new HashMap<>();
+        claims.put(JwtClaimsConstant.USER_ID, user.getId());
+        String jwt = JwtUtil.createJWT(jwtProperties.getUserSecretKey(), jwtProperties.getUserTtl(), claims);
+        
+        // 封装返回VO
+        UserLoginVO userLoginVO = UserLoginVO.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .token(jwt)
+                .build();
+        
+        log.info("邮箱注册成功返回: {}", userLoginVO);
+        return Result.success(userLoginVO);
     }
 
     @GetMapping("/testToken")
