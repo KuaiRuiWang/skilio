@@ -74,6 +74,28 @@
         <!-- 邮箱注册表单 -->
         <form v-if="activeTab === 'email'" @submit.prevent="handleEmailRegister">
           <div class="form-group">
+            <label for="username" class="form-label">用户名</label>
+            <el-input v-model="emailForm.username" id="username" placeholder="请输入用户名"
+              :class="{ 'is-error': errors.username }" />
+            <div v-if="errors.username" class="error-message">{{ errors.username }}</div>
+          </div>
+
+          <div class="form-group">
+            <label for="email-password" class="form-label">设置密码</label>
+            <el-input v-model="emailForm.password" id="email-password" type="password" placeholder="请设置密码"
+              :class="{ 'is-error': errors.password }" show-password />
+            <div class="form-tip">密码长度为6-20位，建议包含字母和数字</div>
+            <div v-if="errors.password" class="error-message">{{ errors.password }}</div>
+          </div>
+
+          <div class="form-group">
+            <label for="name" class="form-label">姓名</label>
+            <el-input v-model="emailForm.name" id="name" placeholder="请输入姓名"
+              :class="{ 'is-error': errors.name }" />
+            <div v-if="errors.name" class="error-message">{{ errors.name }}</div>
+          </div>
+
+          <div class="form-group">
             <label for="email" class="form-label">邮箱地址</label>
             <div class="form-row">
               <div class="form-group" style="flex: 2;">
@@ -82,7 +104,7 @@
                 <div v-if="errors.email" class="error-message">{{ errors.email }}</div>
               </div>
               <el-button class="verif-code-btn" :disabled="emailCountDown > 0" @click="sendEmailVerificationCode">
-                {{ emailCountDown > 0 ? `${emailCountDown}秒后重新获取` : '发送验证码' }}
+                {{ emailCountDown > 0 ? `重新获取(${emailCountDown}s)` : '获取验证码' }}
               </el-button>
             </div>
           </div>
@@ -95,25 +117,17 @@
           </div>
 
           <div class="form-group">
-            <label for="email-password" class="form-label">设置密码</label>
-            <el-input v-model="emailForm.password" id="email-password" type="password" placeholder="请设置密码"
-              :class="{ 'is-error': errors.password }" show-password />
-            <div class="form-tip">密码长度为8-20位，需包含字母和数字</div>
-            <div v-if="errors.password" class="error-message">{{ errors.password }}</div>
+            <label for="sex" class="form-label">性别</label>
+            <el-select v-model="emailForm.sex" id="sex" placeholder="请选择性别" style="width: 100%;">
+              <el-option label="男" value="男"></el-option>
+              <el-option label="女" value="女"></el-option>
+              <el-option label="其他" value="其他"></el-option>
+            </el-select>
           </div>
 
           <div class="form-group">
-            <label for="email-confirm-password" class="form-label">确认密码</label>
-            <el-input v-model="emailForm.confirmPassword" id="email-confirm-password" type="password"
-              placeholder="请再次输入密码" :class="{ 'is-error': errors.confirmPassword }" show-password />
-            <div v-if="errors.confirmPassword" class="error-message">{{ errors.confirmPassword }}</div>
-          </div>
-
-          <div class="form-group">
-            <label for="email-nickname" class="form-label">用户名</label>
-            <el-input v-model="emailForm.nickname" id="email-nickname" placeholder="请设置您的用户名"
-              :class="{ 'is-error': errors.nickname }" />
-            <div v-if="errors.nickname" class="error-message">{{ errors.nickname }}</div>
+            <label for="phone" class="form-label">手机号 (可选)</label>
+            <el-input v-model="emailForm.phone" id="phone" placeholder="请输入手机号" />
           </div>
 
           <div class="agreement">
@@ -165,11 +179,13 @@ const phoneForm = reactive({
 
 // 邮箱注册表单
 const emailForm = reactive({
+  username: '',
+  password: '',
+  name: '',
   email: '',
   code: '',
-  password: '',
-  confirmPassword: '',
-  nickname: '',
+  sex: '男',
+  phone: '',
   agreement: true
 })
 
@@ -181,11 +197,15 @@ const errors = reactive({
   emailCode: '',
   password: '',
   confirmPassword: '',
-  nickname: ''
+  nickname: '',
+  username: '',
+  name: ''
 })
 
 // 邮箱验证码倒计时
 const emailCountDown = ref(0)
+// 验证码ID
+const verificationId = ref<string | null>(null)
 
 // 发送验证码
 const sendVerificationCode = () => {
@@ -211,26 +231,52 @@ const sendVerificationCode = () => {
 }
 
 // 发送邮箱验证码
-const sendEmailVerificationCode = () => {
+const sendEmailVerificationCode = async () => {
   // 验证邮箱
-  if (!emailForm.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailForm.email)) {
+  if (!emailForm.email || !/^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$/.test(emailForm.email)) {
     errors.email = '请输入有效的邮箱地址'
     return
   }
 
   errors.email = ''
 
-  // 开始倒计时
-  emailCountDown.value = 60
-  const timer = setInterval(() => {
-    emailCountDown.value--
-    if (emailCountDown.value <= 0) {
-      clearInterval(timer)
+  try {
+    // 发送验证码请求
+    const response = await fetch(`/api/email/send`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'text/plain;charset=UTF-8'
+      },
+      body: emailForm.email
+    })
+    
+    const result = await response.json()
+    
+    if (result.code === 1) {
+      // 保存验证码ID
+      verificationId.value = result.data
+      
+      // 开始倒计时
+      emailCountDown.value = 60
+      emailTimer = window.setInterval(() => {
+        emailCountDown.value--
+        if (emailCountDown.value <= 0) {
+          if (emailTimer) {
+            clearInterval(emailTimer)
+            emailTimer = null
+          }
+        }
+      }, 1000)
+      
+      // 显示成功提示
+      ElMessage.success('验证码已发送，请查收邮件')
+    } else {
+      errors.email = result.msg || '验证码发送失败，请稍后再试'
     }
-  }, 1000)
-
-  // 模拟发送验证码
-  ElMessage.success(`验证码已发送至邮箱: ${emailForm.email}`)
+  } catch (error) {
+    console.error('发送验证码出错:', error)
+    errors.email = '验证码发送失败，请检查网络连接'
+  }
 }
 
 // 验证表单
@@ -290,8 +336,32 @@ const validateEmailForm = () => {
     errors[key as keyof typeof errors] = ''
   })
 
+  // 验证用户名
+  if (!emailForm.username.trim()) {
+    errors.username = '请输入用户名'
+    isValid = false
+  }
+  
+  // 验证密码
+  if (!emailForm.password) {
+    errors.password = '请输入密码'
+    isValid = false
+  } else if (emailForm.password.length < 6) {
+    errors.password = '密码长度不能少于6位'
+    isValid = false
+  }
+  
+  // 验证姓名
+  if (!emailForm.name.trim()) {
+    errors.name = '请输入姓名'
+    isValid = false
+  }
+
   // 验证邮箱
-  if (!emailForm.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailForm.email)) {
+  if (!emailForm.email) {
+    errors.email = '请输入邮箱'
+    isValid = false
+  } else if (!/^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$/.test(emailForm.email)) {
     errors.email = '请输入有效的邮箱地址'
     isValid = false
   }
@@ -301,22 +371,10 @@ const validateEmailForm = () => {
     errors.emailCode = '请输入验证码'
     isValid = false
   }
-
-  // 验证密码
-  if (!emailForm.password || !/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,20}$/.test(emailForm.password)) {
-    errors.password = '密码需包含字母和数字，长度8-20位'
-    isValid = false
-  }
-
-  // 验证确认密码
-  if (emailForm.password !== emailForm.confirmPassword) {
-    errors.confirmPassword = '两次输入的密码不一致'
-    isValid = false
-  }
-
-  // 验证昵称
-  if (!emailForm.nickname.trim()) {
-    errors.nickname = '请输入用户名'
+  
+  // 验证是否已获取验证码
+  if (!verificationId.value) {
+    errors.emailCode = '请先获取验证码'
     isValid = false
   }
 
@@ -356,16 +414,63 @@ const handleEmailRegister = async () => {
   loading.value = true
 
   try {
-    // 模拟注册请求
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    ElMessage.success('注册成功，请登录')
-    router.push('/login')
+    // 发送注册请求
+    const response = await fetch(`/api/api/v1/users/signUpByEmail`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        username: emailForm.username,
+        password: emailForm.password,
+        name: emailForm.name,
+        email: emailForm.email,
+        sex: emailForm.sex,
+        phone: emailForm.phone || null,
+        verificationId: verificationId.value,
+        verificationCode: emailForm.code
+      })
+    })
+    
+    const result = await response.json()
+    
+    if (result.code === 1) {
+      // 注册成功
+      ElMessage.success('注册成功，正在跳转...')
+      
+      // 保存token到本地存储
+      localStorage.setItem('token', result.data.token)
+      localStorage.setItem('userId', result.data.id)
+      localStorage.setItem('userName', result.data.name)
+      
+      // 跳转到首页
+      setTimeout(() => {
+        router.push('/')
+      }, 1500)
+    } else {
+      // 注册失败
+      handleRegisterError(result)
+    }
   } catch (error) {
-    ElMessage.error('注册失败，请稍后再试')
-    console.error('注册错误:', error)
+    console.error('注册出错:', error)
+    ElMessage.error('注册失败，请检查网络连接')
   } finally {
     loading.value = false
+  }
+}
+
+// 处理注册错误
+const handleRegisterError = (result: any) => {
+  const errorMsg = result.msg || '注册失败，请稍后再试'
+  
+  if (errorMsg.includes('用户名已被使用')) {
+    errors.username = '该用户名已被使用'
+  } else if (errorMsg.includes('邮箱已被注册')) {
+    errors.email = '该邮箱已被注册'
+  } else if (errorMsg.includes('验证码')) {
+    errors.emailCode = errorMsg
+  } else {
+    ElMessage.error(errorMsg)
   }
 }
 
