@@ -17,7 +17,7 @@ import java.util.List;
  */
 @Slf4j
 @Tag(name = "网页端技能币管理", description = "网页端技能币相关接口")
-@RestController("webSkillcoinRecordsController")
+@RestController
 @RequestMapping("/skillcoin/skillcoin")
 public class CoinRecordController {
 
