@@ -529,9 +529,6 @@ watch(() => userStore.user, async (newUser) => {
     if (chatSessions.value.length === 0) {
       loadChatSessions()
     }
-  } else {
-    // 用户退出登录时清理WebSocket连接
-    cleanupWebSocket()
   }
 }, { immediate: true })
 
@@ -1074,6 +1071,7 @@ onUnmounted(() => {
 
   // 如果WebSocket已连接，断开连接
   if (wsConnected.value) {
+    webSocketManager.removeMessageListener(handleWebSocketMessage)
     webSocketManager.disconnect()
   }
 })
@@ -1104,6 +1102,102 @@ const goToPayment = () => {
         actionType: 'learn' // 因为这里是学习者支付，所以固定为learn
       }
     })
+  }
+}
+
+// 初始化WebSocket连接
+const initWebSocket = async () => {
+  if (!currentUserId.value) return
+
+  try {
+    // 连接WebSocket
+    await webSocketManager.connect(currentUserId.value)
+    console.log('WebSocket连接成功')
+
+    // 添加消息监听器
+    webSocketManager.addMessageListener(handleWebSocketMessage)
+  } catch (error) {
+    console.error('WebSocket连接失败:', error)
+  }
+}
+
+// 处理WebSocket消息
+const handleWebSocketMessage = (message: any) => {
+  console.log('收到WebSocket消息:', message)
+
+  // 解析消息内容
+  let fromUserId: string = ''
+  let content: string = ''
+
+  // 尝试解析消息格式
+  if (typeof message.content === 'string') {
+    // 尝试从消息内容中提取发送者ID和实际内容
+    const parts = message.content.split(' ')
+    if (parts.length >= 2) {
+      // 第一部分可能是发送者ID
+      fromUserId = message.fromUserId || parts[0]
+      // 剩余部分是实际消息内容
+      content = parts.slice(1).join(' ')
+    } else {
+      // 无法拆分，使用原始内容
+      fromUserId = message.fromUserId || 'unknown'
+      content = message.content
+    }
+  } else {
+    // 非字符串消息，可能是直接的对象
+    fromUserId = message.fromUserId || 'unknown'
+    content = JSON.stringify(message.content)
+  }
+
+  // 如果消息不是当前用户发送的，则处理
+  if (fromUserId && fromUserId !== currentUserId.value) {
+    // 查找或创建与该用户的会话
+    const existingSession = chatSessions.value.find(s => s.targetId === fromUserId)
+
+    if (existingSession) {
+      // 更新现有会话的最后消息
+      existingSession.lastMessage = content
+      existingSession.time = '刚刚'
+      existingSession.updateTime = new Date().toISOString()
+      existingSession.unreadCount += 1
+
+      // 如果当前正在查看该会话，则添加消息并标记为已读
+      if (currentSession.value && currentSession.value.targetId === fromUserId) {
+        // 创建新消息对象
+        const newMessage = {
+          id: Date.now(),
+          sessionId: currentSession.value.id,
+          userId: fromUserId,
+          toUserId: currentUserId.value,
+          message: content,
+          createTime: new Date().toISOString()
+        }
+
+        // 添加到消息列表
+        messages.value.push(newMessage)
+
+        // 滚动到底部
+        nextTick(() => {
+          scrollToBottom()
+        })
+
+        // 标记为已读
+        markAsRead(currentSession.value.id)
+      } else {
+        // 更新导航栏未读消息数
+        updateNavbarUnreadCount(1)
+      }
+
+      // 将该会话移到顶部
+      const sessionIndex = chatSessions.value.findIndex(s => s.targetId === fromUserId)
+      if (sessionIndex > 0) {
+        const session = chatSessions.value.splice(sessionIndex, 1)[0]
+        chatSessions.value.unshift(session)
+      }
+    } else {
+      // 如果不存在会话，可以考虑刷新会话列表
+      loadChatSessions()
+    }
   }
 }
 </script>
