@@ -44,10 +44,10 @@
           </div>
 
           <!-- 分页器 -->
-          <div class="pagination-container">
+<!--         <div class="pagination-container">
             <el-pagination :current-page="currentPage" :page-size="pageSize" layout="prev, pager, next, jumper"
               :total="total" @size-change="handleSizeChange" @current-change="handleCurrentChange" />
-          </div>
+          </div>--> 
         </div>
       </div>
     </div>

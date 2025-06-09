@@ -102,7 +102,7 @@
         <div class="chat-input-area">
           <el-input v-model="messageInput" type="textarea" :rows="3" placeholder="请输入消息..." resize="none"
             @keyup.enter="sendMessage" />
-          <el-button type="primary" @click="sendMessage" :disabled="!messageInput.trim()">
+          <el-button type="primary" @click="sendMessage" :disabled="!messageInput.trim()" class="btn">
             发送
           </el-button>
         </div>
@@ -142,8 +142,7 @@
 }
 
 .target-course-info {
-  margin-right: auto;
-  margin-left: 50px;
+  margin: 0 auto;
   max-width: 60%;
 }
 
@@ -1375,7 +1374,7 @@ const goToPayment = () => {
 }
 
 .message-sent {
-  flex-direction: row-reverse;
+  flex-direction: row;
   justify-content: flex-start;
 }
 
@@ -1433,6 +1432,9 @@ const goToPayment = () => {
   /* 限制最大高度 */
   flex-shrink: 0;
   /* 防止输入区域被压缩 */
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
 }
 
 .chat-input-area .el-input {
@@ -1445,6 +1447,8 @@ const goToPayment = () => {
 .chat-input-area .el-button {
   height: 40px;
   width: 80px;
+  margin-right: 10px;
+  margin-bottom: 5px;
 }
 
 .no-chat-selected {
@@ -1495,6 +1499,7 @@ const goToPayment = () => {
 
 .message-sent .message-content {
   align-items: flex-end;
+  margin-left: auto;
 }
 
 .message-received .message-content {
@@ -1533,5 +1538,10 @@ const goToPayment = () => {
   font-size: 13px;
   color: #666;
   margin-right: 10px;
+}
+
+.btn {
+  margin-left: 20px;
+  margin-bottom: 40%;
 }
 </style>

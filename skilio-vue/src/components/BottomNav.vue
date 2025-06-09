@@ -8,12 +8,12 @@
     </router-link>
 
     <template v-if="userStore.isLoggedIn">
-      <router-link to="/match" class="nav-item" active-class="active">
+      <!-- <router-link to="/match" class="nav-item" active-class="active">
         <el-icon>
           <Switch />
         </el-icon>
         <span>匹配</span>
-      </router-link>
+      </router-link> -->
       <router-link to="/publish" class="nav-item" active-class="active">
         <el-icon>
           <CirclePlus />

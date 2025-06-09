@@ -15,7 +15,7 @@
                 <i class="fas fa-chalkboard-teacher"></i> 想教
               </button>
             </div>
-            <router-link :to="{ path: '/match', query: { type: currentType } }">查看更多</router-link>
+            <!-- <router-link :to="{ path: '/match', query: { type: currentType } }">查看更多</router-link> -->
           </div>
         </div>
         <div class="skill-cards">
