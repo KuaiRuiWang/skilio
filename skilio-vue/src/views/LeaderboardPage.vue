@@ -44,10 +44,10 @@
           </div>
 
           <!-- 分页器 -->
-<!--         <div class="pagination-container">
+          <!--         <div class="pagination-container">
             <el-pagination :current-page="currentPage" :page-size="pageSize" layout="prev, pager, next, jumper"
               :total="total" @size-change="handleSizeChange" @current-change="handleCurrentChange" />
-          </div>--> 
+          </div>-->
         </div>
       </div>
     </div>
@@ -123,17 +123,7 @@ const currentRanking = computed(() => {
   return leaderboardData.value
 })
 
-// 处理页大小变化
-const handleSizeChange = (newSize: number) => {
-  pageSize.value = newSize
-  fetchLeaderboardData()
-}
 
-// 处理页码变化
-const handleCurrentChange = (newPage: number) => {
-  currentPage.value = newPage
-  fetchLeaderboardData()
-}
 
 // 获取排行榜数据
 const fetchLeaderboardData = async () => {

@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { Compass, Switch, CirclePlus, ChatDotRound, User, Edit } from '@element-plus/icons-vue'
+import { Compass, CirclePlus, ChatDotRound, User, Edit } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 
 defineOptions({
