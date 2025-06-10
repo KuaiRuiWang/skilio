@@ -3,7 +3,7 @@
     <div class="wrapper">
       <div class="logo-wrapper">
         <img src="@/assets/logo.png" alt="Skilio Logo" v-if="logoExists" />
-        <div class="text">Skilio</div>
+        <div class="text">学链引擎</div>
       </div>
       <div class="welcome">欢迎回来</div>
       <div class="slogan">高效视频教学平台，让学习更简单</div>

@@ -9,7 +9,7 @@
     <div class="header">
       <div class="logo-wrapper">
         <img src="@/assets/logo.png" alt="Skilio Logo" v-if="logoExists" />
-        <div class="text">Skilio</div>
+        <div class="text">学链引擎</div>
       </div>
     </div>
     <div class="meeting-title">

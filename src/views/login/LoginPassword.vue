@@ -14,16 +14,18 @@
       />
     </el-form-item>
     <el-form-item prop="code" label="">
-      <el-input
-        v-model.trim="form.code"
-        maxlength="20"
-        placeholder="请输入验证码"
-        clearable
-        class="code-input"
-        @keyup.enter="handleLogin()"
-      />
-      <div class="code-wrap">
-        <img :src="codeImg" alt="" @click="loadCode()" />
+      <div class="code-container">
+        <el-input
+          v-model.trim="form.code"
+          maxlength="20"
+          placeholder="请输入验证码"
+          clearable
+          class="code-input"
+          @keyup.enter="handleLogin()"
+        />
+        <div class="code-wrap">
+          <img :src="codeImg" alt="" @click="loadCode()" />
+        </div>
       </div>
     </el-form-item>
     <el-form-item>
@@ -48,8 +50,13 @@ loadCode()
 </script>
 
 <style scoped lang="scss">
+.code-container {
+  display: flex;
+  align-items: center;
+}
+
 .code-input {
-  width: 248px;
+  flex: 1;
 }
 
 .code-wrap {
@@ -61,9 +68,13 @@ loadCode()
   text-align: center;
   margin-left: 10px;
   background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
   img {
     height: 100%;
+    max-width: 100%;
   }
 }
 

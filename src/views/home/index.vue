@@ -14,7 +14,7 @@
     </div>
     <div class="content">
       <div class="welcome-text">
-        <h1>Skilio 视频教学平台</h1>
+        <h1>学链引擎视频教学平台</h1>
         <p>高效互动的在线教育解决方案</p>
       </div>
       <div class="wrapper">

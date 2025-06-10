@@ -23,8 +23,8 @@
           class="input"
           type="password"
           size="large"
-          placeholder="设置会议密码"
-          maxlength="6"
+          placeholder="填写你的会议密匙"
+          maxlength="100"
           show-password
         />
       </el-form-item>
@@ -35,11 +35,11 @@
           创建会议
         </el-button>
       </div>
-      <div>
-        <el-button :loading="defaultBtnLoading" class="default" size="large" @click="handleCreateNoPwd">
-          我不需要会议密码
-        </el-button>
-      </div>
+<!--      <div>-->
+<!--        <el-button :loading="defaultBtnLoading" class="default" size="large" @click="handleCreateNoPwd">-->
+<!--          我不需要会议密码-->
+<!--        </el-button>-->
+<!--      </div>-->
     </div>
   </el-dialog>
 </template>
@@ -52,7 +52,7 @@ const rules = {
   title: [{ required: true, message: '请输入会议名称' }],
   password: [
     { required: true, message: '请输入密码' },
-    { min: 6, max: 6, message: '会议密码必须是6个字符' },
+    { min: 1, max: 100, message: '密匙长度过长' },
   ],
 };
 const show = ref(false);
