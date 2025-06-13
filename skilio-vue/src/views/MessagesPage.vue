@@ -102,7 +102,7 @@
         <div class="chat-input-area">
           <el-input v-model="messageInput" type="textarea" :rows="3" placeholder="请输入消息..." resize="none"
             @keyup.enter="sendMessage" />
-          <el-button type="primary" @click="sendMessage" :disabled="!messageInput.trim()">
+          <el-button type="primary" @click="sendMessage" :disabled="!messageInput.trim()" class="btn">
             发送
           </el-button>
         </div>
@@ -142,8 +142,7 @@
 }
 
 .target-course-info {
-  margin-right: auto;
-  margin-left: 50px;
+  margin: 0 auto;
   max-width: 60%;
 }
 
@@ -237,6 +236,146 @@ const pageSize = ref(20)
 const totalMessages = ref(0)
 const totalSessions = ref(0)
 const hasMoreMessages = ref(false) // 是否有更多消息可加载
+
+// WebSocket连接状态管理
+const wsInitialized = ref(false)
+
+// WebSocket消息监听器
+const handleWebSocketMessage = (message: any) => {
+  console.log('收到实时消息:', message)
+
+  try {
+    // 解析接收到的消息
+    let fromUserId: string = ''
+    let content: string = ''
+
+    // 优先从message.fromUserId获取发送者ID
+    if (message.fromUserId) {
+      fromUserId = String(message.fromUserId)
+      content = String(message.content || '')
+    } else if (typeof message.content === 'string') {
+      // 尝试解析"用户ID 消息内容"格式（向后兼容）
+      const parts = message.content.split(' ')
+      if (parts.length >= 2 && /^\d+$/.test(parts[0])) {
+        fromUserId = parts[0]
+        content = parts.slice(1).join(' ')
+      } else {
+        content = message.content
+        fromUserId = 'unknown'
+      }
+    } else {
+      content = String(message.content || '')
+      fromUserId = 'unknown'
+    }
+
+    if (!content.trim()) {
+      console.warn('收到空消息，忽略')
+      return
+    }
+
+    // 忽略自己发送的消息（避免重复显示）
+    if (fromUserId === currentUserId.value) {
+      console.log('忽略自己发送的消息')
+      return
+    }
+
+    // 创建新消息对象
+    const newMessage: ChatMessage = {
+      id: Date.now() + Math.random(), // 确保唯一ID
+      sessionId: currentSession.value?.id || 0,
+      userId: fromUserId,
+      toUserId: currentUserId.value,
+      message: content,
+      createTime: new Date().toISOString()
+    }
+
+    // 如果当前选中的会话是发送者的会话，添加到当前消息列表
+    if (currentSession.value && currentSession.value.targetId === fromUserId) {
+      messages.value.push(newMessage)
+
+      // 滚动到最新消息
+      nextTick(() => {
+        scrollToBottom()
+      })
+
+      // 标记为已读（因为用户正在查看这个会话）
+      markAsRead(currentSession.value.id)
+    } else {
+      // 更新对应会话的未读消息数
+      const sessionIndex = chatSessions.value.findIndex(s => s.targetId === fromUserId)
+      if (sessionIndex !== -1) {
+        chatSessions.value[sessionIndex].unreadCount = (chatSessions.value[sessionIndex].unreadCount || 0) + 1
+        chatSessions.value[sessionIndex].lastMessage = content
+        chatSessions.value[sessionIndex].time = '刚刚'
+        chatSessions.value[sessionIndex].updateTime = new Date().toISOString()
+
+        // 将这个会话移到列表顶部
+        const session = chatSessions.value[sessionIndex]
+        chatSessions.value.splice(sessionIndex, 1)
+        chatSessions.value.unshift(session)
+      } else {
+        // 如果没有找到对应会话，需要创建一个新的会话（这种情况下可能需要重新加载会话列表）
+        console.log('收到来自新用户的消息，重新加载会话列表')
+        loadChatSessions()
+      }
+    }
+
+    // 更新导航栏未读消息数
+    updateNavbarUnreadCount()
+
+  } catch (error) {
+    console.error('处理WebSocket消息时发生错误:', error)
+  }
+}
+
+// WebSocket状态监听器
+const handleWebSocketStatusChange = (status: 'connected' | 'disconnected' | 'error') => {
+  console.log('WebSocket状态变化:', status)
+
+  if (status === 'connected') {
+    console.log('实时消息推送已启用')
+  } else if (status === 'disconnected') {
+    console.log('实时消息推送已断开，消息将通过API发送')
+  } else if (status === 'error') {
+    console.warn('WebSocket连接出现错误')
+  }
+}
+
+// 初始化WebSocket连接
+const initializeWebSocket = async () => {
+  if (!currentUserId.value || wsInitialized.value) {
+    return
+  }
+
+  try {
+    console.log('初始化WebSocket连接, 用户ID:', currentUserId.value)
+
+    // 添加消息监听器和状态监听器
+    webSocketManager.addMessageListener(handleWebSocketMessage)
+    webSocketManager.addStatusListener(handleWebSocketStatusChange)
+
+    // 尝试连接WebSocket
+    const connected = await webSocketManager.connect(currentUserId.value)
+    if (connected) {
+      console.log('WebSocket连接成功')
+      wsInitialized.value = true
+    } else {
+      console.warn('WebSocket连接失败')
+    }
+  } catch (error) {
+    console.error('初始化WebSocket失败:', error)
+  }
+}
+
+// 清理WebSocket连接
+const cleanupWebSocket = () => {
+  if (wsInitialized.value) {
+    console.log('清理WebSocket连接')
+    webSocketManager.removeMessageListener(handleWebSocketMessage)
+    webSocketManager.removeStatusListener(handleWebSocketStatusChange)
+    wsInitialized.value = false
+  }
+}
 
 // 加载会话列表
 const loadChatSessions = async () => {
@@ -346,12 +485,23 @@ const checkUserLogin = async () => {
 
     if (user && user.id) {
       // 更新当前用户ID和头像
+      const previousUserId = currentUserId.value
       if (!currentUserId.value) {
         currentUserId.value = String(user.id)
       }
       if (!currentUserAvatar.value && user.avatarUrl) {
         currentUserAvatar.value = user.avatarUrl
       }
+
+      // 如果用户ID发生变化，重新初始化WebSocket
+      if (previousUserId !== String(user.id)) {
+        cleanupWebSocket()
+        await initializeWebSocket()
+      } else if (!wsInitialized.value) {
+        // 如果WebSocket未初始化，进行初始化
+        await initializeWebSocket()
+      }
+
       return true
     } else {
       console.warn('无法获取用户信息，请重新登录')
@@ -366,14 +516,21 @@ const checkUserLogin = async () => {
 }
 
 // 监听用户登录状态
-watch(() => userStore.user, (newUser) => {
+watch(() => userStore.user, async (newUser) => {
   if (newUser) {
     currentUserId.value = String(newUser.id)
     currentUserAvatar.value = newUser.avatarUrl || 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
+
+    // 初始化WebSocket连接
+    await initializeWebSocket()
+
     // 如果用户登录了且当前没有会话列表，加载会话列表
     if (chatSessions.value.length === 0) {
       loadChatSessions()
     }
+  } else {
+    // 用户退出登录时清理WebSocket连接
+    cleanupWebSocket()
   }
 }, { immediate: true })
 
@@ -515,7 +672,7 @@ const sendMessage = async (event?: KeyboardEvent) => {
     updateSessionLastMessage(currentSession.value.id, content)
 
     // 尝试通过WebSocket发送消息
-    if (wsConnected.value) {
+    if (wsConnected.value && wsInitialized.value) {
       try {
         // 使用新的消息格式：接收者ID + 空格 + 消息内容
         const wsMessage = `${currentSession.value.targetId} ${content}`
@@ -530,9 +687,19 @@ const sendMessage = async (event?: KeyboardEvent) => {
         await sendViaApi(content)
       }
     } else {
-      console.log('WebSocket未连接，使用API发送消息')
-      // WebSocket未连接，使用API
+      console.log('WebSocket未连接或未初始化，使用API发送消息')
+      // WebSocket未连接或未初始化，使用API
       await sendViaApi(content)
+
+      // 尝试重新初始化WebSocket连接
+      if (!wsInitialized.value && currentUserId.value) {
+        console.log('尝试重新初始化WebSocket连接')
+        try {
+          await initializeWebSocket()
+        } catch (error) {
+          console.error('重新初始化WebSocket失败:', error)
+        }
+      }
     }
   } catch (error) {
     console.error('发送消息失败:', error)
@@ -833,6 +1000,9 @@ onMounted(async () => {
         currentUserId.value = String(user.id)
         currentUserAvatar.value = user.avatarUrl || 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
 
+        // 初始化WebSocket连接
+        await initializeWebSocket()
+
         // 加载会话列表
         await loadChatSessions()
 
@@ -898,6 +1068,9 @@ const handleScroll = () => {
 
 // 组件卸载时断开WebSocket连接
 onUnmounted(() => {
+  // 清理WebSocket连接和监听器
+  cleanupWebSocket()
+
   // 如果WebSocket已连接，断开连接
   if (wsConnected.value) {
     webSocketManager.disconnect()
@@ -932,6 +1105,8 @@ const goToPayment = () => {
     })
   }
 }
+
+
 </script>
 
 <style scoped>
@@ -1199,7 +1374,7 @@ const goToPayment = () => {
 }
 
 .message-sent {
-  flex-direction: row-reverse;
+  flex-direction: row;
   justify-content: flex-start;
 }
 
@@ -1257,6 +1432,9 @@ const goToPayment = () => {
   /* 限制最大高度 */
   flex-shrink: 0;
   /* 防止输入区域被压缩 */
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
 }
 
 .chat-input-area .el-input {
@@ -1269,6 +1447,8 @@ const goToPayment = () => {
 .chat-input-area .el-button {
   height: 40px;
   width: 80px;
+  margin-right: 10px;
+  margin-bottom: 5px;
 }
 
 .no-chat-selected {
@@ -1319,6 +1499,7 @@ const goToPayment = () => {
 
 .message-sent .message-content {
   align-items: flex-end;
+  margin-left: auto;
 }
 
 .message-received .message-content {
@@ -1357,5 +1538,10 @@ const goToPayment = () => {
   font-size: 13px;
   color: #666;
   margin-right: 10px;
+}
+
+.btn {
+  margin-left: 20px;
+  margin-bottom: 40%;
 }
 </style>

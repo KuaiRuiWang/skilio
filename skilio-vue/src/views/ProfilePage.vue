@@ -113,7 +113,7 @@
       <el-tabs v-model="activeTab" class="skills-tabs">
         <el-tab-pane label="我能教" name="teach">
           <div class="skill-list">
-            <div v-for="skill in teachSkills" :key="skill.id" class="skill-item" @click="goToSkillDetail(skill)">
+            <div v-for="skill in teachSkills" :key="skill.id" class="skill-item">
               <div class="skill-header">
                 <span class="skill-type type-teach">我能教</span>
                 <span class="skill-status">进行中</span>
@@ -128,7 +128,7 @@
         </el-tab-pane>
         <el-tab-pane label="想学习" name="learn">
           <div class="skill-list">
-            <div v-for="skill in learnSkills" :key="skill.id" class="skill-item" @click="goToSkillDetail(skill)">
+            <div v-for="skill in learnSkills" :key="skill.id" class="skill-item">
               <div class="skill-header">
                 <span class="skill-type type-learn">想学习</span>
                 <span class="skill-status">进行中</span>
@@ -143,12 +143,12 @@
         </el-tab-pane>
         <el-tab-pane label="历史记录" name="history">
           <div class="skill-list">
-            <div v-for="skill in historySkills" :key="skill.id" class="skill-item" @click="goToSkillDetail(skill)">
+            <div v-for="skill in historySkills" :key="skill.id" class="skill-item">
               <div class="skill-header">
                 <span :class="['skill-type', skill.type === 'teach' ? 'type-teach' : 'type-learn']">
                   {{ skill.type === 'teach' ? '我能教' : '想学习' }}
                 </span>
-                <span class="skill-status">已完成</span>
+                <span class="skill-status">进行中</span>
               </div>
               <h4 class="skill-title">{{ skill.title }}</h4>
               <p class="skill-description">{{ skill.description }}</p>
@@ -370,17 +370,6 @@ const loadCourses = async () => {
     console.error('获取课程数据失败:', error)
     ElMessage.error('获取课程数据失败')
   }
-}
-
-// 跳转到技能详情页
-const goToSkillDetail = (skill: ExtendedCourse) => {
-  router.push({
-    path: `/skill/${skill.id}`,
-    query: {
-      type: skill.type,
-      title: skill.title
-    }
-  })
 }
 
 // 充值相关

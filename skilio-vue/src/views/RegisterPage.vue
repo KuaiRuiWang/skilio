@@ -90,8 +90,7 @@
 
           <div class="form-group">
             <label for="name" class="form-label">姓名</label>
-            <el-input v-model="emailForm.name" id="name" placeholder="请输入姓名"
-              :class="{ 'is-error': errors.name }" />
+            <el-input v-model="emailForm.name" id="name" placeholder="请输入姓名" :class="{ 'is-error': errors.name }" />
             <div v-if="errors.name" class="error-message">{{ errors.name }}</div>
           </div>
 
@@ -249,13 +248,13 @@ const sendEmailVerificationCode = async () => {
       },
       body: emailForm.email
     })
-    
+
     const result = await response.json()
-    
+
     if (result.code === 1) {
       // 保存验证码ID
       verificationId.value = result.data
-      
+
       // 开始倒计时
       emailCountDown.value = 60
       emailTimer = window.setInterval(() => {
@@ -267,7 +266,7 @@ const sendEmailVerificationCode = async () => {
           }
         }
       }, 1000)
-      
+
       // 显示成功提示
       ElMessage.success('验证码已发送，请查收邮件')
     } else {
@@ -341,7 +340,7 @@ const validateEmailForm = () => {
     errors.username = '请输入用户名'
     isValid = false
   }
-  
+
   // 验证密码
   if (!emailForm.password) {
     errors.password = '请输入密码'
@@ -350,7 +349,7 @@ const validateEmailForm = () => {
     errors.password = '密码长度不能少于6位'
     isValid = false
   }
-  
+
   // 验证姓名
   if (!emailForm.name.trim()) {
     errors.name = '请输入姓名'
@@ -371,7 +370,7 @@ const validateEmailForm = () => {
     errors.emailCode = '请输入验证码'
     isValid = false
   }
-  
+
   // 验证是否已获取验证码
   if (!verificationId.value) {
     errors.emailCode = '请先获取验证码'
@@ -431,21 +430,16 @@ const handleEmailRegister = async () => {
         verificationCode: emailForm.code
       })
     })
-    
+
     const result = await response.json()
-    
+
     if (result.code === 1) {
       // 注册成功
-      ElMessage.success('注册成功，正在跳转...')
-      
-      // 保存token到本地存储
-      localStorage.setItem('token', result.data.token)
-      localStorage.setItem('userId', result.data.id)
-      localStorage.setItem('userName', result.data.name)
-      
-      // 跳转到首页
+      ElMessage.success('注册成功，请登录')
+
+      // 跳转到登录页
       setTimeout(() => {
-        router.push('/')
+        router.push('/login')
       }, 1500)
     } else {
       // 注册失败
@@ -462,7 +456,7 @@ const handleEmailRegister = async () => {
 // 处理注册错误
 const handleRegisterError = (result: any) => {
   const errorMsg = result.msg || '注册失败，请稍后再试'
-  
+
   if (errorMsg.includes('用户名已被使用')) {
     errors.username = '该用户名已被使用'
   } else if (errorMsg.includes('邮箱已被注册')) {

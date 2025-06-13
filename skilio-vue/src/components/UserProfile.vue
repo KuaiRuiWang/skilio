@@ -45,9 +45,9 @@
       </div>
 
       <!-- 课程列表部分 -->
-      <div class="courses-section">
-        <!-- 我能教的课程 -->
-        <div class="course-category">
+      <!--      <div class="courses-section"> -->
+      <!-- 我能教的课程 -->
+      <!--        <div class="course-category">
           <h2>我能教</h2>
           <div v-if="teachingCourses.length" class="course-list">
             <el-card v-for="course in teachingCourses" :key="course.id" class="course-card">
@@ -65,10 +65,10 @@
             </el-card>
           </div>
           <el-empty v-else description="暂无教学课程" />
-        </div>
+        </div> -->
 
-        <!-- 我想学习的课程 -->
-        <div class="course-category">
+      <!-- 我想学习的课程 -->
+      <!--        <div class="course-category">
           <h2>想学习</h2>
           <div v-if="learningCourses.length" class="course-list">
             <el-card v-for="course in learningCourses" :key="course.id" class="course-card">
@@ -87,7 +87,7 @@
           </div>
           <el-empty v-else description="暂无学习课程" />
         </div>
-      </div>
+      </div> -->
 
       <!-- 其他信息 -->
       <div class="additional-info">
@@ -95,18 +95,18 @@
           <span class="label">注册时间：</span>
           <span class="value">{{ formatDate(userProfile.createTime) }}</span>
         </div>
-        <div class="info-item">
+        <!--        <div class="info-item">
           <span class="label">账号状态：</span>
           <el-tag :type="getStatusType(userProfile.status)">{{ userProfile.status }}</el-tag>
-        </div>
+        </div> -->
       </div>
 
       <!-- 个人主页链接 -->
-      <div v-if="userProfile.personalUrl" class="personal-url">
+      <!--      <div v-if="userProfile.personalUrl" class="personal-url">
         <el-link :href="userProfile.personalUrl" target="_blank" type="primary">
           访问个人主页
         </el-link>
-      </div>
+      </div> -->
     </div>
 
     <!-- 错误状态 -->

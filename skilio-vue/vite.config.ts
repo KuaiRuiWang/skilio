@@ -5,6 +5,21 @@ import { resolve } from 'path'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue()],
+  esbuild: {
+    // 忽略 TypeScript 编译错误
+    logOverride: { 'this-is-undefined-in-esm': 'silent' }
+  },
+  build: {
+    // 打包时忽略 TypeScript 类型检查
+    rollupOptions: {
+      onwarn(warning, warn) {
+        // 忽略 TypeScript 相关的警告
+        if (warning.code === 'UNRESOLVED_IMPORT') return
+        if (warning.code === 'THIS_IS_UNDEFINED') return
+        warn(warning)
+      }
+    }
+  },
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src')

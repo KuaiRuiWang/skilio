@@ -1,10 +1,10 @@
 <template>
   <nav class="navbar">
     <div class="container navbar-content">
-      <div class="logo">兴趣技能交换平台</div>
+      <div class="logo">学链引擎</div>
       <div class="nav-links">
         <router-link to="/discover" class="nav-link" active-class="active">发现</router-link>
-        <router-link to="/match" class="nav-link" active-class="active">匹配</router-link>
+        <!-- <router-link to="/match" class="nav-link" active-class="active">匹配</router-link> -->
         <router-link to="/messages" class="nav-link" active-class="active">
           消息
           <span v-if="navbarInfo && navbarInfo.unreadMessageCount > 0" class="message-badge">

@@ -8,12 +8,12 @@
     </router-link>
 
     <template v-if="userStore.isLoggedIn">
-      <router-link to="/match" class="nav-item" active-class="active">
+      <!-- <router-link to="/match" class="nav-item" active-class="active">
         <el-icon>
           <Switch />
         </el-icon>
         <span>匹配</span>
-      </router-link>
+      </router-link> -->
       <router-link to="/publish" class="nav-item" active-class="active">
         <el-icon>
           <CirclePlus />
@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { Compass, Switch, CirclePlus, ChatDotRound, User, Edit } from '@element-plus/icons-vue'
+import { Compass, CirclePlus, ChatDotRound, User, Edit } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 
 defineOptions({
