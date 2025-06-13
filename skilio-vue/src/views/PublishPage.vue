@@ -46,7 +46,12 @@
             </el-icon> 详细描述
           </h3>
           <div class="form-group">
-            <label class="form-label">技能描述<span>*</span></label>
+            <div class="label-container">
+              <label class="form-label">技能描述<span>*</span></label>
+              <el-button class="retouch-btn" type="primary" :loading="teachRetouchLoading" @click="handleRetouchDescription('teach')">
+                <el-icon><Magic /></el-icon> AI润色
+              </el-button>
+            </div>
             <el-input v-model="teachForm.description" type="textarea" :rows="4" placeholder="详细描述你的技能内容、教学方式、适合人群等"
               class="form-textarea" />
           </div>
@@ -136,7 +141,12 @@
             </el-icon> 详细描述
           </h3>
           <div class="form-group">
-            <label class="form-label">学习需求描述<span>*</span></label>
+            <div class="label-container">
+              <label class="form-label">学习需求描述<span>*</span></label>
+              <el-button class="retouch-btn" type="primary" :loading="learnRetouchLoading" @click="handleRetouchDescription('learn')">
+                <el-icon><Magic /></el-icon> AI润色
+              </el-button>
+            </div>
             <el-input v-model="learnForm.description" type="textarea" :rows="4" placeholder="详细描述你想学习的内容、目标、当前基础等"
               class="form-textarea" />
           </div>
@@ -204,9 +214,10 @@
 import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
-import { publishTeachSkill, publishLearnSkill, listCategories } from '../api/course'
-import type { TeachSkillRequest, LearnSkillRequest } from '../api/course'
+import { publishTeachSkill, publishLearnSkill, listCategories, retouchDescription } from '../api/course'
+import type { TeachSkillRequest, LearnSkillRequest, RetouchDescriptionDTO } from '../api/course'
 import Cookies from 'js-cookie'
+import { MagicStick as Magic } from '@element-plus/icons-vue'
 
 // 分类选项类型
 interface CategoryOption {
@@ -719,6 +730,69 @@ const handleCoverError = (err: any, file: any, fileList: any) => {
   ElMessage.error(errorMessage)
 }
 
+// 润色加载状态
+const teachRetouchLoading = ref(false)
+const learnRetouchLoading = ref(false)
+
+// 处理AI润色描述
+const handleRetouchDescription = async (formType: 'teach' | 'learn') => {
+  const form = formType === 'teach' ? teachForm : learnForm
+  
+  // 表单验证
+  if (!form.title) {
+    ElMessage.warning('请先填写技能标题')
+    return
+  }
+  
+  if (!form.category) {
+    ElMessage.warning('请先选择技能分类')
+    return
+  }
+  
+  if (!form.description || form.description.trim() === '') {
+    ElMessage.warning('请先填写描述内容，再进行AI润色')
+    return
+  }
+  
+  try {
+    // 设置加载状态
+    if (formType === 'teach') {
+      teachRetouchLoading.value = true
+    } else {
+      learnRetouchLoading.value = true
+    }
+    
+    // 获取分类名称
+    const categoryObj = categories.value.find(c => c.value === form.category)
+    const categoryName = categoryObj ? categoryObj.categoryName : ''
+    
+    // 准备请求数据
+    const retouchData: RetouchDescriptionDTO = {
+      courseName: form.title,
+      categoryName: categoryName,
+      description: form.description
+    }
+    
+    // 调用润色API
+    const result = await retouchDescription(retouchData)
+    
+    // 更新描述
+    form.description = result
+    
+    ElMessage.success('AI润色成功')
+  } catch (error) {
+    console.error('AI润色失败:', error)
+    ElMessage.error('AI润色失败，请重试')
+  } finally {
+    // 清除加载状态
+    if (formType === 'teach') {
+      teachRetouchLoading.value = false
+    } else {
+      learnRetouchLoading.value = false
+    }
+  }
+}
+
 // 组件挂载时自动加载草稿
 onMounted(() => {
   // 获取分类数据
@@ -982,5 +1056,54 @@ onMounted(() => {
 :deep(.el-upload-dragger) {
   width: 100%;
   height: auto;
+}
+
+.description-container {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.form-textarea {
+  flex: 1;
+}
+
+.label-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.retouch-btn {
+  height: 32px;
+  min-width: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  font-size: 13px;
+  background-color: #4a6bff;
+  border-color: #4a6bff;
+  opacity: 0.9;
+}
+
+.retouch-btn:hover {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .label-container {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .retouch-btn {
+    width: 100%;
+  }
 }
 </style>

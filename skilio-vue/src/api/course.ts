@@ -119,6 +119,13 @@ export interface LeaningCoursesVO {
   updateTime: string
 }
 
+// 润色描述的请求参数
+export interface RetouchDescriptionDTO {
+  courseName: string
+  categoryName: string
+  description: string
+}
+
 /**
  * 发布"我能教"技能
  * @param teachData 教学技能数据
@@ -250,4 +257,21 @@ export function getMyTeachingCourses(): Promise<TeachingCoursesVO[]> {
  */
 export function getMyLearningCourses(): Promise<LeaningCoursesVO[]> {
   return http.get('/course/course/myLearning')
+}
+
+/**
+ * AI润色描述
+ * @param data 润色描述数据
+ * @returns Promise<string> 润色后的描述文本
+ */
+export function retouchDescription(data: RetouchDescriptionDTO): Promise<string> {
+  return http.post<{code: number; msg: string; data: string}>('/ai/retouchDescription', data)
+    .then(response => {
+      console.log('润色描述成功:', response)
+      return response as unknown as string
+    })
+    .catch(error => {
+      console.error('润色描述失败:', error)
+      throw error
+    })
 }
