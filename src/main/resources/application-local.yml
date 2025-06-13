@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: wang-ai-agent
+  ai:
+    dash-scope:
+      # api-key: ${AI_DASHSCOPE_API_KEY}
+      api-key: YOUR_DASHSCOPE_API_KEY
+      chat:
+        options:
+          model: qwen-turbo-2025-04-28
+    mcp:
+      client:
+        sse:
+          connections:
+            servers1:
+              url: http://YOUR_SERVER_HOST:8102
+#        stdio:
+#          # 指定MCP服务器配置文件路径（推荐）
+#          servers-configuration: classpath:/mcp-servers.json
+
+
+
+redis:
+  host: YOUR_SERVER_HOST
+
+# searchApi
+search-api:
+  api-key: YOUR_SEARCH_API_KEY
+
+
+mysql:
+  host: YOUR_SERVER_HOST
+  port: YOUR_MYSQL_PORT
+  database: YOUR_JWT_SECRET
+  username: YOUR_JWT_SECRET
+  password: YOUR_MYSQL_PASSWORD
