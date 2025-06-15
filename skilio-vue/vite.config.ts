@@ -31,6 +31,12 @@ export default defineConfig({
         target: 'http://127.0.0.1:8080',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, '')
+      },
+      '/ai-api': {
+        //target: 'http://8.134.185.186:8031',
+        target: 'http://127.0.0.1:8123',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ai-api/, '')
       }
     }
   }

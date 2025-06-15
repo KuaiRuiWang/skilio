@@ -1,1065 +1,775 @@
 <template>
-  <div
-    v-if="visible"
-    ref="floatingWindow"
-    class="floating-window"
-    :style="windowStyle"
-  >
-    <!-- 标题栏 -->
-    <div class="window-header" @mousedown="startDrag">
-      <div class="window-title">课程推荐助手</div>
-      <div class="window-controls">
-        <button class="control-btn minimize-btn" @click="minimize">−</button>
-        <button class="control-btn close-btn" @click="close">×</button>
-      </div>
-    </div>
-
-    <!-- 内容区域 -->
-    <div class="window-content">
-      <!-- 聊天消息区域 -->
-      <div ref="messagesContainer" class="messages-container">
-        <div
-          v-for="(message, index) in messages"
-          :key="index"
-          :class="['message', message.type]"
-        >
-          <div class="message-content">
-            <div v-if="message.type === 'user'" class="user-message">
-              {{ message.content }}
-            </div>
-            <div v-else class="ai-message">
-              <div class="ai-avatar">🤖</div>
-              <div class="ai-text">
-                <div v-if="message.isTyping">
-                  <span v-html="formatMessage(message.displayContent)"></span>
-                  <span class="typing-cursor">|</span>
-                </div>
-                <div v-else v-html="formatMessage(message.content)"></div>
-              </div>
-            </div>
+  <div class="floating-chat-window" 
+       :style="{ left: position.x + 'px', top: position.y + 'px' }"
+       @click.stop>
+    <!-- 可拖拽的头部 -->
+    <div class="chat-header" 
+         @mousedown="startDrag"
+         @touchstart="startDrag">
+      <div class="header-content">
+        <div class="assistant-info">
+          <div class="assistant-avatar">🤖</div>
+          <div class="assistant-details">
+            <h3>Skilio 智能学习助手</h3>
+            <p>专业的技能学习和课程推荐专家</p>
           </div>
         </div>
-      </div>
-
-      <!-- 输入区域 -->
-      <div class="input-container">
-        <input
-          v-model="inputMessage"
-          type="text"
-          placeholder="请输入您的问题..."
-          class="message-input"
-          @keypress.enter="sendMessage"
-          :disabled="isLoading"
-        />
-        <button
-          class="send-btn"
-          @click="sendMessage"
-          :disabled="isLoading || !inputMessage.trim()"
-        >
-          <span v-if="isLoading">发送中...</span>
-          <span v-else>发送</span>
-        </button>
-        <button
-          class="test-btn"
-          @click="testStreamEffect"
-          :disabled="isLoading"
-        >
-          测试
-        </button>
+        <div class="header-actions">
+          <button class="minimize-btn" @click="minimizeWindow" title="最小化">
+            <span>—</span>
+          </button>
+          <button class="close-btn" @click="closeWindow" title="关闭">
+            <span>×</span>
+          </button>
+        </div>
       </div>
     </div>
-
-    <!-- 调整大小的拖拽点 -->
-    <div class="resize-handles">
-      <div class="resize-handle resize-se" @mousedown="(e) => startResize('se', e)"></div>
-      <div class="resize-handle resize-s" @mousedown="(e) => startResize('s', e)"></div>
-      <div class="resize-handle resize-e" @mousedown="(e) => startResize('e', e)"></div>
+    
+    <!-- 聊天消息区域 -->
+    <div class="chat-messages" ref="messagesContainer">
+      <div v-for="(message, index) in messages" :key="index" class="message" :class="message.type">
+        <div class="message-content">
+          <div v-if="message.type === 'user'" class="user-message">
+            {{ message.content }}
+          </div>
+          <div v-else class="assistant-message">
+            <div v-if="message.isStreaming" class="streaming-indicator">
+              <span class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+              </span>
+              <span class="streaming-text">正在思考中...</span>
+            </div>
+            <div v-html="renderMarkdown(message.content)" class="markdown-content"></div>
+          </div>
+        </div>
+        <div class="message-time">
+          {{ formatTime(message.timestamp) }}
+        </div>
+      </div>
+    </div>
+    
+    <!-- 输入区域 -->
+    <div class="chat-input">
+      <div class="input-container">
+        <textarea
+          v-model="inputMessage"
+          @keydown.enter.prevent="handleEnter"
+          placeholder="请输入您想学习的技能或课程需求..."
+          rows="1"
+          ref="textareaRef"
+          :disabled="isLoading"
+          @input="adjustTextareaHeight"
+        ></textarea>
+        <button 
+          @click="sendMessage" 
+          :disabled="!inputMessage.trim() || isLoading"
+          class="send-button"
+        >
+          <span v-if="isLoading" class="loading-spinner"></span>
+          <span v-else>发送</span>
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+<script setup>
+import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import MarkdownIt from 'markdown-it'
 
-interface Message {
-  type: 'user' | 'ai'
-  content: string
-  displayContent: string
-  isTyping: boolean
-  timestamp: number
-}
+// 定义 emit 事件
+const emit = defineEmits(['close', 'minimize'])
 
-// 定义事件
-const emit = defineEmits<{
-  close: []
-}>()
-
-// 路由器
-const router = useRouter()
-
-// 响应式数据
-const visible = ref(true)
-const floatingWindow = ref<HTMLElement>()
-const messagesContainer = ref<HTMLElement>()
-const inputMessage = ref('')
-const isLoading = ref(false)
-const messages = ref<Message[]>([])
-
-// 窗口位置和大小
-const windowState = reactive({
-  x: 100,
-  y: 100,
-  width: 500,
-  height: 600,
-  isDragging: false,
-  isResizing: false,
-  resizeDirection: '',
-  dragStartX: 0,
-  dragStartY: 0,
-  startX: 0,
-  startY: 0,
-  startWidth: 0,
-  startHeight: 0
+// 初始化 markdown 解析器
+const md = new MarkdownIt({
+  html: true,
+  linkify: true,
+  typographer: true
 })
 
-// 计算窗口样式
-const windowStyle = computed(() => ({
-  left: `${windowState.x}px`,
-  top: `${windowState.y}px`,
-  width: `${windowState.width}px`,
-  height: `${windowState.height}px`
-}))
+// 响应式数据
+const messages = ref([])
+const inputMessage = ref('')
+const isLoading = ref(false)
+const messagesContainer = ref(null)
+const textareaRef = ref(null)
+const chatId = ref('')
 
-// 拖拽功能
-const startDrag = (e: MouseEvent) => {
-  // 排除控制按钮、输入区域和消息区域
-  if ((e.target as HTMLElement).closest('.window-controls') || 
-      (e.target as HTMLElement).closest('.input-container') ||
-      (e.target as HTMLElement).closest('.messages-container') ||
-      (e.target as HTMLElement).closest('.resize-handles')) return
+// 拖拽相关状态
+const isDragging = ref(false)
+const position = ref({ x: 0, y: 0 })
+const dragOffset = ref({ x: 0, y: 0 })
+
+// 初始化位置
+const initializePosition = () => {
+  // 获取窗口尺寸
+  const windowWidth = window.innerWidth
+  const windowHeight = window.innerHeight
   
-  windowState.isDragging = true
-  windowState.dragStartX = e.clientX - windowState.x
-  windowState.dragStartY = e.clientY - windowState.y
+  // 悬浮窗尺寸
+  const windowWidth_float = 500
+  const windowHeight_float = 600
   
-  document.addEventListener('mousemove', onDrag)
+  // 默认位置：右下角，留出一些边距
+  position.value = {
+    x: Math.max(20, windowWidth - windowWidth_float - 20),
+    y: Math.max(20, windowHeight - windowHeight_float - 20)
+  }
+}
+
+// 开始拖拽
+const startDrag = (event) => {
+  isDragging.value = true
+  
+  const clientX = event.type === 'touchstart' ? event.touches[0].clientX : event.clientX
+  const clientY = event.type === 'touchstart' ? event.touches[0].clientY : event.clientY
+  
+  dragOffset.value = {
+    x: clientX - position.value.x,
+    y: clientY - position.value.y
+  }
+  
+  // 添加全局事件监听
+  document.addEventListener('mousemove', handleDrag)
   document.addEventListener('mouseup', stopDrag)
-  e.preventDefault()
+  document.addEventListener('touchmove', handleDrag, { passive: false })
+  document.addEventListener('touchend', stopDrag)
+  
+  // 防止文本选择
+  document.body.style.userSelect = 'none'
+  event.preventDefault()
 }
 
-const onDrag = (e: MouseEvent) => {
-  if (!windowState.isDragging) return
+// 处理拖拽
+const handleDrag = (event) => {
+  if (!isDragging.value) return
   
-  windowState.x = e.clientX - windowState.dragStartX
-  windowState.y = e.clientY - windowState.dragStartY
+  const clientX = event.type === 'touchmove' ? event.touches[0].clientX : event.clientX
+  const clientY = event.type === 'touchmove' ? event.touches[0].clientY : event.clientY
   
-  // 边界检查
-  windowState.x = Math.max(0, Math.min(window.innerWidth - windowState.width, windowState.x))
-  windowState.y = Math.max(0, Math.min(window.innerHeight - windowState.height, windowState.y))
+  let newX = clientX - dragOffset.value.x
+  let newY = clientY - dragOffset.value.y
+  
+  // 边界限制
+  const windowWidth = window.innerWidth
+  const windowHeight = window.innerHeight
+  const windowWidth_float = 500
+  const windowHeight_float = 600
+  
+  newX = Math.max(0, Math.min(newX, windowWidth - windowWidth_float))
+  newY = Math.max(0, Math.min(newY, windowHeight - windowHeight_float))
+  
+  position.value = { x: newX, y: newY }
+  
+  if (event.type === 'touchmove') {
+    event.preventDefault()
+  }
 }
 
+// 停止拖拽
 const stopDrag = () => {
-  windowState.isDragging = false
-  document.removeEventListener('mousemove', onDrag)
+  isDragging.value = false
+  
+  // 移除全局事件监听
+  document.removeEventListener('mousemove', handleDrag)
   document.removeEventListener('mouseup', stopDrag)
+  document.removeEventListener('touchmove', handleDrag)
+  document.removeEventListener('touchend', stopDrag)
+  
+  // 恢复文本选择
+  document.body.style.userSelect = ''
 }
 
-// 调整大小功能
-const startResize = (direction: string, e: MouseEvent) => {
-  e.preventDefault()
-  e.stopPropagation()
+// 窗口大小改变时调整位置
+const handleResize = () => {
+  const windowWidth = window.innerWidth
+  const windowHeight = window.innerHeight
+  const windowWidth_float = 500
+  const windowHeight_float = 600
   
-  windowState.isResizing = true
-  windowState.resizeDirection = direction
-  windowState.startX = windowState.x
-  windowState.startY = windowState.y
-  windowState.startWidth = windowState.width
-  windowState.startHeight = windowState.height
-  
-  document.addEventListener('mousemove', onResize)
-  document.addEventListener('mouseup', stopResize)
+  // 确保悬浮窗不超出边界
+  position.value.x = Math.max(0, Math.min(position.value.x, windowWidth - windowWidth_float))
+  position.value.y = Math.max(0, Math.min(position.value.y, windowHeight - windowHeight_float))
 }
 
-const onResize = (e: MouseEvent) => {
-  if (!windowState.isResizing) return
+// 生成聊天ID
+const generateChatId = () => {
+  return 'chat_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
+}
+
+// 初始化聊天ID
+onMounted(() => {
+  chatId.value = generateChatId()
+  initializePosition()
   
-  const deltaX = e.clientX - windowState.startX
-  const deltaY = e.clientY - windowState.startY
+  // 监听窗口大小变化
+  window.addEventListener('resize', handleResize)
   
-  if (windowState.resizeDirection.includes('e')) {
-    windowState.width = Math.max(400, windowState.startWidth + deltaX)
+  // 添加欢迎消息
+  addMessage('assistant', `👋 您好！我是 Skilio 智能学习助手，专业的技能学习和课程推荐专家。
+
+我可以帮助您：
+- 🎯 **课程推荐与查询**：根据您的需求推荐合适的技能课程
+- 📚 **学习路径规划**：制定个性化的学习计划
+- 📊 **技能评估与建议**：分析您的技能水平，提供针对性建议
+- 🔗 **学习资源整合**：整合各类优质学习资源
+
+请告诉我您想学习什么技能，或者有什么具体的学习需求？`)
+})
+
+// 清理事件监听
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  stopDrag() // 确保清理拖拽事件
+})
+
+// 添加消息
+const addMessage = (type, content, isStreaming = false) => {
+  messages.value.push({
+    type,
+    content,
+    timestamp: new Date(),
+    isStreaming
+  })
+  scrollToBottom()
+}
+
+// 更新最后一条消息
+const updateLastMessage = (content, isStreaming = false) => {
+  if (messages.value.length > 0) {
+    const lastMessage = messages.value[messages.value.length - 1]
+    lastMessage.content = content
+    lastMessage.isStreaming = isStreaming
   }
-  if (windowState.resizeDirection.includes('s')) {
-    windowState.height = Math.max(300, windowState.startHeight + deltaY)
-  }
-}
-
-const stopResize = () => {
-  windowState.isResizing = false
-  document.removeEventListener('mousemove', onResize)
-  document.removeEventListener('mouseup', stopResize)
-}
-
-// 窗口控制
-const minimize = () => {
-  // 可以实现最小化逻辑
-  console.log('最小化窗口')
-}
-
-const close = () => {
-  visible.value = false
-  emit('close')
 }
 
 // 发送消息
 const sendMessage = async () => {
   if (!inputMessage.value.trim() || isLoading.value) return
-  
-  const userMessage: Message = {
-    type: 'user',
-    content: inputMessage.value.trim(),
-    displayContent: '',
-    isTyping: false,
-    timestamp: Date.now()
-  }
-  
-  messages.value.push(userMessage)
-  const messageToSend = inputMessage.value.trim()
+
+  const userMessage = inputMessage.value.trim()
+  addMessage('user', userMessage)
   inputMessage.value = ''
   isLoading.value = true
-  
-  // 滚动到底部
-  await nextTick()
-  scrollToBottom()
-  
-  try {
-    await streamChatResponse(messageToSend)
-  } catch (error) {
-    console.error('发送消息失败:', error)
-    const errorMessage: Message = {
-      type: 'ai',
-      content: '抱歉，服务暂时不可用，请稍后再试。',
-      displayContent: '抱歉，服务暂时不可用，请稍后再试。',
-      isTyping: false,
-      timestamp: Date.now()
-    }
-    messages.value.push(errorMessage)
-  } finally {
-    isLoading.value = false
-    await nextTick()
-    scrollToBottom()
-  }
-}
 
-// 解析和格式化数据
-const parseAndFormatData = (content: string): string => {
-  // 解析 searchCategoryByName 结果
-  const categoryMatch = content.match(/Step \d+: 工具 searchCategoryByName 完成了它的任务！结果: (\[.*?\])/s)
-  if (categoryMatch) {
-    try {
-      const categories = JSON.parse(categoryMatch[1])
-      if (categories.length > 0) {
-        return `🎯 找到相关分类：**${categories[0].categoryName}**`
-      }
-    } catch (e) {
-      console.error('解析分类数据失败:', e)
-    }
+  // 重置textarea高度
+  if (textareaRef.value) {
+    textareaRef.value.style.height = 'auto'
   }
-  
-  // 解析 searchCoursesByCategoryId 结果
-  const coursesMatch = content.match(/Step \d+: 工具 searchCoursesByCategoryId 完成了它的任务！结果: (\[.*?\])/s)
-  if (coursesMatch) {
-    try {
-      // 使用自定义解析器处理大整数ID
-      const coursesText = coursesMatch[1]
-      console.log('原始课程数据:', coursesText)
-      
-      // 先将大整数ID转换为字符串，避免精度丢失
-      const coursesTextWithStringIds = coursesText.replace(/"id":(\d{16,})/g, '"id":"$1"')
-      console.log('处理后的课程数据:', coursesTextWithStringIds)
-      
-      const courses = JSON.parse(coursesTextWithStringIds)
-      if (courses.length > 0) {
-        let result = `📚 为您推荐以下 **${courses[0].categoryName}** 课程：\n\n`
-        
-        courses.forEach((course: any, index: number) => {
-          console.log(`课程${index + 1} ID:`, course.id, typeof course.id)
-          result += `📖 **${index + 1}. ${course.courseName}**\n`
-          result += `![课程封面](${course.imageUrl})\n`
-          result += `📝 描述：${course.description}\n`
-          result += `💰 价格：${course.skillcoinPrice} Skillcoins\n`
-          result += `🔗 [查看课程详情](#course-${course.id})\n\n`
-        })
-        
-        return result
-      }
-    } catch (e) {
-      console.error('解析课程数据失败:', e)
-    }
-  }
-  
-  // 解析思考完成
-  if (content.includes('Step') && content.includes('思考完成')) {
-    return '✅ 推荐完成！您可以点击上方课程链接查看详情，或继续询问其他问题。'
-  }
-  
-  // 如果是纯技术步骤信息，返回空字符串（过滤掉）
-  if (content.match(/^Step \d+: 工具 \w+ 完成了它的任务！结果:/)) {
-    return '' // 这些信息已经被上面的解析函数处理了
-  }
-  
-  // 返回原内容（如果不匹配任何模式）
-  return content
-}
 
-// 流式聊天响应
-const streamChatResponse = async (message: string) => {
-  const aiMessage: Message = {
-    type: 'ai',
-    content: '',
-    displayContent: '',
-    isTyping: true,
-    timestamp: Date.now()
-  }
-  
-  console.log('创建AI消息:', aiMessage)
-  
-  messages.value.push(aiMessage)
-  await nextTick()
-  scrollToBottom()
-  
-  // 启动独立的打字机效果
-  const messageIndex = messages.value.length - 1
-  startTypingEffect(messageIndex)
-  
+  // 添加助手消息占位符
+  addMessage('assistant', '', true)
+
   try {
-    console.log('开始发送请求到后端:', message)
-    const response = await fetch(`http://localhost:8123/ai/manus/chat?message=${encodeURIComponent(message)}`)
-    
-    console.log('收到响应，状态码:', response.status)
+    const response = await fetch(`/ai-api/ai/manus/chat?message=${encodeURIComponent(userMessage)}&chatId=${chatId.value}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'text/plain',
+        'Content-Type': 'application/json'
+      }
+    })
+
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`)
     }
-    
-    const reader = response.body?.getReader()
+
+    const reader = response.body.getReader()
     const decoder = new TextDecoder()
-    
-    if (!reader) {
-      throw new Error('无法获取响应流')
-    }
-    
-    console.log('开始读取流式数据')
-    let buffer = ''
-    
+    let accumulatedContent = ''
+
     while (true) {
       const { done, value } = await reader.read()
       
       if (done) break
+
+      const chunk = decoder.decode(value, { stream: true })
+      accumulatedContent += chunk
       
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split('\n')
-      buffer = lines.pop() || ''
-      
-      for (const line of lines) {
-        if (line.startsWith('data:')) {
-          const data = line.slice(5).trim() // 移除 'data:' 前缀
-          
-          // 调试信息
-          console.log('收到数据:', data)
-          
-          // 跳过空数据和结束标记
-          if (!data || data === '[DONE]') continue
-          
-          // 解析和格式化数据
-          console.log('准备解析数据:', data)
-          
-          const formattedData = parseAndFormatData(data)
-          
-          // 如果解析后的数据为空，跳过
-          if (!formattedData.trim()) {
-            console.log('解析后数据为空，跳过')
-            continue
-          }
-          
-          console.log('格式化后的数据:', formattedData)
-          
-          // 获取当前消息的索引
-          const messageIndex = messages.value.length - 1
-          console.log('当前消息索引:', messageIndex, '消息总数:', messages.value.length)
-          
-          if (messageIndex < 0) {
-            console.error('消息索引无效!')
-            continue
-          }
-          
-          // 将格式化后的数据添加到内容缓冲区
-          if (formattedData.trim() === '') {
-            // 空行处理
-            console.log('处理空行')
-            messages.value[messageIndex].content += '\n'
-          } else {
-            // 有内容的行
-            const newContent = formattedData + '\n'
-            console.log('添加格式化内容到缓冲区:', newContent)
-            messages.value[messageIndex].content += newContent
-          }
-        }
-      }
+      // 更新最后一条消息
+      updateLastMessage(accumulatedContent, true)
+      scrollToBottom()
     }
-    
-    // 等待打字机效果完成
-    const messageIndex = messages.value.length - 1
-    if (messageIndex >= 0) {
-      await waitForTypingComplete(messageIndex)
-      messages.value[messageIndex].isTyping = false
-    }
-    
+
+    // 流式传输完成，移除加载状态
+    updateLastMessage(accumulatedContent, false)
+
   } catch (error) {
-    console.error('流式响应错误:', error)
-    
-    // 如果后端不可用，使用模拟数据演示流式效果
-    console.log('使用模拟数据演示流式效果')
-    await simulateStreamResponse(aiMessage, message)
+    console.error('发送消息失败:', error)
+    updateLastMessage('抱歉，发生了错误，请稍后重试。如果问题持续存在，请检查网络连接或联系技术支持。', false)
+  } finally {
+    isLoading.value = false
   }
 }
 
-// 模拟流式响应（用于测试）
-const simulateStreamResponse = async (aiMessage: Message, userMessage: string) => {
-  const mockResponses = [
-    '为了给您提供最合适的课程推荐，我首先需要了解您具体想学习的设计类型。',
-    '',
-    '比如，平面设计、室内设计、时装设计等。请您告诉我更详细的信息。',
-    '',
-    '如果暂时无法提供更多细节，我将为您搜索一些通用的设计课程。',
-    '',
-    '📚 为您推荐以下 **设计与创意** 课程：',
-    '',
-    '📖 **1. Photoshop高级技巧**',
-    '📝 描述：掌握Photoshop的高级功能，提升设计水平',
-    '💰 价格：150 Skillcoins',
-    '[查看课程详情](#course-12345)',
-    '',
-    '📖 **2. AI插画设计**',
-    '📝 描述：使用AI工具进行创意插画设计',
-    '💰 价格：180 Skillcoins',
-    '[查看课程详情](#course-12346)',
-    '',
-    '📖 **3. 动效设计实战**',
-    '📝 描述：使用After Effects制作动效设计',
-    '💰 价格：200 Skillcoins',
-    '[查看课程详情](#course-12347)',
-    '',
-    '✅ 推荐完成！您可以点击上方课程链接查看详情，或继续询问其他问题。'
-  ]
-  
-  console.log('开始模拟流式响应')
-  
-  for (const line of mockResponses) {
-    console.log('处理行:', line)
-    
-    if (line.trim() === '') {
-      // 空行处理
-      aiMessage.content += '\n'
-      aiMessage.displayContent = (aiMessage.displayContent || '') + '\n'
-      await new Promise(resolve => setTimeout(resolve, 300))
-      await nextTick()
-      scrollToBottom()
-    } else {
-      // 有内容的行
-      const newContent = line + '\n'
-      aiMessage.content += newContent
-      
-      // 逐字符显示打字机效果
-      for (let i = 0; i < newContent.length; i++) {
-        aiMessage.displayContent = (aiMessage.displayContent || '') + newContent[i]
-        await new Promise(resolve => setTimeout(resolve, 50))
-        await nextTick()
-        scrollToBottom()
-      }
-      
-      // 行间停顿
-      await new Promise(resolve => setTimeout(resolve, 200))
-    }
+// 处理回车键
+const handleEnter = (event) => {
+  if (event.shiftKey) {
+    // Shift + Enter 换行
+    return
   }
-  
-  console.log('模拟流式响应完成')
-  // 完成打字机效果
-  aiMessage.isTyping = false
+  sendMessage()
 }
 
-// 智能打字机效果 - 独立运行，动态调整速度
-const startTypingEffect = (messageIndex: number) => {
-  console.log('启动打字机效果，消息索引:', messageIndex)
-  
-  const typeContent = async () => {
-    while (messages.value[messageIndex]?.isTyping) {
-      const currentMessage = messages.value[messageIndex]
-      if (!currentMessage) break
-      
-      const targetContent = currentMessage.content
-      const displayedContent = currentMessage.displayContent || ''
-      
-      // 如果显示内容已经追上目标内容，等待更多数据
-      if (displayedContent.length >= targetContent.length) {
-        await new Promise(resolve => setTimeout(resolve, 100))
-        continue
-      }
-      
-      // 计算打字速度 - 根据待显示内容的长度动态调整（超快速度）
-      const remainingChars = targetContent.length - displayedContent.length
-      let typingSpeed = 12 // 默认速度（从25ms减少到12ms）
-      
-      if (remainingChars > 100) {
-        typingSpeed = 3 // 内容很多时超快速度（从10ms减少到3ms）
-      } else if (remainingChars > 50) {
-        typingSpeed = 8 // 中等内容时快速（从18ms减少到8ms）
-      } else if (remainingChars < 10) {
-        typingSpeed = 20 // 内容快结束时稍慢速度（从40ms减少到20ms）
-      }
-      
-      // 显示下一个字符
-      const nextChar = targetContent[displayedContent.length]
-      currentMessage.displayContent = displayedContent + nextChar
-      
-      console.log(`打字机: 显示字符 "${nextChar}", 速度: ${typingSpeed}ms, 进度: ${displayedContent.length + 1}/${targetContent.length}`)
-      
-      await nextTick()
-      scrollToBottom()
-      await new Promise(resolve => setTimeout(resolve, typingSpeed))
-    }
-    
-    console.log('打字机效果完成')
+// 自动调整textarea高度
+const adjustTextareaHeight = () => {
+  if (textareaRef.value) {
+    textareaRef.value.style.height = 'auto'
+    textareaRef.value.style.height = Math.min(textareaRef.value.scrollHeight, 100) + 'px'
   }
-  
-  // 异步启动打字机效果
-  typeContent()
 }
 
-// 等待打字机效果完成
-const waitForTypingComplete = async (messageIndex: number) => {
-  console.log('等待打字机效果完成...')
-  
-  while (messages.value[messageIndex]?.isTyping) {
-    const currentMessage = messages.value[messageIndex]
-    if (!currentMessage) break
-    
-    const targetContent = currentMessage.content
-    const displayedContent = currentMessage.displayContent || ''
-    
-    // 如果显示内容已经追上目标内容，结束等待
-    if (displayedContent.length >= targetContent.length) {
-      // 确保最后的内容完全显示
-      currentMessage.displayContent = targetContent
-      await nextTick()
-      scrollToBottom()
-      break
-    }
-    
-    await new Promise(resolve => setTimeout(resolve, 100))
-  }
-  
-  console.log('打字机效果等待完成')
+// 渲染 Markdown
+const renderMarkdown = (content) => {
+  if (!content) return ''
+  return md.render(content)
 }
 
-// 备用的打字机效果函数（如果需要的话）
-const typewriterEffect = async (message: Message, newContent: string) => {
-  const delay = 20
-  
-  for (let i = 0; i < newContent.length; i++) {
-    message.displayContent = (message.displayContent || '') + newContent[i]
-    await new Promise(resolve => setTimeout(resolve, delay))
-  }
+// 格式化时间
+const formatTime = (timestamp) => {
+  return timestamp.toLocaleTimeString('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit'
+  })
 }
 
 // 滚动到底部
 const scrollToBottom = () => {
-  if (messagesContainer.value) {
-    messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
-  }
+  nextTick(() => {
+    if (messagesContainer.value) {
+      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+    }
+  })
 }
 
-// 测试流式效果
-const testStreamEffect = async () => {
-  if (isLoading.value) return
-  
-  console.log('=== 开始测试流式效果 ===')
-  isLoading.value = true
-  
-  // 创建一个新的AI消息
-  const newMessage: Message = {
-    type: 'ai',
-    content: '',
-    displayContent: '开始测试...',
-    isTyping: true,
-    timestamp: Date.now()
-  }
-  
-  console.log('创建消息:', newMessage)
-  
-  // 添加到消息列表
-  messages.value.push(newMessage)
-  console.log('当前消息数量:', messages.value.length)
-  
-  await nextTick()
-  scrollToBottom()
-  
-  // 获取刚添加的消息的引用
-  const messageIndex = messages.value.length - 1
-  
-  // 启动智能打字机效果
-  startTypingEffect(messageIndex)
-  
-  // 模拟分批次添加内容（模拟后端流式返回）
-  const testTexts = [
-    '这是一个智能打字机效果测试。',
-    '它会根据内容长度动态调整显示速度。',
-    '当内容很多时会加快速度，',
-    '当内容较少时会放慢速度，',
-    '让用户体验更加自然流畅。'
-  ]
-  
-  for (let i = 0; i < testTexts.length; i++) {
-    console.log(`添加第${i + 1}段内容:`, testTexts[i])
-    
-    // 模拟后端返回数据的延迟
-    await new Promise(resolve => setTimeout(resolve, 800))
-    
-    // 添加内容到缓冲区
-    messages.value[messageIndex].content += testTexts[i] + '\n'
-    
-    console.log('当前缓冲区内容长度:', messages.value[messageIndex].content.length)
-  }
-  
-  // 等待打字机效果完成
-  await waitForTypingComplete(messageIndex)
-  
-  // 完成打字机效果
-  messages.value[messageIndex].isTyping = false
-  isLoading.value = false
-  console.log('=== 测试完成 ===')
+// 关闭悬浮窗
+const closeWindow = () => {
+  emit('close')
 }
 
-// 处理课程链接点击
-const handleCourseClick = (courseId: string) => {
-  console.log('点击课程，ID:', courseId)
-  try {
-    // 跳转到discover路由的课程详情页面，添加type和title参数
-    router.push(`/discover/${courseId}?type=1&title=课程详情`)
-    console.log('成功跳转到课程详情页面:', `/discover/${courseId}?type=1&title=课程详情`)
-    
-    // 跳转成功后关闭推荐助手窗口
-    close()
-  } catch (error) {
-    console.error('跳转失败:', error)
-    // 如果路由跳转失败，显示提示
-    alert(`跳转失败，请稍后再试\n课程ID: ${courseId}`)
-  }
+// 最小化悬浮窗
+const minimizeWindow = () => {
+  emit('minimize')
 }
-
-// 将函数暴露到全局作用域，以便在HTML中调用
-;(window as any).handleCourseClick = handleCourseClick
-
-// 格式化消息内容，支持基本的Markdown和课程链接
-const formatMessage = (content: string) => {
-  if (!content) return ''
-  
-  let formatted = content
-    // 移除图片标记，只保留alt文本
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '')
-    // 处理课程标题 📖 **1. 课程名称**
-    .replace(/📖\s*\*\*(\d+\.\s*[^*]+)\*\*/g, '<div class="course-item"><span class="course-title">📖 $1</span>')
-    // 处理粗体 **text**
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    // 处理课程链接 [查看课程详情](#course-id)
-    .replace(/\[查看课程详情\]\(#course-([^)]+)\)/g, '<a href="#" class="course-link" data-course-id="$1" onclick="handleCourseClick(\'$1\')">🔗 查看课程详情</a></div>')
-    // 处理价格信息
-    .replace(/💰\s*价格：(\d+(?:\.\d+)?)\s*Skillcoins?/g, '<div class="course-info"><span class="price">💰 价格：$1 Skillcoins</span></div>')
-    // 处理描述信息
-    .replace(/📝\s*描述：([^\n]+)/g, '<div class="course-info"><span class="description">📝 描述：$1</span></div>')
-    // 处理emoji和特殊符号
-    .replace(/🎯/g, '<span class="emoji">🎯</span>')
-    .replace(/📚/g, '<span class="emoji">📚</span>')
-    .replace(/✅/g, '<span class="emoji">✅</span>')
-    // 处理换行 (最后处理)
-    .replace(/\n/g, '<br>')
-  
-  return formatted
-}
-
-// 生命周期
-onMounted(() => {
-  // 添加欢迎消息
-  const welcomeMessage: Message = {
-    type: 'ai',
-    content: '您好！我是课程推荐助手，很高兴为您服务。请告诉我您想了解什么课程？',
-    displayContent: '您好！我是课程推荐助手，很高兴为您服务。请告诉我您想了解什么课程？',
-    isTyping: false,
-    timestamp: Date.now()
-  }
-  messages.value.push(welcomeMessage)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('mousemove', onDrag)
-  document.removeEventListener('mouseup', stopDrag)
-  document.removeEventListener('mousemove', onResize)
-  document.removeEventListener('mouseup', stopResize)
-})
 </script>
 
 <style scoped>
-.floating-window {
+.floating-chat-window {
   position: fixed;
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  border: 1px solid #e1e5e9;
-  z-index: 9999;
-  overflow: hidden;
-  user-select: none;
-  backdrop-filter: blur(10px);
-  min-width: 400px;
-  min-height: 300px;
-  max-width: 90vw;
-  max-height: 90vh;
+  width: 500px;
+  height: 600px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  z-index: 9999;
+  animation: slideInUp 0.3s ease-out;
+  border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
-.window-header {
+.chat-header {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  padding: 12px 16px;
+  padding: 16px 20px;
+  border-radius: 16px 16px 0 0;
+  cursor: move;
+  user-select: none;
+}
+
+.chat-header:hover {
+  cursor: move;
+}
+
+.header-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  cursor: move;
-  border-radius: 12px 12px 0 0;
 }
 
-.window-title {
+.assistant-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none; /* 防止拖拽时选中文本 */
+}
+
+.assistant-avatar {
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.assistant-details h3 {
+  margin: 0;
+  font-size: 16px;
   font-weight: 600;
-  font-size: 14px;
 }
 
-.window-controls {
+.assistant-details p {
+  margin: 2px 0 0 0;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.header-actions {
   display: flex;
   gap: 8px;
 }
 
-.control-btn {
-  width: 20px;
-  height: 20px;
+.minimize-btn,
+.close-btn {
+  width: 28px;
+  height: 28px;
   border: none;
   border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: bold;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
+  pointer-events: auto; /* 确保按钮可以点击 */
 }
 
-.minimize-btn {
-  background: #ffc107;
-  color: #333;
-}
-
-.minimize-btn:hover {
-  background: #ffb300;
-}
-
-.close-btn {
-  background: #dc3545;
-  color: white;
-}
-
+.minimize-btn:hover,
 .close-btn:hover {
-  background: #c82333;
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.1);
 }
 
-.window-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.messages-container {
+.chat-messages {
   flex: 1;
   overflow-y: auto;
   padding: 16px;
-  background: #f8f9fa;
-  min-height: 0;
-  max-height: 100%;
+  background: #f8fafc;
 }
 
 .message {
   margin-bottom: 16px;
+  animation: fadeInUp 0.3s ease-out;
+}
+
+.message.user {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.message.assistant {
+  display: flex;
+  justify-content: flex-start;
 }
 
 .message-content {
-  display: flex;
-  align-items: flex-start;
+  max-width: 80%;
+  position: relative;
 }
 
 .user-message {
-  background: #007bff;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   padding: 12px 16px;
-  border-radius: 18px 18px 4px 18px;
-  max-width: 85%;
-  margin-left: auto;
-  word-wrap: break-word;
-  word-break: break-word;
-  overflow-wrap: break-word;
+  border-radius: 16px 16px 4px 16px;
   font-size: 14px;
   line-height: 1.4;
+  word-wrap: break-word;
 }
 
-.ai-message {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  max-width: 95%;
-  width: 100%;
+.assistant-message {
+  background: white;
+  padding: 16px;
+  border-radius: 16px 16px 16px 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e2e8f0;
 }
 
-.ai-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #e9ecef;
+.streaming-indicator {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  flex-shrink: 0;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #667eea;
 }
 
-.ai-text {
-  background: white;
-  padding: 12px 16px;
-  border-radius: 18px 18px 18px 4px;
-  border: 1px solid #e1e5e9;
-  word-wrap: break-word;
-  word-break: break-word;
-  overflow-wrap: break-word;
+.typing-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #667eea;
+  animation: typing 1.4s infinite ease-in-out;
+}
+
+.typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+.typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+.streaming-text {
+  font-size: 12px;
+  color: #667eea;
+}
+
+.markdown-content {
+  line-height: 1.5;
+  color: #2d3748;
   font-size: 14px;
-  line-height: 1.4;
-  position: relative;
-  max-width: 100%;
 }
 
-
-
-.list-number {
-  font-weight: bold;
-  color: #007bff;
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  color: #1a202c;
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-size: 16px;
 }
 
-.course-item {
-  margin: 12px 0;
-  padding: 12px;
-  background: #f8f9fa;
-  border-radius: 8px;
-  border-left: 4px solid #007bff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.markdown-content ul,
+.markdown-content ol {
+  padding-left: 16px;
+  margin: 8px 0;
 }
 
-.price {
-  color: #28a745;
-  font-weight: 600;
-  background: #e8f5e8;
-  padding: 2px 6px;
-  border-radius: 4px;
+.markdown-content li {
+  margin-bottom: 4px;
+}
+
+.markdown-content code {
+  background: #f1f5f9;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  color: #e53e3e;
   font-size: 13px;
 }
 
-.description {
-  color: #6c757d;
+.markdown-content pre {
+  background: #f1f5f9;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+
+.markdown-content blockquote {
+  border-left: 3px solid #667eea;
+  padding-left: 12px;
+  margin: 12px 0;
+  color: #4a5568;
   font-style: italic;
 }
 
-.course-link {
-  color: #007bff;
-  text-decoration: none;
-  font-weight: 500;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: #e3f2fd;
-  border: 1px solid #bbdefb;
-  display: inline-block;
-  margin: 2px 0;
-  transition: all 0.2s;
+.markdown-content p {
+  margin: 8px 0;
 }
 
-.course-link:hover {
-  background: #bbdefb;
-  text-decoration: none;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+.message-time {
+  font-size: 11px;
+  color: #a0aec0;
+  margin-top: 4px;
 }
 
-.emoji {
-  font-size: 16px;
-  margin-right: 4px;
+.message.user .message-time {
+  text-align: right;
 }
 
-.course-title {
-  color: #2c3e50;
-  font-size: 15px;
-  margin-bottom: 6px;
-  display: block;
+.message.assistant .message-time {
+  text-align: left;
 }
 
-.course-info {
-  margin: 4px 0;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.typing-cursor {
-  animation: blink 1s infinite;
-  color: #007bff;
-  font-weight: bold;
-}
-
-@keyframes blink {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0; }
+.chat-input {
+  padding: 16px;
+  background: white;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0 0 16px 16px;
 }
 
 .input-container {
-  padding: 16px;
-  background: white;
-  border-top: 1px solid #e1e5e9;
   display: flex;
-  gap: 8px;
-  user-select: text;
-  pointer-events: auto;
+  gap: 12px;
+  align-items: flex-end;
 }
 
-.message-input {
+textarea {
   flex: 1;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
   padding: 12px 16px;
-  border: 1px solid #e1e5e9;
-  border-radius: 24px;
+  font-size: 14px;
+  resize: none;
+  min-height: 40px;
+  max-height: 100px;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+textarea:focus {
   outline: none;
-  font-size: 14px;
-  transition: border-color 0.2s;
-  user-select: text;
-  pointer-events: auto;
-  z-index: 1;
+  border-color: #667eea;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
 }
 
-.message-input:focus {
-  border-color: #007bff;
-}
-
-.message-input:disabled {
-  background: #f8f9fa;
+textarea:disabled {
+  background: #f7fafc;
   cursor: not-allowed;
 }
 
-.send-btn {
+.send-button {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
   padding: 12px 20px;
-  background: #007bff;
-  color: white;
-  border: none;
-  border-radius: 24px;
-  cursor: pointer;
   font-size: 14px;
-  font-weight: 500;
-  transition: background 0.2s;
-  white-space: nowrap;
-}
-
-.send-btn:hover:not(:disabled) {
-  background: #0056b3;
-}
-
-.send-btn:disabled {
-  background: #6c757d;
-  cursor: not-allowed;
-}
-
-.test-btn {
-  padding: 12px 16px;
-  background: #28a745;
-  color: white;
-  border: none;
-  border-radius: 24px;
+  font-weight: 600;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: background 0.2s;
-  white-space: nowrap;
+  transition: all 0.2s ease;
+  min-width: 70px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.test-btn:hover:not(:disabled) {
-  background: #218838;
+.send-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
-.test-btn:disabled {
-  background: #6c757d;
+.send-button:disabled {
+  opacity: 0.6;
   cursor: not-allowed;
+  transform: none;
 }
 
-.resize-handles {
-  position: absolute;
+.loading-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid transparent;
+  border-top: 2px solid white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
 }
 
-.resize-handle {
-  position: absolute;
-  background: transparent;
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-.resize-se {
-  bottom: 0;
-  right: 0;
-  width: 12px;
-  height: 12px;
-  cursor: se-resize;
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.resize-s {
-  bottom: 0;
-  left: 12px;
-  right: 12px;
-  height: 4px;
-  cursor: s-resize;
+@keyframes typing {
+  0%, 80%, 100% {
+    transform: scale(0);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
-.resize-e {
-  top: 12px;
-  bottom: 12px;
-  right: 0;
-  width: 4px;
-  cursor: e-resize;
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .floating-chat-window {
+    width: calc(100vw - 20px);
+    height: calc(100vh - 40px);
+    max-width: 400px;
+    max-height: 600px;
+  }
+  
+  .chat-header {
+    padding: 12px 16px;
+  }
+  
+  .assistant-details h3 {
+    font-size: 14px;
+  }
+  
+  .assistant-details p {
+    font-size: 11px;
+  }
+  
+  .message-content {
+    max-width: 85%;
+  }
+  
+  .chat-messages {
+    padding: 12px;
+  }
+  
+  .chat-input {
+    padding: 12px;
+  }
+  
+  .input-container {
+    gap: 8px;
+  }
+  
+  textarea {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  
+  .send-button {
+    padding: 10px 16px;
+    font-size: 13px;
+    min-width: 60px;
+    height: 36px;
+  }
 }
 
 /* 滚动条样式 */
-.messages-container::-webkit-scrollbar {
-  width: 6px;
+.chat-messages::-webkit-scrollbar {
+  width: 4px;
 }
 
-.messages-container::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 3px;
+.chat-messages::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.messages-container::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 3px;
+.chat-messages::-webkit-scrollbar-thumb {
+  background: #cbd5e0;
+  border-radius: 2px;
 }
 
-.messages-container::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
+.chat-messages::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0;
 }
-</style> 
+</style>
+

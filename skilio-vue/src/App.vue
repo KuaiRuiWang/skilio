@@ -7,11 +7,21 @@ import { stagewiseConfig, isDevelopment } from './utils/stagewise'
 import { ref } from 'vue'
 
 // 控制悬浮窗显示状态
-const showAssistant = ref(true)
+const showAssistant = ref(false) // 默认不显示，用户点击按钮后显示
 
 // 切换悬浮窗显示
 const toggleAssistant = () => {
   showAssistant.value = !showAssistant.value
+}
+
+// 关闭悬浮窗
+const closeAssistant = () => {
+  showAssistant.value = false
+}
+
+// 最小化悬浮窗（与关闭相同效果）
+const minimizeAssistant = () => {
+  showAssistant.value = false
 }
 </script>
 
@@ -29,7 +39,7 @@ const toggleAssistant = () => {
     <BottomNav />
 
     <!-- 课程推荐助手悬浮窗 -->
-    <CourseRecommendationAssistant v-if="showAssistant" @close="toggleAssistant" />
+    <CourseRecommendationAssistant v-if="showAssistant" @close="closeAssistant" @minimize="minimizeAssistant" />
 
     <!-- 悬浮按钮 - 用于显示/隐藏助手 -->
     <div class="floating-toggle-btn" @click="toggleAssistant" v-if="!showAssistant">
