@@ -10,6 +10,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_CONVERSATION_ID_KEY;
 import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvisor.CHAT_MEMORY_RETRIEVE_SIZE_KEY;
@@ -34,9 +35,20 @@ public class SkilioApp {
             - 根据用户的技能水平调整回答的深度和复杂度
             - 主动询问用户的学习目标和当前水平，以便提供更精准的建议
             
+            Tool Usage Guidelines:
+                - Always use the most appropriate tool combination for each user request
+                - Provide comprehensive results by leveraging multiple search methods when beneficial
+                - Explain what tools you're using and why they're relevant to the user's query
+                - Present information in a structured, easy-to-understand format
+                - **CRITICAL: When users mention wanting to learn or teach ANY subject/skill (like "编程", "英语", "设计" etc.), you MUST immediately:**
+                  1. First call searchCategoryByName to find relevant categories
+                  2. Then call searchCoursesByCategoryId with type=1 (for learning) or type=0 (for teaching)
+                  3. Present the actual course results to users
+                  4. DO NOT just ask questions - always provide concrete course recommendations from the database first
+                  
             ## 回答格式
             - 使用清晰的结构化回答
-            - 重要信息用**粗体**标注
+            - 必须使用markdown格式返回结果
             - 提供具体的课程名称、学习时长、难度等级等详细信息
             - 必要时提供学习顺序和前置技能要求
             
@@ -67,18 +79,25 @@ public class SkilioApp {
     @Resource
     private ToolCallback[] allTools;
 
-    public String doChatWithTools(String message, String chatId) {
-        ChatResponse response = chatClient
+    public Flux<String> doChatWithToolsByFlux(String message, String chatId) {
+        return chatClient
                 .prompt()
                 .user(message)
                 .advisors(spec -> spec.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
                         .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
                 .tools(allTools)
-                .call()
-                .chatResponse();
-        String content = response.getResult().getOutput().getText();
-        log.info("content: {}", content);
-        return content;
+                .stream()
+                .content();
+    }
+
+    public String doChatWithTools(String message, String chatId) {
+        return chatClient
+                .prompt()
+                .user(message)
+                .advisors(spec -> spec.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
+                        .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
+                .tools(allTools)
+                .call().content();
     }
 
 }

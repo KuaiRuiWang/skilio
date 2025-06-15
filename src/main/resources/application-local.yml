@@ -4,7 +4,7 @@ spring:
   ai:
     dash-scope:
       # api-key: ${AI_DASHSCOPE_API_KEY}
-      api-key: YOUR_DASHSCOPE_API_KEY
+      api-key: sk-39382ac076124083b74fab65d4b076d6
       chat:
         options:
           model: qwen-turbo-2025-04-28

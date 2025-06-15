@@ -4,6 +4,7 @@ import cn.hutool.core.lang.UUID;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import reactor.core.publisher.Flux;
 
 import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
@@ -15,8 +16,9 @@ class SkilioAppTest {
 
     @Test
     void doChatWithTools() {
-        String uuid= UUID.randomUUID().toString();
-        String content = YOUR_JWT_SECRETApp.doChatWithTools("编程课程有些什么", uuid);
-        System.out.println(content);
+        String chat = YOUR_JWT_SECRETApp.doChatWithTools("我想学习编程 ", UUID.randomUUID().toString());
+
+        System.out.println(chat);
+
     }
 }

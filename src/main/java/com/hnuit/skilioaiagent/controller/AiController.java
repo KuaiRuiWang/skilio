@@ -27,15 +27,17 @@ public class AiController {
     @Resource
     private ChatModel dashscopeChatModel;
 
+    @Resource
+    private SkilioApp YOUR_JWT_SECRETApp;
+
     /**
      * 流式调用 Manus 超级智能体
      * @param message
      * @return
      */
     @GetMapping("/manus/chat")
-    public SseEmitter doChatWithManus(String message) {
-        SkilioManus YOUR_JWT_SECRETManus = new SkilioManus(YOUR_JWT_SECRETTool, dashscopeChatModel);
-        return YOUR_JWT_SECRETManus.runStream(message);
+    public Flux<String> doChatWithManus(String message,String chatId) {
+        return YOUR_JWT_SECRETApp.doChatWithToolsByFlux(message,chatId);
     }
 
 

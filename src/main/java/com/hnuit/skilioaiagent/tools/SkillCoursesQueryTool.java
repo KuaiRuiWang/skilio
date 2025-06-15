@@ -38,11 +38,9 @@ public class SkillCoursesQueryTool {
 
     @Tool(description = "Retrieve courses by category ID and learning type. Filters courses based on specific category and whether users want to learn or teach.")
     public List<SkillCoursesVO> searchCoursesByCategoryId(
-            @ToolParam(description = "Category ID to filter courses") Long categoryId,
-            @ToolParam(description = "Course type: 0 for courses user wants to learn, 1 for courses user wants to teach") Long type) {
+            @ToolParam(description = "Category ID to filter courses") Long categoryId) {
         List<SkillCourses> courses = skillCoursesService.lambdaQuery()
                 .eq(SkillCourses::getCategoryId, categoryId)
-                .eq(SkillCourses::getType, type)
                 .list();
         return convertToCoursesVO(courses);
     }

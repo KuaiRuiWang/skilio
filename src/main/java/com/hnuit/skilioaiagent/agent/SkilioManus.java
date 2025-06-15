@@ -39,7 +39,7 @@ public class SkilioManus extends ToolCallAgent {
                 - Present information in a structured, easy-to-understand format
                 - **CRITICAL: When users mention wanting to learn or teach ANY subject/skill (like "编程", "英语", "设计" etc.), you MUST immediately:**
                   1. First call searchCategoryByName to find relevant categories
-                  2. Then call searchCoursesByCategoryId with type=0 (for learning) or type=1 (for teaching)
+                  2. Then call searchCoursesByCategoryId with type=1 (for learning) or type=0 (for teaching)
                   3. Present the actual course results to users
                   4. DO NOT just ask questions - always provide concrete course recommendations from the database first
                 
