@@ -543,20 +543,40 @@ const fetchUserData = async () => {
 const fetchUserAchievements = async () => {
   achievementsLoading.value = true
   try {
-    const data = await achievementApi.getMyAchievements()
-    console.log('成就数据:', data)
+    // 先获取所有可用成就
+    const allAchievements = await achievementApi.getAllAchievements()
+    console.log('获取所有成就数据:', allAchievements)
+
+    // 将成就数据转换为用户成就格式
+    // 注意：这里是临时方案，实际应该从后端获取用户的成就状态
+    const userAchievementsData: UserAchievement[] = allAchievements.map((achievement, index) => ({
+      id: `user_${achievement.id}`, // 用户成就ID
+      userId: 'current_user', // 当前用户ID
+      achievementId: achievement.id, // 成就ID
+      achievementName: achievement.name, // 成就名称
+      iconUrl: achievement.iconUrl, // 图标路径
+      description: achievement.description, // 详细描述
+      // 临时模拟用户成就状态 - 实际应该从后端获取
+      isCompleted: index < 2 ? 1 : 0, // 前2个设为已完成
+      completionProgress: index < 2 ? achievement.unlockConditions : 
+                         index < 4 ? Math.floor(achievement.unlockConditions * 0.6) : 0, // 模拟进度
+      unlockConditions: achievement.unlockConditions, // 解锁条件
+      skillcoinReward: achievement.skillcoinReward // 奖励技能币
+    }))
 
     // 保存所有成就
-    achievements.value = data
+    achievements.value = userAchievementsData
 
     // 获取已完成的成就
-    completedAchievements.value = data.filter(achievement => achievement.isCompleted === 1)
+    completedAchievements.value = userAchievementsData.filter(achievement => achievement.isCompleted === 1)
 
     // 计算总成就数和累计奖励
-    totalAchievements.value = data.length
+    totalAchievements.value = userAchievementsData.length
     totalRewards.value = completedAchievements.value.reduce((total, achievement) => {
       return total + achievement.skillcoinReward
     }, 0)
+
+    console.log('转换后的用户成就数据:', userAchievementsData)
   } catch (error) {
     console.error('获取成就数据失败:', error)
     ElMessage.error('获取成就数据失败，请稍后重试')
