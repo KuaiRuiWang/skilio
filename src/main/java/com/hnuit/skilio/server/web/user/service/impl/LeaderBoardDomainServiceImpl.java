@@ -12,6 +12,8 @@ import com.hnuit.skilio.server.web.user.pojo.vo.LeaderboardVO;
 import com.hnuit.skilio.server.web.user.pojo.vo.UserRankVO;
 import com.hnuit.skilio.server.web.user.service.LeaderBoardDomainService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -50,8 +52,9 @@ public class LeaderBoardDomainServiceImpl implements LeaderBoardDomainService {
    * @return 排行榜数据
    */
   @Override
+  @Cacheable(value = "leaderboard", key = "#type + ':' + #page + ':' + #size")
   public LeaderboardVO getLeaderboard(String type, Integer page, Integer size) {
-    log.info("获取排行榜数据，类型: {}, 页码: {}, 每页记录数: {}", type, page, size);
+    log.info("从数据库查询排行榜数据（缓存未命中），类型: {}, 页码: {}, 每页记录数: {}", type, page, size);
 
     // 获取当前用户ID
     Long currentUserId = getCurrentUserId();
@@ -210,6 +213,7 @@ public class LeaderBoardDomainServiceImpl implements LeaderBoardDomainService {
     leaderboardVO.setList(leaderboardItems);
     leaderboardVO.setCurrentUser(currentUserItem);
 
+    log.info("排行榜数据查询完成，类型: {}, 页码: {}, 数据已缓存到Redis", type, page);
     return leaderboardVO;
   }
 
@@ -231,8 +235,8 @@ public class LeaderBoardDomainServiceImpl implements LeaderBoardDomainService {
 
     // 查询当前用户的排行榜数据
     Leaderboard currentUserLeaderboard = leaderboardService.lambdaQuery()
-        .eq(Leaderboard::getUserId, currentUserId)
-        .one();
+            .eq(Leaderboard::getUserId, currentUserId)
+            .one();
 
     if (currentUserLeaderboard == null) {
       log.warn("未找到用户 {} 的排行榜数据", currentUserId);
@@ -245,8 +249,8 @@ public class LeaderBoardDomainServiceImpl implements LeaderBoardDomainService {
     // 1. 教学排行
     UserRankVO.RankInfo teachRank = new UserRankVO.RankInfo();
     long teachRankNum = leaderboardService.lambdaQuery()
-        .gt(Leaderboard::getTeachCount, currentUserLeaderboard.getTeachCount())
-        .count() + 1;
+            .gt(Leaderboard::getTeachCount, currentUserLeaderboard.getTeachCount())
+            .count() + 1;
 
     teachRank.setRank(Math.toIntExact(teachRankNum));
     teachRank.setTotal(Math.toIntExact(totalCount));
@@ -255,8 +259,8 @@ public class LeaderBoardDomainServiceImpl implements LeaderBoardDomainService {
     // 2. 学习排行
     UserRankVO.RankInfo learnRank = new UserRankVO.RankInfo();
     long learnRankNum = leaderboardService.lambdaQuery()
-        .gt(Leaderboard::getLearnCount, currentUserLeaderboard.getLearnCount())
-        .count() + 1;
+            .gt(Leaderboard::getLearnCount, currentUserLeaderboard.getLearnCount())
+            .count() + 1;
 
     learnRank.setRank(Math.toIntExact(learnRankNum));
     learnRank.setTotal(Math.toIntExact(totalCount));
@@ -265,8 +269,8 @@ public class LeaderBoardDomainServiceImpl implements LeaderBoardDomainService {
     // 3. 技能币排行
     UserRankVO.RankInfo skillRank = new UserRankVO.RankInfo();
     long skillRankNum = leaderboardService.lambdaQuery()
-        .gt(Leaderboard::getSkillcoinBalance, currentUserLeaderboard.getSkillcoinBalance())
-        .count() + 1;
+            .gt(Leaderboard::getSkillcoinBalance, currentUserLeaderboard.getSkillcoinBalance())
+            .count() + 1;
 
     skillRank.setRank(Math.toIntExact(skillRankNum));
     skillRank.setTotal(Math.toIntExact(totalCount));
@@ -278,5 +282,24 @@ public class LeaderBoardDomainServiceImpl implements LeaderBoardDomainService {
     userRankVO.setSkillRank(skillRank);
 
     return userRankVO;
+  }
+
+  /**
+   * 清除排行榜相关缓存
+   * 当排行榜数据发生变更时调用
+   */
+  @CacheEvict(value = { "leaderboard", "userRank" }, allEntries = true)
+  public void evictLeaderboardCache() {
+    log.info("清除所有排行榜缓存");
+  }
+
+  /**
+   * 清除指定用户的排名缓存
+   *
+   * @param userId 用户ID
+   */
+  @CacheEvict(value = "userRank", key = "#userId")
+  public void evictUserRankCache(Long userId) {
+    log.info("清除用户 {} 的排名缓存", userId);
   }
 }

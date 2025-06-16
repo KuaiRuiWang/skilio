@@ -29,6 +29,7 @@ import java.util.HashMap;
  * <p>
  * 用户控制器
  * </p>
+ * 
  * @author Gemini
  */
 @Slf4j
@@ -52,8 +53,13 @@ public class UserController {
     @GetMapping("/navbar")
     @ApiOperation(value = "获取导航栏信息", notes = "获取当前登录用户的导航栏信息，包括用户ID、用户名、头像、技能币余额和未读消息数")
     public Result<NavbarInfoVO> getNavbarInfo() {
-        log.info("获取导航栏信息");
+        log.info("【缓存】开始获取导航栏信息");
+        long startTime = System.currentTimeMillis();
+
         NavbarInfoVO navbarInfo = userDomainService.getNavbarInfo();
+
+        long endTime = System.currentTimeMillis();
+        log.info("【缓存】导航栏信息获取完成，耗时: {}ms", endTime - startTime);
         return Result.success(navbarInfo);
     }
 
@@ -67,8 +73,13 @@ public class UserController {
     @ApiOperation(value = "获取用户主页信息", notes = "根据用户ID获取用户主页信息，包括用户基本信息、已教课程数、已学课程数、技能币余额等")
     public Result<UserProfileVO> getUserProfile(
             @Parameter(name = "userId", description = "用户ID") @PathVariable("userId") Long userId) {
-        log.info("获取用户 {} 的主页信息", userId);
+        log.info("【缓存】开始获取用户 {} 的主页信息", userId);
+        long startTime = System.currentTimeMillis();
+
         UserProfileVO userProfile = userDomainService.getUserProfile(userId);
+
+        long endTime = System.currentTimeMillis();
+        log.info("【缓存】用户 {} 主页信息获取完成，耗时: {}ms", userId, endTime - startTime);
         return Result.success(userProfile);
     }
 
@@ -99,29 +110,28 @@ public class UserController {
         userDomainService.signUp(userSignInDTO);
         return Result.success();
     }
-    
+
     @Operation(summary = "网页端用户邮箱注册", description = "通过邮箱验证码进行用户注册")
     @PostMapping("/signUpByEmail")
     public Result<UserLoginVO> signUpByEmail(
-            @Parameter(name = "userEmailSignUpDTO", description = "网页端用户邮箱注册参数") 
-            @RequestBody UserEmailSignUpDTO userEmailSignUpDTO) {
+            @Parameter(name = "userEmailSignUpDTO", description = "网页端用户邮箱注册参数") @RequestBody UserEmailSignUpDTO userEmailSignUpDTO) {
         log.info("邮箱注册: {}", userEmailSignUpDTO);
-        
+
         // 调用服务层方法完成注册
         User user = userDomainService.signUpByEmail(userEmailSignUpDTO);
-        
+
         // 生成JWT令牌
         HashMap<String, Object> claims = new HashMap<>();
         claims.put(JwtClaimsConstant.USER_ID, user.getId());
         String jwt = JwtUtil.createJWT(jwtProperties.getUserSecretKey(), jwtProperties.getUserTtl(), claims);
-        
+
         // 封装返回VO
         UserLoginVO userLoginVO = UserLoginVO.builder()
                 .id(user.getId())
                 .name(user.getName())
                 .token(jwt)
                 .build();
-        
+
         log.info("邮箱注册成功返回: {}", userLoginVO);
         return Result.success(userLoginVO);
     }

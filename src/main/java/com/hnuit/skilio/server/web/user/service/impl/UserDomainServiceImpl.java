@@ -29,6 +29,8 @@ import com.hnuit.skilio.server.web.user.service.UserDomainService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -45,13 +47,13 @@ public class UserDomainServiceImpl implements UserDomainService {
     // 密码加密密钥
     @Value("${skilio.passwordEncryption.encryptionKey}")
     private String encryptionKey;
-    
+
     // 默认头像URL
     private static final String DEFAULT_AVATAR_URL = "https://img1.baidu.com/it/u=2714783938,820933587&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500";
 
     @Resource
     private IUserService userService;
-    
+
     @Resource
     private UserMapper userMapper;
 
@@ -63,9 +65,16 @@ public class UserDomainServiceImpl implements UserDomainService {
 
     @Resource
     private ILeaderboardService leaderboardService;
-    
+
     @Resource
     private IVerificationCodesService verificationCodesService;
+
+    /**
+     * 获取当前用户ID（用于缓存key生成）
+     */
+    public Long getCurrentUserId() {
+        return BaseContext.getCurrentId();
+    }
 
     public User login(UserLoginDTO userLoginDTO) {
         if (!userLoginDTO.getUsername().isEmpty()) {
@@ -109,9 +118,10 @@ public class UserDomainServiceImpl implements UserDomainService {
      * @return 导航栏用户信息VO
      */
     @Override
+    @Cacheable(value = "userNavbar", key = "#root.target.getCurrentUserId()")
     public NavbarInfoVO getNavbarInfo() {
         Long userId = BaseContext.getCurrentId();
-        log.info("获取用户 {} 的导航栏信息", userId);
+        log.info("从数据库查询用户 {} 的导航栏信息（缓存未命中）", userId);
 
         // 1. 查询用户基本信息
         User user = userService.getById(userId);
@@ -141,7 +151,7 @@ public class UserDomainServiceImpl implements UserDomainService {
                 .unreadMessageCount((int) unreadMessageCount)
                 .build();
 
-        log.info("获取用户 {} 的导航栏信息成功: {}", userId, navbarInfoVO);
+        log.info("用户 {} 导航栏信息查询完成，数据已缓存到Redis", userId);
         return navbarInfoVO;
     }
 
@@ -152,8 +162,9 @@ public class UserDomainServiceImpl implements UserDomainService {
      * @return 用户主页信息VO
      */
     @Override
+    @Cacheable(value = "userProfile", key = "#userId")
     public UserProfileVO getUserProfile(Long userId) {
-        log.info("获取用户 {} 的主页信息", userId);
+        log.info("从数据库查询用户 {} 的主页信息（缓存未命中）", userId);
 
         // 1. 参数校验
         if (userId == null) {
@@ -196,12 +207,13 @@ public class UserDomainServiceImpl implements UserDomainService {
                 .lastOnline(user.getLastOnline())
                 .build();
 
-        log.info("获取用户 {} 的主页信息成功: {}", userId, userProfileVO);
+        log.info("用户 {} 主页信息查询完成，数据已缓存到Redis", userId);
         return userProfileVO;
     }
-    
+
     /**
      * 网页端用户邮箱注册
+     * 
      * @param userEmailSignUpDTO 邮箱注册参数
      * @return 注册成功的用户对象
      */
@@ -211,33 +223,33 @@ public class UserDomainServiceImpl implements UserDomainService {
         if (userEmailSignUpDTO.getEmail() == null || userEmailSignUpDTO.getPassword() == null) {
             throw new LoginFailedException("邮箱或密码不能为空");
         }
-        
+
         // 验证码校验
         if (userEmailSignUpDTO.getVerificationId() == null || userEmailSignUpDTO.getVerificationCode() == null) {
             throw new VerificationCodeException("验证码信息不完整");
         }
-        
+
         // 查询验证码
         VerificationCodes verificationCode = verificationCodesService.getById(userEmailSignUpDTO.getVerificationId());
         if (verificationCode == null) {
             throw new VerificationCodeException("验证码不存在");
         }
-        
+
         // 验证码校验
         if (!verificationCode.getVerificationCode().equals(userEmailSignUpDTO.getVerificationCode())) {
             throw new VerificationCodeException("验证码错误");
         }
-        
+
         // 验证码过期校验
         if (verificationCode.getExpiresTime().isBefore(LocalDateTime.now())) {
             throw new VerificationCodeException("验证码已过期");
         }
-        
+
         // 邮箱匹配校验
         if (!verificationCode.getEmail().equals(userEmailSignUpDTO.getEmail())) {
             throw new VerificationCodeException("验证码与邮箱不匹配");
         }
-        
+
         // 检查邮箱是否已被注册
         QueryWrapper<User> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("email", userEmailSignUpDTO.getEmail());
@@ -245,7 +257,7 @@ public class UserDomainServiceImpl implements UserDomainService {
         if (existingUser != null) {
             throw new LoginFailedException("该邮箱已被注册");
         }
-        
+
         // 检查用户名是否已被注册
         if (userEmailSignUpDTO.getUsername() != null) {
             QueryWrapper<User> usernameQuery = new QueryWrapper<>();
@@ -255,26 +267,46 @@ public class UserDomainServiceImpl implements UserDomainService {
                 throw new LoginFailedException("该用户名已被使用");
             }
         }
-        
+
         // 创建用户对象
         User user = new User();
         BeanUtils.copyProperties(userEmailSignUpDTO, user);
-        
+
         // 加密密码
         user.setPassword(PasswordEncryption.encrypt(userEmailSignUpDTO.getPassword(), encryptionKey));
         user.setCreateTime(LocalDateTime.now());
         user.setStatus("ACTIVE");
         // user.setUserType("WEB_USER"); // 暂时移除userType设置，数据库中可能没有该字段
-        
+
         // 设置默认头像
         user.setAvatarUrl(DEFAULT_AVATAR_URL);
-        
+
         // 保存用户
         userMapper.insert(user);
-        
+
         // 删除验证码记录
         verificationCodesService.removeById(userEmailSignUpDTO.getVerificationId());
-        
+
         return user;
+    }
+
+    /**
+     * 清除用户相关缓存
+     * 当用户信息发生变更时调用
+     *
+     * @param userId 用户ID
+     */
+    @CacheEvict(value = { "userNavbar", "userProfile" }, key = "#userId")
+    public void evictUserCache(Long userId) {
+        log.info("清除用户 {} 的缓存", userId);
+    }
+
+    /**
+     * 清除当前用户的导航栏缓存
+     */
+    @CacheEvict(value = "userNavbar", key = "#root.target.getCurrentUserId()")
+    public void evictCurrentUserNavbarCache() {
+        Long userId = getCurrentUserId();
+        log.info("清除当前用户 {} 的导航栏缓存", userId);
     }
 }

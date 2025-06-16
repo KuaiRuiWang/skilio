@@ -9,6 +9,7 @@ import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/leaderboard")
 @RequiredArgsConstructor
 @Validated
+@Slf4j
 public class LeaderBoardController {
 
   private final LeaderBoardDomainService leaderBoardDomainService;
@@ -46,7 +48,14 @@ public class LeaderBoardController {
       @RequestParam String type,
       @RequestParam(required = false, defaultValue = "1") Integer page,
       @RequestParam(required = false, defaultValue = "10") Integer size) {
-    return Result.success(leaderBoardDomainService.getLeaderboard(type, page, size));
+    log.info("【缓存】开始获取排行榜数据，类型: {}, 页码: {}, 每页: {}", type, page, size);
+    long startTime = System.currentTimeMillis();
+
+    LeaderboardVO result = leaderBoardDomainService.getLeaderboard(type, page, size);
+
+    long endTime = System.currentTimeMillis();
+    log.info("【缓存】排行榜数据获取完成，类型: {}, 耗时: {}ms", type, endTime - startTime);
+    return Result.success(result);
   }
 
   /**

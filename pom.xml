@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.hnuit</groupId>
     <artifactId>skilio</artifactId>
@@ -31,7 +32,8 @@
 
     <dependencies>
 
-        <!--Spring Boot Web容器-->
+        <!--Spring
+        Boot Web容器-->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -45,19 +47,22 @@
             <version>${druid.version}</version>
         </dependency>
 
-        <!--Spring Boot JDBC-->
+        <!--Spring
+        Boot JDBC-->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jdbc</artifactId>
         </dependency>
 
-        <!--MySQL 驱动-->
+        <!--MySQL
+        驱动-->
         <dependency>
             <groupId>mysql</groupId>
             <artifactId>mysql-connector-java</artifactId>
         </dependency>
 
-        <!--Spring Boot单元测试-->
+        <!--Spring
+        Boot单元测试-->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -137,6 +142,13 @@
             <version>${minio.version}</version>
         </dependency>
 
+        <!-- Redisson核心 -->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson</artifactId>
+            <version>3.23.4</version>
+        </dependency>
+
         <!-- Redis -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -145,9 +157,9 @@
 
         <!-- Spring Boot 缓存 -->
         <dependency>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-cache</artifactId>
-        <version>${spring-boot-cache.version}</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
+            <version>${spring-boot-cache.version}</version>
         </dependency>
 
         <!-- 邮箱验证工具 -->
@@ -203,9 +215,9 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        
+
         <!-- 删除重复和冲突的依赖 -->
-        
+
         <!-- 统一Elasticsearch相关依赖版本 -->
         <dependency>
             <groupId>org.elasticsearch.client</groupId>
