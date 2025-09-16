@@ -15,28 +15,28 @@
             <text class="stat-label">教授时长</text>
           </view>
           <view class="stat-item">
-            <image class="icon-image" src="/static/icons/累计学习时长.png"></image>
+            <image class="icon-image" src="/static/icons/AccumulationDuration.png"></image>
             <text class="stat-value">{{ currentValues.learnCount || 0 }}</text>
             <text class="stat-label">学习时长</text>
           </view>
           <view class="stat-item">
-            <image class="icon-image" src="/static/icons/技能分.png"></image>
+            <image class="icon-image" src="/static/icons/SkillsNumber.png"></image>
             <text class="stat-value">{{ currentValues.skillCount || 0 }}</text>
             <text class="stat-label">技能数</text>
           </view>
           <view class="stat-item">
-            <image class="icon-image" src="/static/icons/评分.png"></image>
+            <image class="icon-image" src="/static/icons/score.png"></image>
             <text class="stat-value">{{ currentValues.skillScore || 0 }}</text>
             <text class="stat-label">评分</text>
           </view>
         </view>
         <view class="profile-actions">
           <button class="btn btn-primary" @click="navigateTo('/pages/settings/settings')">
-            <image class="icon-image" style="margin-right: 20rpx;" src="/static/icons/编辑资料.png"></image>
+            <image class="icon-image" style="margin-right: 20rpx;" src="/static/icons/editorialMaterial.png"></image>
             <text>编辑资料</text>
           </button>
           <button class="btn btn-outline" @click="shareProfile">
-            <image class="icon-image" style="margin-right: 20rpx;" src="/static/icons/分享主页.png"></image>
+            <image class="icon-image" style="margin-right: 20rpx;" src="/static/icons/ShareHomepage.png"></image>
             <text>分享主页</text>
           </button>
         </view>
@@ -54,15 +54,15 @@
       </view>
       <view class="coin-actions">
         <view class="coin-btn" @click="navigateTo('/pages/wallet/wallet')">
-          <image class="icon-image" src="/static/icons/钱包.png"></image>
+          <image class="icon-image" src="/static/icons/wallet.png"></image>
           <text>钱包总览</text>
         </view>
         <view class="coin-btn" @click="showRechargeModal">
-          <image class="icon-image" src="/static/icons/充值.png"></image>
+          <image class="icon-image" src="/static/icons/Recharge.png"></image>
           <text>充值</text>
         </view>
         <view class="coin-btn" @click="showWithdrawModal">
-          <image class="icon-image" src="/static/icons/提现.png"></image>
+          <image class="icon-image" src="/static/icons/Withdrawal.png"></image>
           <text>提现</text>
         </view>
       </view>
@@ -128,68 +128,92 @@
     <!-- 技能内容 -->
     <view class="skills-content">
       <view class="skill-list" v-if="currentTab === 'teach'">
-        <view class="skill-item" v-for="(skill, index) in teachSkills" :key="index" @click="navigateToSkillDetail(skill, 'teach')">
-          <view class="skill-header">
-            <text class="skill-type type-teach">我能教</text>
-            <text class="skill-status">{{ skill.status }}</text>
-          </view>
-          <view class="skill-content">
-            <view class="skill-image" v-if="skill.imageUrl">
-              <image :src="skill.imageUrl" mode="aspectFill"></image>
+        <view class="skill-wrapper" v-for="(skill, index) in teachSkills" :key="index">
+          <view class="skill-item"
+            @touchstart="touchStart($event, index, 'teach')"
+            @touchmove="touchMove($event, index, 'teach')"
+            @touchend="touchEnd($event, index, 'teach')"
+            @tap="navigateToSkillDetail(skill, 'teach')"
+            :style="{ transform: `translateX(${skill.x || 0}rpx)` }">
+            <view class="skill-header">
+              <text class="skill-type type-teach">我能教</text>
+              <text class="skill-status">{{ skill.status }}</text>
             </view>
-            <view class="skill-info">
-              <text class="skill-title">{{ skill.title }}</text>
-              <text class="skill-description">{{ skill.description }}</text>
-              <view class="skill-footer">
-                <text class="skill-price">{{ skill.price }}币/小时</text>
-                <text class="skill-matches">{{ skill.matches }}</text>
+            <view class="skill-content">
+              <view class="skill-image" v-if="skill.imageUrl">
+                <image :src="skill.imageUrl" mode="aspectFill"></image>
+              </view>
+              <view class="skill-info">
+                <text class="skill-title">{{ skill.title }}</text>
+                <text class="skill-description">{{ skill.description }}</text>
+                <view class="skill-footer">
+                  <text class="skill-price">{{ skill.price }}币/小时</text>
+                  <text class="skill-matches">{{ skill.matches }}</text>
+                </view>
               </view>
             </view>
           </view>
+          <view class="delete-btn" @tap.stop="confirmDeleteSkill(skill, 'teach')">删除</view>
         </view>
       </view>
       
       <view class="skill-list" v-if="currentTab === 'learn'">
-        <view class="skill-item" v-for="(skill, index) in learnSkills" :key="index" @click="navigateToSkillDetail(skill, 'learn')">
-          <view class="skill-header">
-            <text class="skill-type type-learn">想学习</text>
-            <text class="skill-status">{{ skill.status }}</text>
-          </view>
-          <view class="skill-content">
-            <view class="skill-image" v-if="skill.imageUrl">
-              <image :src="skill.imageUrl" mode="aspectFill"></image>
+        <view class="skill-wrapper" v-for="(skill, index) in learnSkills" :key="index">
+          <view class="skill-item"
+            @touchstart="touchStart($event, index, 'learn')"
+            @touchmove="touchMove($event, index, 'learn')"
+            @touchend="touchEnd($event, index, 'learn')"
+            @tap="navigateToSkillDetail(skill, 'learn')"
+            :style="{ transform: `translateX(${skill.x || 0}rpx)` }">
+            <view class="skill-header">
+              <text class="skill-type type-learn">想学习</text>
+              <text class="skill-status">{{ skill.status }}</text>
             </view>
-            <view class="skill-info">
-              <text class="skill-title">{{ skill.title }}</text>
-              <text class="skill-description">{{ skill.description }}</text>
-              <view class="skill-footer">
-                <text class="skill-price">{{ skill.price }}币/小时</text>
-                <text class="skill-matches">{{ skill.matches }}</text>
+            <view class="skill-content">
+              <view class="skill-image" v-if="skill.imageUrl">
+                <image :src="skill.imageUrl" mode="aspectFill"></image>
+              </view>
+              <view class="skill-info">
+                <text class="skill-title">{{ skill.title }}</text>
+                <text class="skill-description">{{ skill.description }}</text>
+                <view class="skill-footer">
+                  <text class="skill-price">{{ skill.price }}币/小时</text>
+                  <text class="skill-matches">{{ skill.matches }}</text>
+                </view>
               </view>
             </view>
           </view>
+          <view class="delete-btn" @tap.stop="confirmDeleteSkill(skill, 'learn')">删除</view>
         </view>
       </view>
       
       <view class="skill-list" v-if="currentTab === 'history'">
-        <view class="skill-item" v-for="(skill, index) in historySkills" :key="index" @click="navigateToSkillDetail(skill, skill.type)">
-          <view class="skill-header">
-            <text class="skill-type" :class="'type-' + skill.type">{{ skill.type === 'teach' ? '我能教' : '想学习' }}</text>
-            <text class="skill-status">{{ skill.status }}</text>
-          </view>
-          <view class="skill-content">
-            <view class="skill-image" v-if="skill.imageUrl">
-              <image :src="skill.imageUrl" mode="aspectFill"></image>
+        <view class="skill-wrapper" v-for="(skill, index) in historySkills" :key="index">
+          <view class="skill-item"
+            @touchstart="touchStart($event, index, 'history')"
+            @touchmove="touchMove($event, index, 'history')"
+            @touchend="touchEnd($event, index, 'history')"
+            @tap="navigateToSkillDetail(skill, skill.type)"
+            :style="{ transform: `translateX(${skill.x || 0}rpx)` }">
+            <view class="skill-header">
+              <text class="skill-type" :class="'type-' + skill.type">{{ skill.type === 'teach' ? '我能教' : '想学习' }}</text>
+              <text class="skill-status">{{ skill.status }}</text>
             </view>
-            <view class="skill-info">
-              <text class="skill-title">{{ skill.title }}</text>
-              <text class="skill-description">{{ skill.description }}</text>
-              <view class="skill-footer">
-                <text class="skill-price">{{ skill.price }}币/小时</text>
-                <text class="skill-matches">{{ skill.rating }}分评价</text>
+            <view class="skill-content">
+              <view class="skill-image" v-if="skill.imageUrl">
+                <image :src="skill.imageUrl" mode="aspectFill"></image>
+              </view>
+              <view class="skill-info">
+                <text class="skill-title">{{ skill.title }}</text>
+                <text class="skill-description">{{ skill.description }}</text>
+                <view class="skill-footer">
+                  <text class="skill-price">{{ skill.price }}币/小时</text>
+                  <text class="skill-matches">{{ skill.rating }}分评价</text>
+                </view>
               </view>
             </view>
           </view>
+          <view class="delete-btn" @tap.stop="confirmDeleteSkill(skill, 'history')">删除</view>
         </view>
       </view>
     </view>
@@ -201,7 +225,8 @@ import { ref, reactive, onMounted, onUnmounted, computed } from 'vue';
 import { onLoad, onShow } from '@dcloudio/uni-app';
 import { getCurrentValues } from '@/api/leaderboard.js'
 import { getCurrentUserAchievements, getAllAchievements } from '@/api/achievement.js';
-import { getTeachableCourses, getLearningCourses } from '@/api/course.js';
+import { getTeachableCourses, getLearningCourses, deleteCourse } from '@/api/course.js';
+import { getUserSkillcoinBalance } from '@/api/skillcoin.js';
 
 // 用户信息
 const userInfo = reactive({});
@@ -239,7 +264,8 @@ const historySkills = reactive([
     price: 15,
     rating: '4.9',
     status: '已完成',
-    type: 'teach'
+    type: 'teach',
+    x: 0
   },
   {
     title: 'Java基础编程',
@@ -247,7 +273,8 @@ const historySkills = reactive([
     price: 20,
     rating: '4.7',
     status: '已完成',
-    type: 'learn'
+    type: 'learn',
+    x: 0
   }
 ]);
 
@@ -345,9 +372,30 @@ function generateAchievementIconUrl(nameOrUrl) {
   return `http://8.134.185.186:9000/skilio/achievement/${iconName}.png`;
 }
 
-// 方法
+// 重置所有滑动状态
+const resetAllSwipeItems = () => {
+  // 重置教学技能
+  teachSkills.forEach(skill => {
+    skill.x = 0;
+  });
+  
+  // 重置学习技能
+  learnSkills.forEach(skill => {
+    skill.x = 0;
+  });
+  
+  // 重置历史记录
+  historySkills.forEach(skill => {
+    skill.x = 0;
+  });
+};
+
+// 修改 switchTab 方法
 const switchTab = (tabId) => {
   currentTab.value = tabId;
+  // 切换标签页时重置所有滑动状态
+  resetAllSwipeItems();
+  
   // 切换标签页时加载相应数据
   if (tabId === 'teach' && teachSkills.length === 0) {
     loadTeachableCourses();
@@ -384,6 +432,9 @@ const showWithdrawModal = () => {
 };
 
 const navigateToSkillDetail = (skill, type) => {
+  // 重置所有滑动状态，防止返回时还保持滑动状态
+  resetAllSwipeItems();
+  
   // 将课程对象转换为查询字符串参数
   const params = {
     id: skill.id || `${type}-${skill.title}`,
@@ -691,7 +742,8 @@ const loadTeachableCourses = async () => {
           status: '已发布',
           categoryId: course.categoryId,
           categoryName: course.categoryName,
-          imageUrl: course.imageUrl
+          imageUrl: course.imageUrl,
+          x: 0 // 初始化滑动位置
         });
       });
     } else {
@@ -721,7 +773,8 @@ const loadLearningCourses = async () => {
           status: '已发布',
           categoryId: course.categoryId,
           categoryName: course.categoryName,
-          imageUrl: course.imageUrl
+          imageUrl: course.imageUrl,
+          x: 0 // 初始化滑动位置
         });
       });
     } else {
@@ -743,21 +796,24 @@ const useDefaultTeachSkills = () => {
       description: '3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。',
       price: 20,
       matches: '5人想学',
-      status: '已发布'
+      status: '已发布',
+      x: 0
     },
     {
       title: 'UI设计基础与实战',
       description: '熟悉Figma、Sketch等设计工具，可教授界面设计原则、交互设计和原型制作，有实际项目经验。',
       price: 25,
       matches: '3人想学',
-      status: '已发布'
+      status: '已发布',
+      x: 0
     },
     {
       title: 'Python数据分析入门',
       description: '可教授Python基础、Pandas数据处理、Matplotlib数据可视化等内容，适合数据分析初学者。',
       price: 15,
       matches: '-',
-      status: '草稿'
+      status: '草稿',
+      x: 0
     }
   );
 };
@@ -771,14 +827,16 @@ const useDefaultLearnSkills = () => {
       description: '想学习基础的吉他弹唱技巧，希望能够自弹自唱简单的民谣歌曲，完全零基础。',
       price: 15,
       matches: '2人能教',
-      status: '已发布'
+      status: '已发布',
+      x: 0
     },
     {
       title: '摄影构图与后期',
       description: '想学习摄影的基本构图技巧和Lightroom后期处理，提升照片质量，有一定基础。',
       price: 20,
       matches: '4人能教',
-      status: '已发布'
+      status: '已发布',
+      x: 0
     }
   );
 };
@@ -800,6 +858,9 @@ onLoad(async () => {
   const res = await getCurrentValues()
   console.log(res)
   Object.assign(currentValues, res.data)
+  
+  // 获取技能币余额
+  await fetchSkillcoinBalance();
   
   // 加载成就数据
   await loadAchievements();
@@ -823,6 +884,7 @@ onLoad(async () => {
 // 页面显示时刷新数据
 onShow(() => {
   updateUserInfo();
+  fetchSkillcoinBalance(); // 每次显示页面时刷新技能币余额
   loadAchievements(); // 每次显示页面时刷新成就数据
   
   // 根据当前显示的标签页刷新相应数据
@@ -837,6 +899,187 @@ onShow(() => {
 onUnmounted(() => {
   uni.$off('userInfoUpdated');
 });
+
+// 添加获取技能币余额的方法
+const fetchSkillcoinBalance = async () => {
+  try {
+    const res = await getUserSkillcoinBalance();
+    if (res && res.code === 1 && res.data !== undefined) {
+      // 更新技能币余额
+      currentValues.skillcoinBalance = res.data;
+    } else {
+      console.error('获取技能币余额失败:', res);
+    }
+  } catch (error) {
+    console.error('获取技能币余额出错:', error);
+  }
+};
+
+// 触摸处理相关变量
+const touchStartX = ref(0);
+const touchStartY = ref(0);
+const deleteButtonWidth = 160; // rpx
+
+// 关闭除当前项外的所有滑动项
+const closeOtherSwipeItems = (currentIndex, type) => {
+  const currentList = type === 'teach' ? teachSkills : 
+                      type === 'learn' ? learnSkills : 
+                      historySkills;
+  
+  // 在同一列表中关闭其他项
+  currentList.forEach((item, index) => {
+    if (index !== currentIndex && item.x !== 0) {
+      item.x = 0;
+    }
+  });
+  
+  // 在其他列表中关闭所有项
+  if (type !== 'teach') {
+    teachSkills.forEach(item => { item.x = 0; });
+  }
+  if (type !== 'learn') {
+    learnSkills.forEach(item => { item.x = 0; });
+  }
+  if (type !== 'history') {
+    historySkills.forEach(item => { item.x = 0; });
+  }
+};
+
+// 修改触摸开始方法，在开始触摸时关闭其他滑动项
+const touchStart = (e, index, type) => {
+  touchStartX.value = e.touches[0].clientX;
+  touchStartY.value = e.touches[0].clientY;
+  
+  // 关闭其他滑动项
+  closeOtherSwipeItems(index, type);
+};
+
+// 触摸移动
+const touchMove = (e, index, type) => {
+  if (!e.touches[0]) return;
+  
+  const moveX = e.touches[0].clientX - touchStartX.value;
+  const moveY = e.touches[0].clientY - touchStartY.value;
+  
+  // 如果是上下滑动，不处理
+  if (Math.abs(moveY) > Math.abs(moveX)) return;
+  
+  // 获取对应的技能列表
+  let skillList;
+  if (type === 'teach') {
+    skillList = teachSkills;
+  } else if (type === 'learn') {
+    skillList = learnSkills;
+  } else {
+    skillList = historySkills;
+  }
+  
+  // 计算当前x位置，左滑为负值
+  let x = moveX;
+  
+  // 只允许左滑（负值）
+  if (x > 0) x = 0;
+  
+  // 限制最大滑动距离
+  if (x < -deleteButtonWidth) x = -deleteButtonWidth;
+  
+  // 更新样式
+  skillList[index].x = x;
+};
+
+// 触摸结束
+const touchEnd = (e, index, type) => {
+  // 获取对应的技能列表
+  let skillList;
+  if (type === 'teach') {
+    skillList = teachSkills;
+  } else if (type === 'learn') {
+    skillList = learnSkills;
+  } else {
+    skillList = historySkills;
+  }
+  
+  const x = skillList[index].x;
+  
+  // 如果滑动距离超过删除按钮宽度的一半，则展示删除按钮
+  if (x < -deleteButtonWidth / 2) {
+    skillList[index].x = -deleteButtonWidth;
+  } else {
+    skillList[index].x = 0;
+  }
+};
+
+// 确认删除技能
+const confirmDeleteSkill = (skill, type) => {
+  if (!skill.id) {
+    uni.showToast({
+      title: '无法删除没有ID的课程',
+      icon: 'none'
+    });
+    return;
+  }
+  
+  uni.showModal({
+    title: '确认删除',
+    content: `确定要删除课程"${skill.title}"吗？此操作不可撤销。`,
+    success: res => {
+      if (res.confirm) {
+        deleteSkill(skill, type);
+      }
+    }
+  });
+};
+
+// 删除技能实现
+const deleteSkill = async (skill, type) => {
+  try {
+    uni.showLoading({
+      title: '删除中...'
+    });
+    
+    const res = await deleteCourse(skill.id);
+    
+    if (res && res.code === 1) {
+      uni.showToast({
+        title: '删除成功',
+        icon: 'success'
+      });
+      
+      // 从列表中移除
+      let skillList;
+      if (type === 'teach') {
+        skillList = teachSkills;
+      } else if (type === 'learn') {
+        skillList = learnSkills;
+      } else {
+        skillList = historySkills;
+      }
+      
+      const index = skillList.findIndex(item => item.id === skill.id);
+      if (index !== -1) {
+        skillList.splice(index, 1);
+      }
+      
+      // 更新技能数量统计
+      if (type === 'teach' || type === 'learn') {
+        currentValues.skillCount = (currentValues.skillCount || 0) - 1;
+      }
+    } else {
+      uni.showToast({
+        title: res?.msg || '删除失败',
+        icon: 'none'
+      });
+    }
+  } catch (error) {
+    console.error('删除课程出错:', error);
+    uni.showToast({
+      title: '删除失败，请重试',
+      icon: 'none'
+    });
+  } finally {
+    uni.hideLoading();
+  }
+};
 </script>
 
 <style lang="scss">
@@ -1172,11 +1415,23 @@ onUnmounted(() => {
   gap: 20rpx;
 }
 
+.skill-wrapper {
+  position: relative;
+  width: 100%;
+  height: auto;
+  margin-bottom: 20rpx;
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+
 .skill-item {
   border: 2rpx solid #eee;
   border-radius: 16rpx;
   padding: 20rpx;
-  transition: all 0.3s;
+  transition: transform 0.2s ease;
+  background-color: #fff;
+  z-index: 2;
+  position: relative;
 }
 
 .skill-header {
@@ -1264,6 +1519,21 @@ onUnmounted(() => {
 
 .skill-matches {
   color: #4a6bff;
+}
+
+.delete-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 160rpx;
+  height: 100%;
+  background-color: #ff4a4a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 28rpx;
+  z-index: 1;
 }
 
 /* 图标字体 */

@@ -776,8 +776,8 @@ if (uni.restoreGlobal) {
       /* CLASS, STYLE */
     );
   }
-  const __easycom_0$3 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["render", _sfc_render$l], ["__scopeId", "data-v-946bce22"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons.vue"]]);
-  const localHost = "10.175.62.237:8080";
+  const __easycom_0$2 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["render", _sfc_render$l], ["__scopeId", "data-v-946bce22"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons.vue"]]);
+  const localHost = "10.172.156.130:8080";
   const env = {
     dev: {
       baseUrl: "http://" + localHost,
@@ -915,6 +915,9 @@ if (uni.restoreGlobal) {
   function put(url, data, options) {
     return request.put(url, data, options);
   }
+  function del(url, data, options) {
+    return request.delete(url, data, options);
+  }
   function commonGet(url, params, options) {
     return commonRequest.get(url, params, options);
   }
@@ -938,7 +941,7 @@ if (uni.restoreGlobal) {
         throw new Error("获取用户信息失败");
       }
     }).catch((error) => {
-      formatAppLog("error", "at api/user.js:28", "获取用户信息失败:", error);
+      formatAppLog("error", "at api/user.js:30", "获取用户信息失败:", error);
       if (cachedUserInfo) {
         return cachedUserInfo;
       }
@@ -946,16 +949,50 @@ if (uni.restoreGlobal) {
     });
   };
   const updateUserInfo = (data) => {
-    return put(baseURL$1 + "/update", data);
+    return put(baseURL$1 + "/update", data).then((response) => {
+      getUserInfo(true);
+      return response;
+    });
   };
   const updatePassword = (data) => {
     return post(baseURL$1 + "/updatePassword", data);
   };
   const updateAvatarUrl = (avatarUrl) => {
-    formatAppLog("log", "at api/user.js:76", "updateAvatarUrl方法修改用户头像", avatarUrl);
-    return put(baseURL$1 + "/updateAvatar", avatarUrl);
+    formatAppLog("log", "at api/user.js:88", "updateAvatarUrl方法修改用户头像", avatarUrl);
+    return put(baseURL$1 + "/updateAvatar", avatarUrl).then((response) => {
+      getUserInfo(true);
+      return response;
+    });
   };
-  const _imports_0$3 = "/static/logo.png";
+  const updateAvatar = (file) => {
+    return new Promise((resolve, reject) => {
+      uni.uploadFile({
+        url: config.baseUrl + "/wxUser/user/updateAvatar",
+        // 完整后端接口路径
+        filePath: file.path || file,
+        // 支持传入文件对象或直接传入路径
+        name: "file",
+        // 文件对应的 key，对应后端接收的参数名
+        header: {
+          "Content-Type": "multipart/form-data",
+          "wx_token": uni.getStorageSync("token")
+        },
+        success: (uploadRes) => {
+          try {
+            const result = typeof uploadRes.data === "string" ? JSON.parse(uploadRes.data) : uploadRes.data;
+            getUserInfo(true);
+            resolve(result);
+          } catch (error) {
+            reject(new Error("解析响应数据失败: " + error.message));
+          }
+        },
+        fail: (error) => {
+          reject(error);
+        }
+      });
+    });
+  };
+  const _imports_0$4 = "/static/logo.png";
   const LOGIN_TIMEOUT = 15e3;
   const _sfc_main$l = {
     __name: "launch",
@@ -1217,15 +1254,15 @@ if (uni.restoreGlobal) {
     }
   };
   function _sfc_render$k(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$3);
+    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$2);
     return vue.openBlock(), vue.createElementBlock("view", { class: "container" }, [
       vue.createCommentVNode(" 顶部Logo和标题 "),
       vue.createElementVNode("view", { class: "header" }, [
         vue.createElementVNode("image", {
           class: "logo",
-          src: _imports_0$3
+          src: _imports_0$4
         }),
-        vue.createElementVNode("text", { class: "app-name" }, "Skilio"),
+        vue.createElementVNode("text", { class: "app-name" }, "学链引擎"),
         vue.createElementVNode("text", { class: "slogan" }, "技能交换 成就彼此")
       ]),
       vue.createCommentVNode(" 登录面板 "),
@@ -1674,7 +1711,7 @@ if (uni.restoreGlobal) {
     }
   };
   function _sfc_render$j(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$3);
+    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$2);
     return vue.openBlock(), vue.createElementBlock("view", { class: "container" }, [
       vue.createCommentVNode(" 返回按钮 "),
       vue.createElementVNode("view", {
@@ -1690,7 +1727,7 @@ if (uni.restoreGlobal) {
       vue.createCommentVNode(" 顶部区域 "),
       vue.createElementVNode("view", { class: "header" }, [
         vue.createElementVNode("text", { class: "title" }, "创建账号"),
-        vue.createElementVNode("text", { class: "subtitle" }, "加入Skilio，开启技能交换之旅")
+        vue.createElementVNode("text", { class: "subtitle" }, "加入学链引擎，开启技能交换之旅")
       ]),
       vue.createCommentVNode(" 注册方式选择 "),
       vue.createElementVNode("view", { class: "register-tabs" }, [
@@ -2065,21 +2102,22 @@ if (uni.restoreGlobal) {
     ]);
   }
   const PagesRegisterRegister = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["render", _sfc_render$j], ["__file", "D:/vue/skilio-uni-app/pages/register/register.vue"]]);
-  const baseUrl$1 = "/courses";
+  const baseUrl$2 = "/courses";
   const getTeachableCourses = () => {
-    return get(baseUrl$1 + "/teachable");
+    return get(baseUrl$2 + "/teachable");
   };
   const getLearningCourses = () => {
-    return get(baseUrl$1 + "/learning");
+    return get(baseUrl$2 + "/learning");
   };
   const getAllCourses = () => {
-    return get(baseUrl$1 + "/all");
+    return get(baseUrl$2 + "/all");
   };
   const getUserByCourseId = (courseId) => {
-    if (!courseId) {
-      return Promise.reject(new Error("课程ID不能为空"));
+    if (!courseId || courseId.trim() === "") {
+      formatAppLog("log", "at api/course.js:35", "无效的课程ID，无法获取用户信息");
+      return;
     }
-    return get(baseUrl$1 + `/${courseId}/user`);
+    return get(baseUrl$2 + `/${String(courseId)}/user`);
   };
   const searchCourses = (keyword, type) => {
     if (!keyword) {
@@ -2087,8 +2125,27 @@ if (uni.restoreGlobal) {
     }
     return get("/wxUser/courses/search", { keyword, type });
   };
-  const _imports_0$2 = "/static/icons/aislogo.png";
-  const _imports_0$1 = "/static/icons/搜索_填充.png";
+  const getRecommendedCourses = (type, categoryId, searchKeyword) => {
+    const params = { type };
+    if (categoryId !== void 0 && categoryId !== null) {
+      params.categoryId = categoryId;
+    }
+    if (searchKeyword && searchKeyword.trim()) {
+      params.searchKeyword = searchKeyword.trim();
+    }
+    return get(baseUrl$2 + "/recommended", params);
+  };
+  function getCourseById(courseId) {
+    return get(`/wxUser/courses/${courseId}`);
+  }
+  const getCoursesByCategoryId = (categoryId) => {
+    return get(`/wxUser/courses/category/${categoryId}`);
+  };
+  const deleteCourse = (courseId) => {
+    return del(`/wxUser/courses/${courseId}`);
+  };
+  const _imports_0$3 = "/static/icons/aislogo.png";
+  const _imports_1$2 = "/static/icons/search.png";
   const _sfc_main$j = {
     __name: "home",
     setup(__props, { expose: __expose }) {
@@ -2099,7 +2156,7 @@ if (uni.restoreGlobal) {
       const CategoriesList = vue.ref([]);
       const recommendedSkills = vue.ref([]);
       const popularSkills = vue.ref([]);
-      const updateAvatar = () => {
+      const updateAvatar2 = () => {
         const userInfo = uni.getStorageSync("userInfo");
         if (userInfo && userInfo.avatarUrl) {
           avatar.value = userInfo.avatarUrl;
@@ -2107,42 +2164,56 @@ if (uni.restoreGlobal) {
       };
       const fetchCourses = async () => {
         try {
-          const res = await getAllCourses();
-          if (res && res.code === 1 && res.data) {
-            const courses = res.data;
-            recommendedSkills.value = courses.filter((course) => course.type === 1).map((course) => ({
+          const [teachRes, learnRes] = await Promise.all([
+            getRecommendedCourses(1),
+            // 我能教
+            getRecommendedCourses(0)
+            // 想学习
+          ]);
+          if (teachRes && teachRes.code === 1 && teachRes.data) {
+            recommendedSkills.value = teachRes.data.map((course) => ({
               id: course.id,
               image: course.imageUrl || "https://images.unsplash.com/photo-1587620962725-abab7fe55159",
               title: course.courseName,
-              description: course.description,
-              type: course.type === 1 ? "teach" : "learn",
-              typeText: course.type === 1 ? "我能教" : "想学习",
+              description: course.description || "暂无描述",
+              type: "teach",
+              typeText: "我能教",
               userImage: course.avatarUrl,
               userName: course.userName,
-              price: course.skillcoinPrice
+              price: course.skillcoinPrice || 10,
+              categoryId: course.categoryId,
+              categoryName: course.categoryName
             }));
-            popularSkills.value = courses.filter((course) => course.type === 0).map((course) => ({
+          } else {
+            formatAppLog("error", "at pages/home/home.vue:132", "获取我能教课程列表失败", teachRes);
+            useDefaultTeachData();
+          }
+          if (learnRes && learnRes.code === 1 && learnRes.data) {
+            popularSkills.value = learnRes.data.map((course) => ({
               id: course.id,
               image: course.imageUrl || "https://images.unsplash.com/photo-1551033406-611cf9a28f67",
               title: course.courseName,
-              description: course.description,
-              type: course.type === 0 ? "learn" : "teach",
-              typeText: course.type === 0 ? "想学习" : "我能教",
+              description: course.description || "暂无描述",
+              type: "learn",
+              typeText: "想学习",
               userImage: course.avatarUrl,
               userName: course.userName,
-              price: course.skillcoinPrice
+              price: course.skillcoinPrice || 10,
+              categoryId: course.categoryId,
+              categoryName: course.categoryName
             }));
           } else {
-            formatAppLog("error", "at pages/home/home.vue:147", "获取课程列表失败", res);
-            useDefaultData();
+            formatAppLog("error", "at pages/home/home.vue:153", "获取想学习课程列表失败", learnRes);
+            useDefaultLearnData();
           }
         } catch (error) {
-          formatAppLog("error", "at pages/home/home.vue:152", "获取课程列表请求失败", error);
+          formatAppLog("error", "at pages/home/home.vue:158", "获取课程列表请求失败", error);
           useDefaultData();
         }
       };
-      const useDefaultData = () => {
+      const useDefaultTeachData = () => {
         recommendedSkills.value = [
+          // 原先默认的"我能教"数据
           {
             image: "https://images.unsplash.com/photo-1587620962725-abab7fe55159?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
             title: "Vue.js前端开发入门到精通",
@@ -2152,39 +2223,13 @@ if (uni.restoreGlobal) {
             userImage: "https://randomuser.me/api/portraits/men/42.jpg",
             userName: "张开发",
             price: 20
-          },
-          {
-            image: "https://images.unsplash.com/photo-1549213783-8284d0336c4f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
-            title: "民谣吉他弹唱教学",
-            description: "5年吉他教学经验，可教授基础指法、和弦转换、节奏型，一个月让你能够自弹自唱。",
-            type: "teach",
-            typeText: "我能教",
-            userImage: "https://randomuser.me/api/portraits/women/42.jpg",
-            userName: "李音乐",
-            price: 15
-          },
-          {
-            image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
-            title: "商务英语口语提升",
-            description: "即将进入外企工作，希望能提升商务英语口语能力，特别是会议发言和谈判技巧。",
-            type: "learn",
-            typeText: "想学习",
-            userImage: "https://randomuser.me/api/portraits/women/22.jpg",
-            userName: "王职场",
-            price: 25
-          },
-          {
-            image: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
-            title: "Python数据分析与可视化",
-            description: "数据分析师，精通Pandas、Numpy、Matplotlib等库，可教授从数据清洗到可视化全流程。",
-            type: "teach",
-            typeText: "我能教",
-            userImage: "https://randomuser.me/api/portraits/men/32.jpg",
-            userName: "赵数据",
-            price: 30
           }
+          // ... 其他默认数据
         ];
+      };
+      const useDefaultLearnData = () => {
         popularSkills.value = [
+          // 原先默认的"想学习"数据
           {
             image: "https://images.unsplash.com/photo-1551033406-611cf9a28f67?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
             title: "手机摄影入门技巧",
@@ -2194,61 +2239,60 @@ if (uni.restoreGlobal) {
             userImage: "https://randomuser.me/api/portraits/men/62.jpg",
             userName: "陈同学",
             price: 10
-          },
-          {
-            image: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
-            title: "Java后端开发基础",
-            description: "计算机专业大二学生，想学习Java后端开发，希望能找到有实际项目经验的老师指导。",
-            type: "learn",
-            typeText: "想学习",
-            userImage: "https://randomuser.me/api/portraits/women/62.jpg",
-            userName: "林同学",
-            price: 20
-          },
-          {
-            image: "https://images.unsplash.com/photo-1483058712412-4245e9b90334?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
-            title: "数字插画设计入门",
-            description: "对插画设计很感兴趣，想学习Procreate或PS进行创作，希望能有系统的指导。",
-            type: "learn",
-            typeText: "想学习",
-            userImage: "https://randomuser.me/api/portraits/women/32.jpg",
-            userName: "黄同学",
-            price: 15
-          },
-          {
-            image: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
-            title: "居家健身计划指导",
-            description: "想学习科学的居家健身方法，希望能有专业教练指导制定适合自己的健身计划。",
-            type: "learn",
-            typeText: "想学习",
-            userImage: "https://randomuser.me/api/portraits/men/22.jpg",
-            userName: "刘同学",
-            price: 25
           }
+          // ... 其他默认数据
         ];
+      };
+      const useDefaultData = () => {
+        useDefaultTeachData();
+        useDefaultLearnData();
       };
       onLoad(() => {
         if (!token) {
           uni.redirectTo({ url: "pages/launch/launch" });
           return;
         }
-        updateAvatar();
+        updateAvatar2();
         uni.$on("userInfoUpdated", (newUserInfo) => {
-          formatAppLog("log", "at pages/home/home.vue:258", "Home页面接收到用户信息更新事件", newUserInfo);
-          updateAvatar();
+          formatAppLog("log", "at pages/home/home.vue:217", "Home页面接收到用户信息更新事件", newUserInfo);
+          updateAvatar2();
         });
         fetchCourses();
       });
       onShow(() => {
-        updateAvatar();
+        updateAvatar2();
         fetchCourses();
       });
       vue.onUnmounted(() => {
         uni.$off("userInfoUpdated");
       });
       function goToSkillDetail(skill) {
+        if (!skill) {
+          formatAppLog("error", "at pages/home/home.vue:240", "Cannot navigate to skill detail: skill object is undefined.");
+          return;
+        }
+        const params = {
+          id: skill.id,
+          image: skill.imageUrl || skill.image,
+          // Use imageUrl if available, fallback to image
+          title: skill.courseName || skill.title,
+          // Use courseName if available, fallback to title
+          description: skill.description,
+          type: skill.type === 1 ? "teach" : skill.type === 0 ? "learn" : skill.type,
+          // Handle numeric or string type
+          userImage: skill.avatarUrl || skill.userImage,
+          // Use avatarUrl if available, fallback to userImage
+          userName: skill.userName,
+          price: skill.skillcoinPrice || skill.price,
+          // Use skillcoinPrice if available, fallback to price
+          categoryId: skill.categoryId,
+          // Add categoryId
+          categoryName: skill.categoryName
+          // Add categoryName
+        };
+        const queryString = Object.entries(params).filter(([_2, value]) => value !== void 0 && value !== null && value !== "" && value !== "undefined").map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
         uni.navigateTo({
-          url: `/pages/item/item?id=${encodeURIComponent(skill.id || "1")}&image=${encodeURIComponent(skill.image)}&title=${encodeURIComponent(skill.title)}&description=${encodeURIComponent(skill.description)}&type=${skill.type}&userImage=${encodeURIComponent(skill.userImage)}&userName=${encodeURIComponent(skill.userName)}&price=${skill.price}`
+          url: `/pages/item/item?${queryString}`
         });
       }
       function goToSearch() {
@@ -2259,17 +2303,19 @@ if (uni.restoreGlobal) {
           });
           return;
         }
-        formatAppLog("log", "at pages/home/home.vue:294", "Searching for:", searchInput.value);
+        formatAppLog("log", "at pages/home/home.vue:278", "Searching for:", searchInput.value);
         uni.navigateTo({
           url: `/pages/search/search?query=${encodeURIComponent(searchInput.value)}`
         });
       }
-      const __returned__ = { avatar, searchInput, token, CategoriesList, recommendedSkills, popularSkills, updateAvatar, fetchCourses, useDefaultData, goToSkillDetail, goToSearch, onMounted: vue.onMounted, ref: vue.ref, onUnmounted: vue.onUnmounted, get onLoad() {
+      const __returned__ = { avatar, searchInput, token, CategoriesList, recommendedSkills, popularSkills, updateAvatar: updateAvatar2, fetchCourses, useDefaultTeachData, useDefaultLearnData, useDefaultData, goToSkillDetail, goToSearch, onMounted: vue.onMounted, ref: vue.ref, onUnmounted: vue.onUnmounted, get onLoad() {
         return onLoad;
       }, get onShow() {
         return onShow;
       }, get getAllCourses() {
         return getAllCourses;
+      }, get getRecommendedCourses() {
+        return getRecommendedCourses;
       } };
       Object.defineProperty(__returned__, "__isScriptSetup", { enumerable: false, value: true });
       return __returned__;
@@ -2281,16 +2327,10 @@ if (uni.restoreGlobal) {
       vue.createElementVNode("view", { class: "navbar" }, [
         vue.createElementVNode("view", { class: "navbar-content" }, [
           vue.createElementVNode("text", { class: "logo" }, [
-            vue.createTextVNode("Skil"),
-            vue.createElementVNode("text", { class: "highlight" }, "io")
+            vue.createTextVNode("学链"),
+            vue.createElementVNode("text", { class: "highlight" }, "引擎")
           ]),
           vue.createElementVNode("view", { class: "user-actions" }, [
-            vue.createElementVNode("navigator", {
-              url: "/pages/wallet/wallet",
-              class: "skill-coin"
-            }, [
-              vue.createElementVNode("text", null, "技能币 120")
-            ]),
             vue.createElementVNode("navigator", {
               "open-type": "switchTab",
               url: "/pages/profile/profile",
@@ -2305,7 +2345,7 @@ if (uni.restoreGlobal) {
               url: "/pages/ai/ai",
               class: "avatar"
             }, [
-              vue.createElementVNode("image", { src: _imports_0$2 })
+              vue.createElementVNode("image", { src: _imports_0$3 })
             ])
           ])
         ])
@@ -2317,7 +2357,7 @@ if (uni.restoreGlobal) {
           vue.createElementVNode("view", { class: "search-box" }, [
             vue.createElementVNode("image", {
               class: "search-ai-icon",
-              src: _imports_0$1
+              src: _imports_1$2
             }),
             vue.withDirectives(vue.createElementVNode(
               "input",
@@ -2510,7 +2550,21 @@ if (uni.restoreGlobal) {
     return get(`/wxUser/chat/markAsRead/${sessionId}`);
   }
   function createSessions(sessionData) {
+    formatAppLog("log", "at api/chat.js:53", "创建聊天会话，数据:", sessionData);
     return post("/wxUser/chat/createSessions", sessionData);
+  }
+  function inviteCustomer(sessionsId) {
+    formatAppLog("log", "at api/chat.js:63", `API调用：发起教学邀请，会话ID: ${sessionsId}`);
+    return get(`/wxUser/orders/invite/${sessionsId}`);
+  }
+  function cancelReservation(sessionId) {
+    formatAppLog("log", "at api/chat.js:73", `API调用：取消预约，会话ID: ${sessionId}`);
+    return del(`/wxUser/chat/cancelReservation/${sessionId}`);
+  }
+  function acceptLectures(sessionsId) {
+    formatAppLog("log", "at api/chat.js:83", `API调用：接受授课，会话ID: ${sessionsId}`);
+    const sessionIdStr = String(sessionsId);
+    return get(`/wxUser/orders/acceptLectures/${sessionIdStr}`);
   }
   let instance = null;
   class WebSocketClient {
@@ -2719,6 +2773,7 @@ if (uni.restoreGlobal) {
       return this;
     }
   }
+  const _imports_0$2 = "/static/icons/搜索_填充.png";
   const _imports_1$1 = "/static/icons/loading.gif";
   const _imports_2$2 = "/static/icons/error.png";
   const _imports_3$1 = "/static/icons/课程.png";
@@ -2740,16 +2795,16 @@ if (uni.restoreGlobal) {
             return JSON.parse(cachedChatList);
           }
         } catch (e2) {
-          formatAppLog("error", "at pages/message/message.vue:117", "从缓存加载聊天列表失败:", e2);
+          formatAppLog("error", "at pages/message/message.vue:122", "从缓存加载聊天列表失败:", e2);
         }
         return null;
       };
       const saveChatListToCache = () => {
         try {
           uni.setStorageSync("chat_list", JSON.stringify(chatList.value));
-          formatAppLog("log", "at pages/message/message.vue:126", "聊天列表已保存到本地缓存");
+          formatAppLog("log", "at pages/message/message.vue:131", "聊天列表已保存到本地缓存");
         } catch (e2) {
-          formatAppLog("error", "at pages/message/message.vue:128", "保存聊天列表到缓存失败:", e2);
+          formatAppLog("error", "at pages/message/message.vue:133", "保存聊天列表到缓存失败:", e2);
         }
       };
       const loadChatMessagesFromCache = (chatId) => {
@@ -2759,24 +2814,35 @@ if (uni.restoreGlobal) {
             return JSON.parse(cachedMessages);
           }
         } catch (e2) {
-          formatAppLog("error", "at pages/message/message.vue:140", `加载聊天 ${chatId} 的消息历史失败:`, e2);
+          formatAppLog("error", "at pages/message/message.vue:145", `加载聊天 ${chatId} 的消息历史失败:`, e2);
         }
         return [];
       };
       const saveChatMessageToCache = (chatId, message) => {
         try {
-          formatAppLog("log", "at pages/message/message.vue:148", `保存消息到缓存，聊天ID:${chatId}，消息:`, message);
+          formatAppLog("log", "at pages/message/message.vue:153", `保存消息到缓存，聊天ID:${chatId}，消息:`, message);
           const messages = loadChatMessagesFromCache(chatId);
           const messageContent = message.chatMessage || message.lastMessage || message.message || "";
           if (!messageContent) {
-            formatAppLog("warn", "at pages/message/message.vue:156", "消息内容为空，不保存到缓存");
+            formatAppLog("warn", "at pages/message/message.vue:161", "消息内容为空，不保存到缓存");
             return;
           }
           const userInfo = uni.getStorageSync("userInfo");
           const currentUserId2 = userInfo == null ? void 0 : userInfo.id;
           const fromUserId = message.fromUserId || message.userId || null;
           const isSelf = fromUserId && String(fromUserId) === String(currentUserId2);
-          formatAppLog("log", "at pages/message/message.vue:169", `消息方向判断 - 发送者ID: ${fromUserId}, 当前用户ID: ${currentUserId2}, 是否自己发送: ${isSelf}`);
+          formatAppLog("log", "at pages/message/message.vue:174", `消息方向判断 - 发送者ID: ${fromUserId}, 当前用户ID: ${currentUserId2}, 是否自己发送: ${isSelf}`);
+          const recentMessagesForCheck = messages.slice(-10);
+          const isDuplicate = recentMessagesForCheck.some((msg) => {
+            const contentMatches = msg.content === messageContent;
+            const senderMatches = isSelf && msg.isSelf || !isSelf && !msg.isSelf && msg.fromUserId === fromUserId;
+            const timeClose = Date.now() - msg.time < 1e4;
+            return contentMatches && senderMatches && timeClose;
+          });
+          if (isDuplicate) {
+            formatAppLog("log", "at pages/message/message.vue:190", "检测到重复消息，不添加到缓存");
+            return;
+          }
           messages.push({
             id: `msg-${Date.now()}`,
             content: messageContent,
@@ -2785,11 +2851,11 @@ if (uni.restoreGlobal) {
             isSelf
             // 正确判断消息是否来自自己
           });
-          const recentMessages = messages.slice(-100);
-          uni.setStorageSync(`chat_messages_${chatId}`, JSON.stringify(recentMessages));
-          formatAppLog("log", "at pages/message/message.vue:185", `聊天 ${chatId} 的消息已保存到本地缓存`);
+          const limitedMessages = messages.slice(-100);
+          uni.setStorageSync(`chat_messages_${chatId}`, JSON.stringify(limitedMessages));
+          formatAppLog("log", "at pages/message/message.vue:208", `聊天 ${chatId} 的消息已保存到本地缓存`);
         } catch (e2) {
-          formatAppLog("error", "at pages/message/message.vue:187", `保存聊天 ${chatId} 的消息失败:`, e2);
+          formatAppLog("error", "at pages/message/message.vue:210", `保存聊天 ${chatId} 的消息失败:`, e2);
         }
       };
       const getUserIdFromCache = () => {
@@ -2797,23 +2863,23 @@ if (uni.restoreGlobal) {
           const userInfo = uni.getStorageSync("userInfo");
           if (userInfo && userInfo.id) {
             currentUserId.value = userInfo.id;
-            formatAppLog("log", "at pages/message/message.vue:197", "当前用户ID:", currentUserId.value);
+            formatAppLog("log", "at pages/message/message.vue:220", "当前用户ID:", currentUserId.value);
             return userInfo.id;
           } else {
-            formatAppLog("warn", "at pages/message/message.vue:200", "用户信息不存在或没有ID");
+            formatAppLog("warn", "at pages/message/message.vue:223", "用户信息不存在或没有ID");
             return null;
           }
         } catch (err) {
-          formatAppLog("error", "at pages/message/message.vue:204", "获取用户ID失败:", err);
+          formatAppLog("error", "at pages/message/message.vue:227", "获取用户ID失败:", err);
           return null;
         }
       };
       const initWebSocket = () => {
         if (!currentUserId.value) {
-          formatAppLog("error", "at pages/message/message.vue:212", "未找到用户ID，无法初始化WebSocket");
+          formatAppLog("error", "at pages/message/message.vue:235", "未找到用户ID，无法初始化WebSocket");
           return;
         }
-        formatAppLog("log", "at pages/message/message.vue:216", "初始化WebSocket连接，用户ID:", currentUserId.value);
+        formatAppLog("log", "at pages/message/message.vue:239", "初始化WebSocket连接，用户ID:", currentUserId.value);
         wsClient.value = WebSocketClient.getInstance({
           url: `${config.wsUrl}/wxWebSocket/${currentUserId.value}`,
           reconnectInterval: 5e3,
@@ -2821,24 +2887,19 @@ if (uni.restoreGlobal) {
         });
         wsClient.value.resetCallbacks();
         wsClient.value.onOpen(() => {
-          formatAppLog("log", "at pages/message/message.vue:230", "message.vue: WebSocket连接成功");
-          uni.showToast({
-            title: "WebSocket连接成功",
-            icon: "success",
-            duration: 2e3
-          });
+          formatAppLog("log", "at pages/message/message.vue:253", "message.vue: WebSocket连接成功");
         });
         wsClient.value.onMessage((data) => {
           try {
-            formatAppLog("log", "at pages/message/message.vue:241", "message.vue 收到WebSocket消息:", data);
+            formatAppLog("log", "at pages/message/message.vue:259", "message.vue 收到WebSocket消息:", data);
             let message;
             if (typeof data === "string") {
               try {
                 message = JSON.parse(data);
-                formatAppLog("log", "at pages/message/message.vue:249", "消息解析结果:", message);
+                formatAppLog("log", "at pages/message/message.vue:267", "消息解析结果:", message);
               } catch (parseError) {
-                formatAppLog("error", "at pages/message/message.vue:251", "JSON解析失败:", parseError);
-                formatAppLog("log", "at pages/message/message.vue:252", "原始消息内容:", data);
+                formatAppLog("error", "at pages/message/message.vue:269", "JSON解析失败:", parseError);
+                formatAppLog("log", "at pages/message/message.vue:270", "原始消息内容:", data);
                 if (data.includes("chatId") && data.includes("chatMessage")) {
                   const chatIdMatch = data.match(/chatId[":\s]+([^,\s}]+)/);
                   const chatMessageMatch = data.match(/chatMessage[":\s]+([^,\s}]+)/);
@@ -2849,75 +2910,107 @@ if (uni.restoreGlobal) {
                       chatMessage: chatMessageMatch[1].replace(/['"]/g, ""),
                       fromUserId: fromUserIdMatch ? fromUserIdMatch[1].replace(/['"]/g, "") : null
                     };
-                    formatAppLog("log", "at pages/message/message.vue:266", "手动解析的消息:", message);
+                    formatAppLog("log", "at pages/message/message.vue:284", "手动解析的消息:", message);
                   } else {
-                    formatAppLog("warn", "at pages/message/message.vue:268", "无法从文本中提取消息内容");
+                    formatAppLog("warn", "at pages/message/message.vue:286", "无法从文本中提取消息内容");
                     return;
                   }
                 } else {
-                  formatAppLog("warn", "at pages/message/message.vue:272", "无法处理的消息格式");
+                  formatAppLog("warn", "at pages/message/message.vue:290", "无法处理的消息格式");
                   return;
                 }
               }
             } else if (typeof data === "object") {
               message = data;
             } else {
-              formatAppLog("warn", "at pages/message/message.vue:280", "未知的消息类型:", typeof data);
+              formatAppLog("warn", "at pages/message/message.vue:298", "未知的消息类型:", typeof data);
               return;
             }
-            if (!message || !message.chatId) {
-              formatAppLog("warn", "at pages/message/message.vue:286", "消息格式不正确，缺少chatId:", message);
+            if (message.type === "chat_created" || message.type === "new_session") {
+              formatAppLog("log", "at pages/message/message.vue:304", "收到会话创建通知，刷新聊天列表");
+              fetchChatList();
               return;
             }
+            if (!message || !message.chatId && !message.sessionId) {
+              formatAppLog("warn", "at pages/message/message.vue:312", "消息格式不正确，缺少chatId或sessionId:", message);
+              return;
+            }
+            formatAppLog("log", "at pages/message/message.vue:316", "开始处理消息:", message);
             updateChatList(message);
+            setTimeout(() => {
+              uni.$emit("forceUIUpdate", { timestamp: Date.now() });
+            }, 100);
           } catch (err) {
-            formatAppLog("error", "at pages/message/message.vue:293", "处理WebSocket消息失败:", err);
-            formatAppLog("log", "at pages/message/message.vue:294", "消息数据:", data);
+            formatAppLog("error", "at pages/message/message.vue:327", "处理WebSocket消息失败:", err);
+            formatAppLog("log", "at pages/message/message.vue:328", "消息数据:", data);
           }
         });
         wsClient.value.onClose(() => {
-          formatAppLog("log", "at pages/message/message.vue:300", "WebSocket连接已关闭");
+          formatAppLog("log", "at pages/message/message.vue:334", "WebSocket连接已关闭");
         });
         wsClient.value.onError((err) => {
-          formatAppLog("error", "at pages/message/message.vue:305", "WebSocket错误:", err);
-          uni.showToast({
-            title: "WebSocket连接失败",
-            icon: "none",
-            duration: 2e3
-          });
+          formatAppLog("error", "at pages/message/message.vue:339", "WebSocket错误:", err);
         });
         wsClient.value.connect();
-        formatAppLog("log", "at pages/message/message.vue:316", "WebSocket连接已初始化");
+        formatAppLog("log", "at pages/message/message.vue:344", "WebSocket连接已初始化");
       };
       const updateChatList = (message) => {
-        formatAppLog("log", "at pages/message/message.vue:321", "准备更新聊天列表:", message);
+        formatAppLog("log", "at pages/message/message.vue:349", "准备更新聊天列表:", message);
         let chatId, lastMessage, fromUserId;
-        if (message.chatId) {
-          chatId = message.chatId;
+        if (message.chatId || message.sessionId) {
+          chatId = message.chatId || message.sessionId;
           lastMessage = message.chatMessage || message.lastMessage || message.message || "";
           fromUserId = message.fromUserId || message.userId || null;
         } else {
-          formatAppLog("warn", "at pages/message/message.vue:332", "无效的消息格式:", message);
+          formatAppLog("warn", "at pages/message/message.vue:360", "无效的消息格式:", message);
           return;
         }
-        formatAppLog("log", "at pages/message/message.vue:336", `更新聊天 ${chatId}, 消息: ${lastMessage}, 发送者: ${fromUserId}`);
+        formatAppLog("log", "at pages/message/message.vue:364", `更新聊天 ${chatId}, 消息: ${lastMessage}, 发送者: ${fromUserId}`);
         const chatIndex = chatList.value.findIndex((item) => String(item.id) === String(chatId));
         if (chatIndex === -1) {
-          formatAppLog("warn", "at pages/message/message.vue:341", `未找到ID为 ${chatId} 的聊天，将刷新聊天列表`);
+          formatAppLog("warn", "at pages/message/message.vue:369", `未找到ID为 ${chatId} 的聊天，将刷新聊天列表`);
           fetchChatList();
           return;
         }
+        formatAppLog("log", "at pages/message/message.vue:375", `找到聊天项，索引: ${chatIndex}, 当前最后消息: ${chatList.value[chatIndex].lastMessage}`);
+        if (lastMessage === chatList.value[chatIndex].lastMessage) {
+          const lastProcessTime = chatList.value[chatIndex]._lastProcessTime || 0;
+          const now = Date.now();
+          if (now - lastProcessTime < 5e3) {
+            formatAppLog("log", "at pages/message/message.vue:383", "检测到重复消息处理，忽略");
+            return;
+          }
+        }
+        chatList.value[chatIndex]._lastProcessTime = Date.now();
         chatList.value[chatIndex].lastMessage = lastMessage;
         chatList.value[chatIndex].time = formatTime(/* @__PURE__ */ new Date());
-        chatList.value[chatIndex].unread = (chatList.value[chatIndex].unread || 0) + 1;
-        formatAppLog("log", "at pages/message/message.vue:355", `聊天 ${chatId} 未读消息数: ${chatList.value[chatIndex].unread}`);
-        chatList.value = [...chatList.value];
+        if (message.courseId && !chatList.value[chatIndex].courseName) {
+          chatList.value[chatIndex].courseId = message.courseId;
+          chatList.value[chatIndex].courseName = chatList.value[chatIndex].courseName || "未知课程";
+          formatAppLog("log", "at pages/message/message.vue:400", `更新聊天 ${chatId} 的课程名称为: ${chatList.value[chatIndex].courseName}`);
+        }
+        const isFromCurrentUser = fromUserId && String(fromUserId) === String(currentUserId.value);
+        formatAppLog("log", "at pages/message/message.vue:405", `消息发送者检查 - 发送者: ${fromUserId}, 当前用户: ${currentUserId.value}, 是当前用户: ${isFromCurrentUser}`);
+        if (!isFromCurrentUser) {
+          chatList.value[chatIndex].unread = (chatList.value[chatIndex].unread || 0) + 1;
+          formatAppLog("log", "at pages/message/message.vue:410", `聊天 ${chatId} 未读消息数增加到: ${chatList.value[chatIndex].unread}`);
+        } else {
+          formatAppLog("log", "at pages/message/message.vue:412", `消息由当前用户发送，不增加未读计数`);
+        }
+        chatList.value = JSON.parse(JSON.stringify(chatList.value));
+        formatAppLog("log", "at pages/message/message.vue:417", "聊天列表已更新，强制刷新UI");
         saveChatMessageToCache(chatId, {
           chatId,
           chatMessage: lastMessage,
           fromUserId
         });
         saveChatListToCache();
+        setTimeout(() => {
+          uni.$emit("forceUIUpdate", { timestamp: Date.now() });
+        }, 100);
+        vue.nextTick(() => {
+          formatAppLog("log", "at pages/message/message.vue:437", "nextTick: 确保UI已刷新");
+        });
       };
       const fetchChatList = async () => {
         loading.value = true;
@@ -2934,31 +3027,37 @@ if (uni.restoreGlobal) {
           const cachedList = loadChatListFromCache();
           if (cachedList && cachedList.length > 0) {
             chatList.value = cachedList;
-            formatAppLog("log", "at pages/message/message.vue:391", "从缓存加载了聊天列表");
+            formatAppLog("log", "at pages/message/message.vue:461", "从缓存加载了聊天列表");
           }
           const res = await getChatSessionsList();
           if (res && res.code === 1 && res.data) {
-            chatList.value = res.data.map((chat) => ({
-              id: chat.id,
-              name: chat.toUserName,
-              avatar: chat.toUserAvatarUrl || "https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/unicloudlogo.png",
-              lastMessage: chat.lastMessage,
-              time: formatTime(chat.updateTime),
-              unread: chat.unReadCount,
-              courseId: chat.courseId,
-              courseName: chat.courseName,
-              toUserId: chat.toUserId
-            }));
+            formatAppLog("log", "at pages/message/message.vue:467", "服务器返回的聊天会话数据:", res.data);
+            chatList.value = res.data.map((chat) => {
+              const courseName = chat.courseName || "未知课程";
+              formatAppLog("log", "at pages/message/message.vue:471", `聊天ID: ${chat.id}, 课程名称: ${courseName}`);
+              return {
+                id: chat.id,
+                name: chat.toUserName,
+                avatar: chat.toUserAvatarUrl || "https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/unicloudlogo.png",
+                lastMessage: chat.lastMessage,
+                time: formatTime(chat.updateTime),
+                unread: chat.unReadCount,
+                courseId: chat.courseId,
+                courseName,
+                toUserId: chat.toUserId
+              };
+            });
             saveChatListToCache();
             initWebSocket();
             hasMore.value = chatList.value.length >= 10;
           } else {
             error.value = "获取聊天列表失败";
-            formatAppLog("error", "at pages/message/message.vue:419", "获取聊天列表返回错误", res);
+            formatAppLog("error", "at pages/message/message.vue:496", "获取聊天列表返回错误", res);
           }
         } catch (err) {
           error.value = "获取聊天列表失败";
-          formatAppLog("error", "at pages/message/message.vue:423", "获取聊天列表异常", err);
+          formatAppLog("error", "at pages/message/message.vue:500", "获取聊天列表异常", err);
+          throw err;
         } finally {
           loading.value = false;
           refreshing.value = false;
@@ -2966,12 +3065,19 @@ if (uni.restoreGlobal) {
       };
       const onRefresh = () => {
         refreshing.value = true;
-        fetchChatList();
+        fetchChatList().then(() => {
+          refreshing.value = false;
+          uni.stopPullDownRefresh();
+        }).catch((err) => {
+          formatAppLog("error", "at pages/message/message.vue:515", "刷新失败:", err);
+          refreshing.value = false;
+          uni.stopPullDownRefresh();
+        });
       };
       const loadMore = () => {
         if (!hasMore.value || loading.value)
           return;
-        formatAppLog("log", "at pages/message/message.vue:441", "加载更多聊天记录");
+        formatAppLog("log", "at pages/message/message.vue:526", "加载更多聊天记录");
       };
       const formatTime = (timeString) => {
         if (!timeString)
@@ -2996,25 +3102,25 @@ if (uni.restoreGlobal) {
       const createChatSession = async (courseId, toUserId) => {
         try {
           if (!currentUserId.value) {
-            formatAppLog("error", "at pages/message/message.vue:480", "当前用户ID为空，无法创建聊天");
+            formatAppLog("error", "at pages/message/message.vue:565", "当前用户ID为空，无法创建聊天");
             return null;
           }
           if (!courseId || !toUserId) {
-            formatAppLog("error", "at pages/message/message.vue:485", "缺少必要参数：courseId或toUserId");
+            formatAppLog("error", "at pages/message/message.vue:570", "缺少必要参数：courseId或toUserId");
             return null;
           }
-          formatAppLog("log", "at pages/message/message.vue:489", `创建聊天会话: 课程ID=${courseId}, 接收者ID=${toUserId}`);
+          formatAppLog("log", "at pages/message/message.vue:574", `创建聊天会话: 课程ID=${courseId}, 接收者ID=${toUserId}`);
           const sessionData = {
             courseId,
             toUserId
           };
           const res = await createSessions(sessionData);
           if (res && res.code === 1) {
-            formatAppLog("log", "at pages/message/message.vue:500", "创建聊天会话成功:", res);
+            formatAppLog("log", "at pages/message/message.vue:585", "创建聊天会话成功:", res);
             await fetchChatList();
             return res.data;
           } else {
-            formatAppLog("error", "at pages/message/message.vue:505", "创建聊天会话失败:", res);
+            formatAppLog("error", "at pages/message/message.vue:590", "创建聊天会话失败:", res);
             uni.showToast({
               title: "创建聊天失败，请重试",
               icon: "none"
@@ -3022,7 +3128,7 @@ if (uni.restoreGlobal) {
             return null;
           }
         } catch (err) {
-          formatAppLog("error", "at pages/message/message.vue:513", "创建聊天会话异常:", err);
+          formatAppLog("error", "at pages/message/message.vue:598", "创建聊天会话异常:", err);
           uni.showToast({
             title: "创建聊天失败，请重试",
             icon: "none"
@@ -3036,11 +3142,11 @@ if (uni.restoreGlobal) {
             (chat) => String(chat.toUserId) === String(toUserId) && String(chat.courseId) === String(courseId)
           );
           if (existingChat) {
-            formatAppLog("log", "at pages/message/message.vue:533", "找到现有聊天:", existingChat);
+            formatAppLog("log", "at pages/message/message.vue:618", "找到现有聊天:", existingChat);
             handleNavigateToChat(existingChat);
             return true;
           }
-          formatAppLog("log", "at pages/message/message.vue:539", "没有找到现有聊天，创建新聊天");
+          formatAppLog("log", "at pages/message/message.vue:624", "没有找到现有聊天，创建新聊天");
           const newSessionId = await createChatSession(courseId, toUserId);
           if (newSessionId) {
             await fetchChatList();
@@ -3066,7 +3172,7 @@ if (uni.restoreGlobal) {
           }
           return false;
         } catch (err) {
-          formatAppLog("error", "at pages/message/message.vue:569", "从课程开始聊天失败:", err);
+          formatAppLog("error", "at pages/message/message.vue:654", "从课程开始聊天失败:", err);
           return false;
         }
       };
@@ -3074,12 +3180,12 @@ if (uni.restoreGlobal) {
         uni.navigateTo({
           url: `/pages/chat/chat?id=${chatItem.id}&name=${chatItem.name}&toUserId=${chatItem.toUserId}&courseId=${chatItem.courseId}&courseName=${encodeURIComponent(chatItem.courseName)}&avatar=${encodeURIComponent(chatItem.avatar)}`,
           success: () => {
-            formatAppLog("log", "at pages/message/message.vue:579", "跳转成功");
+            formatAppLog("log", "at pages/message/message.vue:664", "跳转成功");
             chatItem.unread = 0;
             saveChatListToCache();
           },
           fail: (err) => {
-            formatAppLog("error", "at pages/message/message.vue:586", "跳转失败", err);
+            formatAppLog("error", "at pages/message/message.vue:671", "跳转失败", err);
             uni.showToast({
               title: "跳转聊天页面失败",
               icon: "none"
@@ -3098,6 +3204,9 @@ if (uni.restoreGlobal) {
       };
       const handleRefresh = () => {
         fetchChatList().then(() => {
+          uni.stopPullDownRefresh();
+        }).catch((err) => {
+          formatAppLog("error", "at pages/message/message.vue:698", "刷新失败:", err);
           uni.stopPullDownRefresh();
         });
       };
@@ -3118,6 +3227,44 @@ if (uni.restoreGlobal) {
         }
         return true;
       };
+      onShow(() => {
+        formatAppLog("log", "at pages/message/message.vue:725", "message页面显示，检查是否需要刷新聊天列表");
+        try {
+          const needRefresh = uni.getStorageSync("needRefreshChatList");
+          if (needRefresh) {
+            formatAppLog("log", "at pages/message/message.vue:731", "检测到刷新标记，刷新聊天列表");
+            fetchChatList();
+            uni.setStorageSync("needRefreshChatList", false);
+          }
+        } catch (e2) {
+          formatAppLog("error", "at pages/message/message.vue:737", "检查刷新标记失败:", e2);
+        }
+        const app = getApp();
+        if (app && app.globalData && app.globalData.needRefreshChatList) {
+          formatAppLog("log", "at pages/message/message.vue:743", "检测到全局刷新标记，刷新聊天列表");
+          fetchChatList();
+          app.globalData.needRefreshChatList = false;
+        }
+        if (currentUserId.value) {
+          if (wsClient.value) {
+            const status = wsClient.value.connectionStatus();
+            formatAppLog("log", "at pages/message/message.vue:753", "WebSocket连接状态检查:", status);
+            if (status !== "OPEN") {
+              formatAppLog("log", "at pages/message/message.vue:756", "WebSocket连接已断开，重新初始化");
+              initWebSocket();
+            } else {
+              formatAppLog("log", "at pages/message/message.vue:759", "WebSocket连接正常，无需重连");
+            }
+          } else {
+            formatAppLog("log", "at pages/message/message.vue:762", "WebSocket客户端未初始化，初始化中...");
+            initWebSocket();
+          }
+          setTimeout(() => {
+            chatList.value = JSON.parse(JSON.stringify(chatList.value));
+            formatAppLog("log", "at pages/message/message.vue:769", "页面切换时强制刷新UI");
+          }, 300);
+        }
+      });
       vue.onMounted(() => {
         if (checkLoginStatus()) {
           getUserIdFromCache();
@@ -3127,9 +3274,45 @@ if (uni.restoreGlobal) {
           getUserIdFromCache();
           fetchChatList();
         });
+        uni.$on("refreshChatList", (data) => {
+          formatAppLog("log", "at pages/message/message.vue:789", "收到聊天列表刷新事件:", data);
+          if (data && data.toUserId && String(data.toUserId) === String(currentUserId.value)) {
+            formatAppLog("log", "at pages/message/message.vue:792", "当前用户是接收方，刷新聊天列表");
+            fetchChatList();
+          } else {
+            formatAppLog("log", "at pages/message/message.vue:795", "当前用户不是接收方，无需刷新");
+          }
+        });
+        uni.$on("global:refreshChatList", (data) => {
+          formatAppLog("log", "at pages/message/message.vue:801", "收到全局聊天列表刷新事件:", data);
+          if (data && data.toUserId && String(data.toUserId) === String(currentUserId.value)) {
+            formatAppLog("log", "at pages/message/message.vue:804", "当前用户是接收方，刷新聊天列表");
+            fetchChatList();
+          } else {
+            formatAppLog("log", "at pages/message/message.vue:807", "当前用户不是接收方，无需刷新");
+          }
+        });
+        uni.$on("forceUIUpdate", (data) => {
+          formatAppLog("log", "at pages/message/message.vue:813", "收到强制UI更新事件:", data);
+          chatList.value = JSON.parse(JSON.stringify(chatList.value));
+          vue.nextTick(() => {
+            formatAppLog("log", "at pages/message/message.vue:819", "强制UI更新完成");
+          });
+        });
       });
       vue.onUnmounted(() => {
         uni.$off("userInfoUpdated");
+        uni.$off("refreshChatList");
+        uni.$off("global:refreshChatList");
+        uni.$off("forceUIUpdate");
+        refreshing.value = false;
+        if (wsClient.value) {
+          wsClient.value.resetCallbacks();
+        }
+      });
+      onUnload(() => {
+        formatAppLog("log", "at pages/message/message.vue:842", "message页面卸载，清理WebSocket状态");
+        refreshing.value = false;
         if (wsClient.value) {
           wsClient.value.resetCallbacks();
         }
@@ -3139,7 +3322,7 @@ if (uni.restoreGlobal) {
         startChatFromCourse
         // 导出此方法供外部调用
       });
-      const __returned__ = { chatList, loading, error, currentUserId, refreshing, hasMore, wsClient, loadChatListFromCache, saveChatListToCache, loadChatMessagesFromCache, saveChatMessageToCache, getUserIdFromCache, initWebSocket, updateChatList, fetchChatList, onRefresh, loadMore, formatTime, createChatSession, startChatFromCourse, handleNavigateToChat, handleChat, goToHome, handleRefresh, checkLoginStatus, ref: vue.ref, onMounted: vue.onMounted, onUnmounted: vue.onUnmounted, get getChatSessionsList() {
+      const __returned__ = { chatList, loading, error, currentUserId, refreshing, hasMore, wsClient, loadChatListFromCache, saveChatListToCache, loadChatMessagesFromCache, saveChatMessageToCache, getUserIdFromCache, initWebSocket, updateChatList, fetchChatList, onRefresh, loadMore, formatTime, createChatSession, startChatFromCourse, handleNavigateToChat, handleChat, goToHome, handleRefresh, checkLoginStatus, ref: vue.ref, onMounted: vue.onMounted, onUnmounted: vue.onUnmounted, nextTick: vue.nextTick, get getChatSessionsList() {
         return getChatSessionsList;
       }, get createSessions() {
         return createSessions;
@@ -3147,6 +3330,12 @@ if (uni.restoreGlobal) {
         return WebSocketClient;
       }, get config() {
         return config;
+      }, get onLoad() {
+        return onLoad;
+      }, get onUnload() {
+        return onUnload;
+      }, get onShow() {
+        return onShow;
       } };
       Object.defineProperty(__returned__, "__isScriptSetup", { enumerable: false, value: true });
       return __returned__;
@@ -3159,7 +3348,7 @@ if (uni.restoreGlobal) {
         vue.createElementVNode("view", { class: "search-input" }, [
           vue.createElementVNode("image", {
             class: "search-icon",
-            src: _imports_0$1
+            src: _imports_0$2
           }),
           vue.createElementVNode("input", {
             type: "text",
@@ -3216,7 +3405,8 @@ if (uni.restoreGlobal) {
             onScrolltolower: $setup.loadMore,
             "refresher-enabled": "",
             "refresher-triggered": $setup.refreshing,
-            onRefresherrefresh: $setup.onRefresh
+            onRefresherrefresh: $setup.onRefresh,
+            "refresher-background": "#f8f9fc"
           }, [
             (vue.openBlock(true), vue.createElementBlock(
               vue.Fragment,
@@ -3275,13 +3465,14 @@ if (uni.restoreGlobal) {
                         class: "course-icon",
                         src: _imports_3$1
                       }),
-                      vue.createElementVNode(
-                        "text",
-                        { class: "course-name" },
-                        vue.toDisplayString(item.courseName),
-                        1
-                        /* TEXT */
-                      )
+                      vue.createElementVNode("text", { class: "course-name" }, [
+                        vue.createElementVNode("text", { class: "course-icon-text" }, "课程"),
+                        vue.createTextVNode(
+                          " " + vue.toDisplayString(item.courseName),
+                          1
+                          /* TEXT */
+                        )
+                      ])
                     ])) : vue.createCommentVNode("v-if", true),
                     vue.createCommentVNode(" 最后一条消息 "),
                     vue.createElementVNode("view", { class: "message-preview" }, [
@@ -3355,6 +3546,25 @@ if (uni.restoreGlobal) {
         id: "self",
         name: "我",
         avatar: "https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/shuijiao.jpg"
+      });
+      const courseInfo = vue.reactive({
+        id: "",
+        userId: "",
+        userName: "",
+        avatarUrl: "",
+        categoryName: "",
+        courseName: "",
+        description: "",
+        imageUrl: "",
+        skillcoinPrice: 0,
+        loading: false,
+        error: null,
+        type: 1,
+        courseType: 1,
+        isTeacher: false
+      });
+      const teacherName = vue.computed(() => {
+        return courseInfo.userName || courseInfo.teacherName || courseInfo.teacher && courseInfo.teacher.name || chatInfo.name || "未知教师";
       });
       const messages = vue.ref([]);
       const inputMessage = vue.ref("");
@@ -3464,16 +3674,28 @@ if (uni.restoreGlobal) {
             return JSON.parse(localMessages);
           }
         } catch (e2) {
-          formatAppLog("error", "at pages/chat/chat.vue:143", "获取本地聊天记录失败:", e2);
+          formatAppLog("error", "at pages/chat/chat.vue:285", "获取本地聊天记录失败:", e2);
         }
         return [];
       };
       const saveLocalMessages = () => {
         try {
+          const invitationCount = messages.value.filter((msg) => msg.isInvitation).length;
+          formatAppLog("log", "at pages/chat/chat.vue:295", `准备保存 ${messages.value.length} 条消息，其中包含 ${invitationCount} 条邀请消息`);
+          if (invitationCount > 0) {
+            const invitationMsg = messages.value.find((msg) => msg.isInvitation);
+            formatAppLog("log", "at pages/chat/chat.vue:300", "准备保存的邀请消息示例:", JSON.stringify(invitationMsg));
+          }
           uni.setStorageSync(`chat_messages_${chatInfo.id}`, JSON.stringify(messages.value));
-          formatAppLog("log", "at pages/chat/chat.vue:152", `聊天 ${chatInfo.id} 的消息已保存到本地缓存`);
+          formatAppLog("log", "at pages/chat/chat.vue:304", `聊天 ${chatInfo.id} 的消息已保存到本地缓存`);
+          const savedMessages = uni.getStorageSync(`chat_messages_${chatInfo.id}`);
+          if (savedMessages) {
+            const parsedMessages = JSON.parse(savedMessages);
+            const savedInvitationCount = parsedMessages.filter((msg) => msg.isInvitation).length;
+            formatAppLog("log", "at pages/chat/chat.vue:311", `验证: 已保存 ${parsedMessages.length} 条消息，其中包含 ${savedInvitationCount} 条邀请消息`);
+          }
         } catch (e2) {
-          formatAppLog("error", "at pages/chat/chat.vue:154", "保存聊天记录失败:", e2);
+          formatAppLog("error", "at pages/chat/chat.vue:314", "保存聊天记录失败:", e2);
         }
       };
       const loadUnreadMessages = async () => {
@@ -3482,60 +3704,101 @@ if (uni.restoreGlobal) {
           const chatList = JSON.parse(chatItem);
           const currentChat = chatList.find((item) => String(item.id) === String(chatInfo.id));
           if (currentChat && currentChat.unread === 0) {
-            formatAppLog("log", "at pages/chat/chat.vue:168", "消息已在message页面标记为已读，仍然调用markAsRead以确保后端状态一致");
-            await markAsRead(chatInfo.id);
+            formatAppLog("log", "at pages/chat/chat.vue:328", "消息已在message页面标记为已读，仍然调用markAsRead以确保后端状态一致");
+            formatAppLog("log", "at pages/chat/chat.vue:330", "将在10秒后标记消息为已读");
+            setTimeout(async () => {
+              try {
+                await markAsRead(chatInfo.id);
+                formatAppLog("log", "at pages/chat/chat.vue:334", "消息已标记为已读（10秒延迟后）");
+              } catch (error) {
+                formatAppLog("error", "at pages/chat/chat.vue:336", "标记消息为已读失败:", error);
+              }
+            }, 1e4);
             return;
           }
           const res = await getUnreadChatRecords(chatInfo.id);
           if (res && res.code === 1 && res.data && res.data.length > 0) {
             const localMessages = getLocalMessages();
             const lastLocalMessageTime = localMessages.length > 0 ? localMessages[localMessages.length - 1].time : 0;
-            formatAppLog("log", "at pages/chat/chat.vue:183", `获取到${res.data.length}条未读消息`);
-            const newUnreadMessages = res.data.filter((msg) => {
-              const msgTime = new Date(msg.createTime).getTime();
-              const isNewer = msgTime > lastLocalMessageTime;
-              if (!isNewer) {
-                formatAppLog("log", "at pages/chat/chat.vue:191", `忽略较旧的消息:`, msg);
+            formatAppLog("log", "at pages/chat/chat.vue:351", `获取到${res.data.length}条未读消息`);
+            const unreadMessages = res.data.map((msg) => {
+              let msgTime;
+              try {
+                msgTime = new Date(msg.createTime).getTime();
+                if (isNaN(msgTime)) {
+                  const dateStr = msg.createTime.replace(" ", "T");
+                  msgTime = new Date(dateStr).getTime();
+                }
+              } catch (e2) {
+                formatAppLog("error", "at pages/chat/chat.vue:365", "解析消息时间失败:", e2);
+                msgTime = Date.now();
               }
-              return isNewer;
-            });
-            if (newUnreadMessages.length > 0) {
-              const unreadMessages = newUnreadMessages.map((msg) => ({
-                id: `msg-${Date.now()}-${msg.id}`,
+              return {
+                id: `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                 content: msg.message,
-                time: new Date(msg.createTime).getTime(),
-                // 确保是毫秒时间戳
+                time: msgTime,
                 isSelf: false,
-                fromUserId: msg.userId
-                // 注意:后端返回的是userId而非fromUserId
-              }));
-              formatAppLog("log", "at pages/chat/chat.vue:205", "处理后的未读消息:", unreadMessages);
-              messages.value = [...messages.value, ...unreadMessages];
+                fromUserId: msg.userId || null
+              };
+            });
+            formatAppLog("log", "at pages/chat/chat.vue:378", "处理后的未读消息:", unreadMessages);
+            const newMessages = unreadMessages.filter((newMsg) => {
+              const recentLocalMessages = localMessages.slice(-20);
+              const isDuplicate = recentLocalMessages.some((localMsg) => {
+                const contentMatches = localMsg.content === newMsg.content;
+                const senderMatches = localMsg.fromUserId === newMsg.fromUserId;
+                const timeClose = Math.abs(localMsg.time - newMsg.time) < 3e4;
+                return contentMatches && senderMatches && timeClose;
+              });
+              return !isDuplicate;
+            });
+            if (newMessages.length === 0) {
+              formatAppLog("log", "at pages/chat/chat.vue:399", "所有未读消息已通过WebSocket接收，无需重复添加");
+            } else {
+              formatAppLog("log", "at pages/chat/chat.vue:401", `添加${newMessages.length}条新未读消息，过滤掉${unreadMessages.length - newMessages.length}条重复消息`);
+              messages.value = [...messages.value, ...newMessages];
               saveLocalMessages();
               vue.nextTick(() => {
                 scrollToBottom();
               });
-            } else {
-              formatAppLog("log", "at pages/chat/chat.vue:216", "没有新的未读消息需要加载");
             }
-            await markAsRead(chatInfo.id);
-            formatAppLog("log", "at pages/chat/chat.vue:221", "消息已标记为已读，后端会删除这些消息");
-            if (currentChat) {
-              currentChat.unread = 0;
-              uni.setStorageSync("chat_list", JSON.stringify(chatList));
-              formatAppLog("log", "at pages/chat/chat.vue:227", "本地未读计数已更新为0");
-            }
+            formatAppLog("log", "at pages/chat/chat.vue:413", "将在10秒后标记消息为已读");
+            setTimeout(async () => {
+              try {
+                await markAsRead(chatInfo.id);
+                formatAppLog("log", "at pages/chat/chat.vue:417", "消息已标记为已读（10秒延迟后）");
+                if (currentChat) {
+                  currentChat.unread = 0;
+                  uni.setStorageSync("chat_list", JSON.stringify(chatList));
+                  formatAppLog("log", "at pages/chat/chat.vue:423", "本地未读计数已更新为0");
+                }
+              } catch (error) {
+                formatAppLog("error", "at pages/chat/chat.vue:426", "标记消息为已读失败:", error);
+              }
+            }, 1e4);
           } else {
-            formatAppLog("log", "at pages/chat/chat.vue:230", "没有未读消息或获取失败");
-            await markAsRead(chatInfo.id);
+            formatAppLog("log", "at pages/chat/chat.vue:430", "没有未读消息或获取失败");
+            formatAppLog("log", "at pages/chat/chat.vue:432", "将在10秒后标记消息为已读（确保状态一致）");
+            setTimeout(async () => {
+              try {
+                await markAsRead(chatInfo.id);
+                formatAppLog("log", "at pages/chat/chat.vue:436", "消息已标记为已读（10秒延迟后）");
+              } catch (error) {
+                formatAppLog("error", "at pages/chat/chat.vue:438", "标记消息为已读失败:", error);
+              }
+            }, 1e4);
           }
         } catch (err) {
-          formatAppLog("error", "at pages/chat/chat.vue:235", "加载未读消息失败:", err);
-          try {
-            await markAsRead(chatInfo.id);
-          } catch (markError) {
-            formatAppLog("error", "at pages/chat/chat.vue:240", "标记为已读失败:", markError);
-          }
+          formatAppLog("error", "at pages/chat/chat.vue:443", "加载未读消息失败:", err);
+          formatAppLog("log", "at pages/chat/chat.vue:445", "出错后将在10秒后标记消息为已读");
+          setTimeout(async () => {
+            try {
+              await markAsRead(chatInfo.id);
+              formatAppLog("log", "at pages/chat/chat.vue:449", "消息已标记为已读（出错恢复，10秒延迟后）");
+            } catch (markError) {
+              formatAppLog("error", "at pages/chat/chat.vue:451", "标记为已读失败:", markError);
+            }
+          }, 1e4);
         }
       };
       const loadChatHistory = async () => {
@@ -3544,47 +3807,96 @@ if (uni.restoreGlobal) {
         currentUserId.value = userId;
         const localMessages = getLocalMessages();
         if (localMessages && localMessages.length > 0) {
+          formatAppLog("log", "at pages/chat/chat.vue:466", "原始本地消息:", JSON.stringify(localMessages));
           messages.value = localMessages.map((msg) => {
-            const isSelf = msg.isSelf || msg.fromUserId && String(msg.fromUserId) === String(currentUserId.value);
-            return {
+            const isSelf = msg.fromUserId ? String(msg.fromUserId) === String(currentUserId.value) : Boolean(msg.isSelf);
+            const newMsg = {
               id: msg.id || `msg-${Date.now()}`,
               content: msg.content,
               time: msg.time,
               isSelf,
-              fromUserId: msg.fromUserId
+              fromUserId: msg.fromUserId,
+              // 保留特殊消息属性
+              isSystem: msg.isSystem || false,
+              isInvitation: msg.isInvitation || false,
+              isSender: msg.isSender || false,
+              invitationData: msg.invitationData || null,
+              invitationStatus: msg.invitationStatus || "pending"
             };
+            if (msg.isInvitation || msg.content === "教学邀请卡片") {
+              formatAppLog("log", "at pages/chat/chat.vue:490", "检测到邀请消息:", msg);
+              if (newMsg.invitationData && newMsg.invitationData.order) {
+                if (newMsg.invitationData.order.status === 2) {
+                  newMsg.invitationStatus = "teaching";
+                } else if (newMsg.invitationData.order.status === 0) {
+                  newMsg.invitationStatus = "cancelled";
+                }
+                if (newMsg.invitationStatus === "teaching" && !newMsg.invitationData.videoKey) {
+                  const storedVideoKey = uni.getStorageSync(`video_key_${chatInfo.id}`);
+                  if (storedVideoKey) {
+                    formatAppLog("log", "at pages/chat/chat.vue:505", "从本地存储恢复视频密钥:", storedVideoKey);
+                    newMsg.invitationData.videoKey = storedVideoKey;
+                  }
+                }
+              }
+              formatAppLog("log", "at pages/chat/chat.vue:511", "转换后的邀请消息:", newMsg);
+            }
+            return newMsg;
           });
-          formatAppLog("log", "at pages/chat/chat.vue:266", `从本地加载了 ${messages.value.length} 条消息`);
+          const invitationMessages = messages.value.filter((msg) => msg.isInvitation);
+          formatAppLog("log", "at pages/chat/chat.vue:519", `检测到 ${invitationMessages.length} 条邀请消息`);
+          formatAppLog("log", "at pages/chat/chat.vue:521", `从本地加载了 ${messages.value.length} 条消息`);
         }
         await loadUnreadMessages();
         vue.nextTick(() => {
           scrollToBottom();
         });
       };
+      const loadMoreMessages = async () => {
+        if (isLoading.value || messages.value.length === 0)
+          return;
+        isLoading.value = true;
+        try {
+          await new Promise((resolve) => setTimeout(resolve, 1e3));
+          formatAppLog("log", "at pages/chat/chat.vue:544", "加载更多历史消息...");
+          uni.showToast({
+            title: "没有更多历史消息",
+            icon: "none"
+          });
+        } catch (err) {
+          formatAppLog("error", "at pages/chat/chat.vue:550", "加载更多历史消息失败:", err);
+          uni.showToast({
+            title: "加载历史消息失败",
+            icon: "none"
+          });
+        } finally {
+          isLoading.value = false;
+        }
+      };
       const sendMessageToServer = async (content) => {
         try {
           if (!chatInfo.toUserId) {
-            formatAppLog("error", "at pages/chat/chat.vue:283", "接收者ID为空，无法发送消息");
+            formatAppLog("error", "at pages/chat/chat.vue:565", "接收者ID为空，无法发送消息");
             return false;
           }
-          formatAppLog("log", "at pages/chat/chat.vue:287", `发送消息到用户ID: ${chatInfo.toUserId}, 内容: ${content}`);
-          const messageObj = JSON.stringify({
+          formatAppLog("log", "at pages/chat/chat.vue:569", `发送消息到用户ID: ${chatInfo.toUserId}, 内容: ${content}`);
+          const messageObj = {
             chatId: chatInfo.id,
             chatMessage: content,
             fromUserId: currentUserId.value,
             toUserId: chatInfo.toUserId,
             courseId: chatInfo.courseId
-          });
-          const res = await sendMessage(chatInfo.toUserId, messageObj);
+          };
+          const res = await sendMessage(chatInfo.toUserId, JSON.stringify(messageObj));
           if (res && res.code === 1) {
-            formatAppLog("log", "at pages/chat/chat.vue:301", "消息发送成功:", res);
+            formatAppLog("log", "at pages/chat/chat.vue:583", "消息发送成功:", res);
             return true;
           } else {
-            formatAppLog("error", "at pages/chat/chat.vue:304", "消息发送失败:", res);
+            formatAppLog("error", "at pages/chat/chat.vue:586", "消息发送失败:", res);
             return false;
           }
         } catch (err) {
-          formatAppLog("error", "at pages/chat/chat.vue:308", "发送消息异常:", err);
+          formatAppLog("error", "at pages/chat/chat.vue:590", "发送消息异常:", err);
           return false;
         }
       };
@@ -3636,19 +3948,41 @@ if (uni.restoreGlobal) {
       const scrollToBottom = () => {
         if (messages.value.length > 0) {
           scrollToMessage.value = `msg-${messages.value.length - 1}`;
-          try {
-            const query = uni.createSelectorQuery();
-            query.select(".message-list").boundingClientRect().exec((res) => {
-              if (res && res[0]) {
-                uni.pageScrollTo({
-                  scrollTop: res[0].height,
-                  duration: 100
-                });
+          setTimeout(() => {
+            try {
+              const query = uni.createSelectorQuery();
+              query.selectViewport().scrollOffset();
+              query.select(".message-list").boundingClientRect();
+              query.select(`#msg-${messages.value.length - 1}`).boundingClientRect();
+              query.exec((res) => {
+                if (res && res[1] && res[2]) {
+                  const scrollTop = res[2].top + res[0].scrollTop - res[1].top;
+                  uni.pageScrollTo({
+                    scrollTop,
+                    duration: 100
+                  });
+                }
+              });
+            } catch (e2) {
+              formatAppLog("log", "at pages/chat/chat.vue:683", "createSelectorQuery方法失败，尝试最后的方法", e2);
+              try {
+                const messageScroll = uni.createSelectorQuery().select(".message-list");
+                if (messageScroll) {
+                  messageScroll.boundingClientRect((data) => {
+                    if (data) {
+                      uni.pageScrollTo({
+                        scrollTop: data.height * 2,
+                        // 足够大的值确保滚动到底部
+                        duration: 100
+                      });
+                    }
+                  }).exec();
+                }
+              } catch (e3) {
+                formatAppLog("error", "at pages/chat/chat.vue:699", "所有滚动方法均失败", e3);
               }
-            });
-          } catch (e2) {
-            formatAppLog("error", "at pages/chat/chat.vue:395", "滚动失败", e2);
-          }
+            }
+          }, 100);
         }
       };
       const handleBack = () => {
@@ -3694,11 +4028,11 @@ if (uni.restoreGlobal) {
         var _a;
         const userId = currentUserId.value || ((_a = uni.getStorageSync("userInfo")) == null ? void 0 : _a.id);
         if (!userId) {
-          formatAppLog("error", "at pages/chat/chat.vue:462", "未找到用户ID，无法初始化WebSocket");
+          formatAppLog("error", "at pages/chat/chat.vue:768", "未找到用户ID，无法初始化WebSocket");
           return;
         }
         currentUserId.value = userId;
-        formatAppLog("log", "at pages/chat/chat.vue:467", "初始化WebSocket连接，用户ID:", userId);
+        formatAppLog("log", "at pages/chat/chat.vue:773", "初始化WebSocket连接，用户ID:", userId);
         wsClient.value = WebSocketClient.getInstance({
           url: `${config.wsUrl}/wxWebSocket/${userId}`,
           reconnectInterval: 5e3,
@@ -3706,43 +4040,241 @@ if (uni.restoreGlobal) {
         });
         wsClient.value.resetCallbacks();
         wsClient.value.onOpen(() => {
-          formatAppLog("log", "at pages/chat/chat.vue:481", "chat.vue: WebSocket连接成功");
+          formatAppLog("log", "at pages/chat/chat.vue:787", "chat.vue: WebSocket连接成功");
           const status = wsClient.value.connectionStatus();
-          formatAppLog("log", "at pages/chat/chat.vue:484", "WebSocket连接状态:", status);
+          formatAppLog("log", "at pages/chat/chat.vue:790", "WebSocket连接状态:", status);
         });
         wsClient.value.onMessage((data) => {
+          var _a2, _b;
           try {
-            formatAppLog("log", "at pages/chat/chat.vue:490", "chat.vue 收到WebSocket消息:", data);
+            formatAppLog("log", "at pages/chat/chat.vue:796", "chat.vue 收到WebSocket消息:", data);
             let message;
             if (typeof data === "string") {
               try {
                 message = JSON.parse(data);
-                formatAppLog("log", "at pages/chat/chat.vue:496", "消息解析结果:", message);
+                formatAppLog("log", "at pages/chat/chat.vue:802", "消息解析结果:", message);
               } catch (parseError) {
-                formatAppLog("error", "at pages/chat/chat.vue:498", "JSON解析失败:", parseError);
-                formatAppLog("log", "at pages/chat/chat.vue:499", "原始消息内容:", data);
-                return;
+                formatAppLog("error", "at pages/chat/chat.vue:804", "JSON解析失败:", parseError);
+                formatAppLog("log", "at pages/chat/chat.vue:805", "原始消息内容:", data);
+                message = {
+                  chatId: chatInfo.id,
+                  chatMessage: data,
+                  fromUserId: null
+                };
               }
             } else {
               message = data;
             }
-            if (!message.chatId) {
-              formatAppLog("warn", "at pages/chat/chat.vue:508", "消息格式不正确，缺少chatId:", message);
+            if (message.type === "invitation") {
+              formatAppLog("log", "at pages/chat/chat.vue:819", "收到教学邀请:", message);
+              uni.showModal({
+                title: "教学邀请",
+                content: `您收到了「${((_a2 = message.course) == null ? void 0 : _a2.courseName) || "课程"}」的教学邀请，请查看详情`,
+                confirmText: "查看详情",
+                success: (res) => {
+                  if (res.confirm) {
+                    vue.nextTick(() => {
+                      scrollToBottom();
+                    });
+                  }
+                }
+              });
+              const systemNotification = {
+                id: `msg-${Date.now()}-system`,
+                content: `📣 系统通知：您收到了「${((_b = message.course) == null ? void 0 : _b.courseName) || "未知课程"}」的教学邀请`,
+                time: Date.now(),
+                isSelf: false,
+                isSystem: true
+              };
+              messages.value.push(systemNotification);
+              const invitationMessage = {
+                id: `msg-${Date.now()}-invitation`,
+                content: "教学邀请卡片",
+                time: Date.now() + 100,
+                // 确保排序在系统通知之后
+                isSelf: false,
+                isSender: false,
+                // 标记为接收者，显示按钮
+                isInvitation: true,
+                invitationStatus: "pending",
+                // 设置初始状态为待确认
+                invitationData: {
+                  course: message.course || {},
+                  order: message.order || {}
+                }
+              };
+              formatAppLog("log", "at pages/chat/chat.vue:862", "添加邀请卡片消息:", invitationMessage);
+              messages.value.push(invitationMessage);
+              saveLocalMessages();
+              formatAppLog("log", "at pages/chat/chat.vue:867", "保存后的邀请消息列表:", messages.value.filter((msg) => msg.isInvitation));
+              vue.nextTick(() => {
+                scrollToBottom();
+              });
               return;
             }
-            formatAppLog("log", "at pages/chat/chat.vue:512", `当前聊天ID: ${chatInfo.id}, 消息chatId: ${message.chatId}`);
-            if (String(message.chatId) === String(chatInfo.id)) {
-              formatAppLog("log", "at pages/chat/chat.vue:516", "处理当前聊天的消息");
+            if (message.type === "reservation_cancelled") {
+              formatAppLog("log", "at pages/chat/chat.vue:879", "收到预约取消通知:", message);
+              uni.showModal({
+                title: "预约已取消",
+                content: `「${message.courseName || "未知课程"}」的预约已被取消`,
+                showCancel: false,
+                success: (res) => {
+                  if (res.confirm) {
+                    vue.nextTick(() => {
+                      scrollToBottom();
+                    });
+                  }
+                }
+              });
+              const systemMessage = {
+                id: `msg-${Date.now()}-system`,
+                content: `📣 系统通知：${message.cancelledBy || "对方"}已取消「${message.courseName || "未知课程"}」的预约`,
+                time: Date.now(),
+                isSelf: false,
+                isSystem: true
+              };
+              messages.value.push(systemMessage);
+              const invitationMessages = messages.value.filter(
+                (msg) => {
+                  var _a3, _b2;
+                  return msg.isInvitation && ((_b2 = (_a3 = msg.invitationData) == null ? void 0 : _a3.course) == null ? void 0 : _b2.courseName) === message.courseName;
+                }
+              );
+              if (invitationMessages.length > 0) {
+                invitationMessages.forEach((invMsg) => {
+                  invMsg.invitationStatus = "cancelled";
+                  if (invMsg.invitationData && invMsg.invitationData.order) {
+                    invMsg.invitationData.order.status = 0;
+                  }
+                });
+              }
+              saveLocalMessages();
+              vue.nextTick(() => {
+                scrollToBottom();
+              });
+              return;
+            }
+            if (message.type === "videoKey") {
+              formatAppLog("log", "at pages/chat/chat.vue:936", "收到视频密钥通知:", message);
+              const videoKey = message.videoKey;
+              formatAppLog("log", "at pages/chat/chat.vue:940", "接收到视频密钥:", videoKey);
+              if (videoKey) {
+                uni.setStorageSync(`video_key_${chatInfo.id}`, videoKey);
+              }
+              uni.showModal({
+                title: "授课确认",
+                content: "对方已接受授课邀请，请创建视频会议",
+                showCancel: false,
+                success: (res) => {
+                  if (res.confirm) {
+                    vue.nextTick(() => {
+                      scrollToBottom();
+                    });
+                  }
+                }
+              });
+              const systemMessage = {
+                id: `msg-${Date.now()}-system`,
+                content: `📣 系统通知：对方已接受授课邀请，请创建视频会议`,
+                time: Date.now(),
+                isSelf: false,
+                isSystem: true
+              };
+              messages.value.push(systemMessage);
+              const invitationMessages = messages.value.filter((msg) => msg.isInvitation);
+              if (invitationMessages.length > 0) {
+                invitationMessages.forEach((invMsg) => {
+                  if (invMsg.invitationStatus !== "cancelled") {
+                    invMsg.invitationStatus = "teaching";
+                    if (invMsg.invitationData && invMsg.invitationData.order) {
+                      invMsg.invitationData.order.status = 2;
+                    }
+                    invMsg.invitationData.videoKey = videoKey;
+                  }
+                });
+              }
+              saveLocalMessages();
+              vue.nextTick(() => {
+                scrollToBottom();
+              });
+              return;
+            }
+            if (message.type === "meetingCode") {
+              formatAppLog("log", "at pages/chat/chat.vue:1003", "收到会议码通知:", message);
+              const meetingCode = message.meetingCode;
+              formatAppLog("log", "at pages/chat/chat.vue:1007", "接收到会议码:", meetingCode);
+              const sessionsId = message.sessionsId;
+              uni.showModal({
+                title: "视频会议",
+                content: `视频会议已创建，会议号: ${meetingCode}，授课正在进行中`,
+                showCancel: false,
+                success: (res) => {
+                  if (res.confirm) {
+                    vue.nextTick(() => {
+                      scrollToBottom();
+                    });
+                  }
+                }
+              });
+              const systemMessage = {
+                id: `msg-${Date.now()}-system`,
+                content: `📣 系统通知：视频会议已创建，会议号: ${meetingCode}，授课正在进行中`,
+                time: Date.now(),
+                isSelf: false,
+                isSystem: true
+              };
+              messages.value.push(systemMessage);
+              const invitationMessages = messages.value.filter((msg) => msg.isInvitation);
+              if (invitationMessages.length > 0) {
+                invitationMessages.forEach((invMsg) => {
+                  if (invMsg.invitationStatus !== "cancelled") {
+                    invMsg.invitationData.meetingCode = meetingCode;
+                    invMsg.invitationStatus = "teaching";
+                    if (invMsg.invitationData && invMsg.invitationData.order) {
+                      invMsg.invitationData.order.status = 2;
+                    }
+                  }
+                });
+              }
+              saveLocalMessages();
+              vue.nextTick(() => {
+                scrollToBottom();
+              });
+              return;
+            }
+            if (!message.chatId && !message.sessionId) {
+              formatAppLog("warn", "at pages/chat/chat.vue:1066", "消息格式不正确，缺少chatId或sessionId:", message);
+              return;
+            }
+            const messageChatId = message.chatId || message.sessionId;
+            formatAppLog("log", "at pages/chat/chat.vue:1072", `当前聊天ID: ${chatInfo.id}, 消息chatId: ${messageChatId}`);
+            if (String(messageChatId) === String(chatInfo.id)) {
+              formatAppLog("log", "at pages/chat/chat.vue:1076", "处理当前聊天的消息");
+              if (message.type === "messages_cleared") {
+                formatAppLog("log", "at pages/chat/chat.vue:1080", "收到消息已读通知:", message);
+                return;
+              }
               const chatContent = message.chatMessage || message.lastMessage || message.message || "";
-              formatAppLog("log", "at pages/chat/chat.vue:519", "消息内容:", chatContent);
+              formatAppLog("log", "at pages/chat/chat.vue:1088", "消息内容:", chatContent);
               if (!chatContent) {
-                formatAppLog("warn", "at pages/chat/chat.vue:522", "消息内容为空");
+                formatAppLog("warn", "at pages/chat/chat.vue:1091", "消息内容为空");
                 return;
               }
               const msgFromUserId = message.fromUserId || message.userId || null;
-              formatAppLog("log", "at pages/chat/chat.vue:528", `消息发送者ID: ${msgFromUserId}, 当前用户ID: ${currentUserId.value}`);
+              formatAppLog("log", "at pages/chat/chat.vue:1097", `消息发送者ID: ${msgFromUserId}, 当前用户ID: ${currentUserId.value}`);
               const isSelf = msgFromUserId && String(msgFromUserId) === String(currentUserId.value);
-              formatAppLog("log", "at pages/chat/chat.vue:532", "是否为自己发送的消息:", isSelf);
+              formatAppLog("log", "at pages/chat/chat.vue:1101", "是否为自己发送的消息:", isSelf);
+              const recentMessages = messages.value.slice(-10);
+              const isDuplicate = recentMessages.some((msg) => {
+                const contentMatches = msg.content === chatContent;
+                const senderMatches = isSelf && msg.isSelf || !isSelf && !msg.isSelf && msg.fromUserId === msgFromUserId;
+                const timeClose = Date.now() - msg.time < 1e4;
+                return contentMatches && senderMatches && timeClose;
+              });
+              if (isDuplicate) {
+                formatAppLog("log", "at pages/chat/chat.vue:1118", "检测到重复消息，忽略");
+                return;
+              }
               const newMessage = {
                 id: `msg-${Date.now()}`,
                 content: chatContent,
@@ -3750,32 +4282,278 @@ if (uni.restoreGlobal) {
                 isSelf,
                 fromUserId: msgFromUserId
               };
-              const recentMessages = messages.value.slice(-5);
-              const isDuplicate = isSelf && recentMessages.some(
-                (msg) => msg.isSelf && msg.content === chatContent && Date.now() - msg.time < 5e3
-              );
-              if (isDuplicate) {
-                formatAppLog("log", "at pages/chat/chat.vue:552", "检测到重复消息，忽略");
-                return;
-              }
-              formatAppLog("log", "at pages/chat/chat.vue:556", "添加新消息到聊天列表:", newMessage);
+              formatAppLog("log", "at pages/chat/chat.vue:1130", "添加新消息到聊天列表:", newMessage);
               messages.value.push(newMessage);
               saveLocalMessages();
               vue.nextTick(() => {
                 scrollToBottom();
               });
+              if (!isSelf) {
+                formatAppLog("log", "at pages/chat/chat.vue:1141", "收到新消息，将在10秒后标记为已读");
+                const chatItem = uni.getStorageSync("chat_list") || "[]";
+                const chatList = JSON.parse(chatItem);
+                const currentChat = chatList.find((item) => String(item.id) === String(chatInfo.id));
+                if (currentChat) {
+                  currentChat.unread = (currentChat.unread || 0) + 1;
+                  uni.setStorageSync("chat_list", JSON.stringify(chatList));
+                }
+                setTimeout(async () => {
+                  try {
+                    formatAppLog("log", "at pages/chat/chat.vue:1156", "10秒延迟结束，现在标记消息为已读");
+                    await markAsRead(chatInfo.id);
+                    formatAppLog("log", "at pages/chat/chat.vue:1158", "消息已成功标记为已读");
+                    if (currentChat) {
+                      currentChat.unread = 0;
+                      uni.setStorageSync("chat_list", JSON.stringify(chatList));
+                      formatAppLog("log", "at pages/chat/chat.vue:1164", "本地未读计数已更新为0");
+                    }
+                  } catch (error) {
+                    formatAppLog("error", "at pages/chat/chat.vue:1167", "标记消息为已读失败:", error);
+                  }
+                }, 1e4);
+              }
             } else {
-              formatAppLog("log", "at pages/chat/chat.vue:565", "消息不属于当前聊天，忽略");
+              formatAppLog("log", "at pages/chat/chat.vue:1172", "消息不属于当前聊天，忽略");
             }
           } catch (err) {
-            formatAppLog("error", "at pages/chat/chat.vue:568", "处理WebSocket消息失败:", err);
+            formatAppLog("error", "at pages/chat/chat.vue:1175", "处理WebSocket消息失败:", err);
           }
         });
         wsClient.value.onError((err) => {
-          formatAppLog("error", "at pages/chat/chat.vue:574", "WebSocket连接错误:", err);
+          formatAppLog("error", "at pages/chat/chat.vue:1181", "WebSocket连接错误:", err);
         });
         wsClient.value.connect();
-        formatAppLog("log", "at pages/chat/chat.vue:579", "WebSocket连接已初始化");
+        formatAppLog("log", "at pages/chat/chat.vue:1186", "WebSocket连接已初始化");
+      };
+      const initChatSession = async () => {
+        if (!chatInfo.id && chatInfo.toUserId && chatInfo.courseId) {
+          try {
+            formatAppLog("log", "at pages/chat/chat.vue:1194", "创建新的聊天会话");
+            const sessionData = {
+              toUserId: chatInfo.toUserId,
+              courseId: chatInfo.courseId,
+              message: "您好，我对这门课程很感兴趣，想了解更多信息。"
+              // 默认消息
+            };
+            const res = await createSessions(sessionData);
+            if (res && res.code === 1 && res.data) {
+              formatAppLog("log", "at pages/chat/chat.vue:1203", "聊天会话创建成功:", res);
+              chatInfo.id = res.data;
+              messages.value.push({
+                id: `msg-${Date.now()}`,
+                content: sessionData.message,
+                time: Date.now(),
+                isSelf: true,
+                fromUserId: currentUserId.value
+              });
+              saveLocalMessages();
+              vue.nextTick(() => {
+                scrollToBottom();
+              });
+            } else {
+              formatAppLog("error", "at pages/chat/chat.vue:1220", "创建聊天会话失败:", res);
+              uni.showToast({
+                title: "创建聊天会话失败",
+                icon: "none"
+              });
+            }
+          } catch (err) {
+            formatAppLog("error", "at pages/chat/chat.vue:1227", "创建聊天会话异常:", err);
+            uni.showToast({
+              title: "创建聊天会话失败",
+              icon: "none"
+            });
+          }
+        }
+      };
+      const fetchCourseInfo = async () => {
+        var _a;
+        if (!chatInfo.courseId) {
+          formatAppLog("log", "at pages/chat/chat.vue:1239", "没有课程ID，不加载课程信息");
+          return;
+        }
+        try {
+          courseInfo.loading = true;
+          courseInfo.error = null;
+          formatAppLog("log", "at pages/chat/chat.vue:1247", `获取课程详情，课程ID: ${chatInfo.courseId}`);
+          const res = await getCourseById(chatInfo.courseId);
+          if (res && res.code === 1 && res.data) {
+            formatAppLog("log", "at pages/chat/chat.vue:1251", "获取课程详情成功, 完整响应:", JSON.stringify(res.data));
+            courseInfo.id = res.data.id;
+            courseInfo.userId = res.data.userId;
+            courseInfo.userName = res.data.userName || res.data.teacherName || "未知教师";
+            courseInfo.avatarUrl = res.data.avatarUrl;
+            courseInfo.categoryName = res.data.categoryName || "未分类";
+            courseInfo.courseName = res.data.courseName;
+            courseInfo.description = res.data.description || "暂无描述";
+            courseInfo.imageUrl = res.data.imageUrl;
+            courseInfo.skillcoinPrice = res.data.skillcoinPrice;
+            courseInfo.type = res.data.type || 1;
+            courseInfo.courseType = res.data.courseType || res.data.type || 1;
+            const currentUserId2 = (_a = uni.getStorageSync("userInfo")) == null ? void 0 : _a.id;
+            courseInfo.isTeacher = currentUserId2 && String(currentUserId2) === String(courseInfo.userId);
+            chatInfo.courseName = res.data.courseName;
+            formatAppLog("log", "at pages/chat/chat.vue:1273", "解析后的教师名称:", courseInfo.userName);
+            formatAppLog("log", "at pages/chat/chat.vue:1274", "课程类型:", courseInfo.type, "是否为教师:", courseInfo.isTeacher);
+          } else {
+            formatAppLog("error", "at pages/chat/chat.vue:1276", "获取课程详情失败:", res);
+            courseInfo.error = "获取课程信息失败";
+          }
+        } catch (err) {
+          formatAppLog("error", "at pages/chat/chat.vue:1280", "获取课程详情异常:", err);
+          courseInfo.error = "获取课程信息失败";
+        } finally {
+          courseInfo.loading = false;
+        }
+      };
+      const viewCourseDetail = () => {
+        const courseId = courseInfo.id || chatInfo.courseId;
+        if (!courseId) {
+          uni.showToast({
+            title: "课程信息不完整",
+            icon: "none"
+          });
+          return;
+        }
+        formatAppLog("log", "at pages/chat/chat.vue:1300", `导航到课程详情页，课程ID: ${courseId}`);
+        const params = {
+          id: courseId,
+          title: encodeURIComponent(courseInfo.courseName || chatInfo.courseName || "未知课程"),
+          type: "teach",
+          // 默认为教学类型
+          userName: encodeURIComponent(teacherName.value),
+          price: courseInfo.skillcoinPrice || 0,
+          categoryName: encodeURIComponent(courseInfo.categoryName || ""),
+          image: encodeURIComponent(courseInfo.imageUrl || "")
+        };
+        const queryString = Object.entries(params).filter(([_2, value]) => value !== void 0 && value !== "undefined").map(([key, value]) => `${key}=${value}`).join("&");
+        uni.navigateTo({
+          url: `/pages/item/item?${queryString}`,
+          fail: (err) => {
+            formatAppLog("error", "at pages/chat/chat.vue:1322", "导航到课程详情页失败:", err);
+            uni.showToast({
+              title: "页面跳转失败",
+              icon: "none"
+            });
+          }
+        });
+      };
+      const startTeaching = () => {
+        if (!chatInfo.id) {
+          uni.showToast({
+            title: "聊天会话未初始化",
+            icon: "none"
+          });
+          return;
+        }
+        formatAppLog("log", "at pages/chat/chat.vue:1342", `发起教学，会话ID: ${chatInfo.id}`);
+        uni.showModal({
+          title: "发起教学",
+          content: `确定要为"${courseInfo.courseName || chatInfo.courseName}"课程发起教学吗？`,
+          success: (res) => {
+            if (res.confirm) {
+              inviteCustomer(chatInfo.id).then((res2) => {
+                if (res2 && res2.code === 1) {
+                  uni.showToast({
+                    title: "教学邀请已发送",
+                    icon: "success"
+                  });
+                  const systemMessage = {
+                    id: `msg-${Date.now()}-system`,
+                    content: `📣 系统通知：您已发起「${courseInfo.courseName || chatInfo.courseName}」的教学邀请`,
+                    time: Date.now(),
+                    isSelf: false,
+                    isSystem: true
+                  };
+                  const orderId = res2.data || "";
+                  formatAppLog("log", "at pages/chat/chat.vue:1370", "获取到的订单ID:", orderId);
+                  const orderInfo = {
+                    id: orderId,
+                    // 使用API返回的订单ID
+                    createTime: (/* @__PURE__ */ new Date()).toISOString(),
+                    status: 1,
+                    // 待确认状态
+                    totalAmount: courseInfo.skillcoinPrice || 0
+                  };
+                  const courseData = {
+                    id: courseInfo.id || chatInfo.courseId,
+                    courseName: courseInfo.courseName || chatInfo.courseName,
+                    imageUrl: courseInfo.imageUrl || "",
+                    description: courseInfo.description || "暂无描述",
+                    skillcoinPrice: courseInfo.skillcoinPrice || 0
+                  };
+                  const invitationMessage = {
+                    id: `msg-${Date.now()}-invitation`,
+                    content: "教学邀请卡片",
+                    time: Date.now() + 100,
+                    // 确保排序在系统通知之后
+                    isSelf: false,
+                    isSender: true,
+                    // 标记为发送者，用于隐藏按钮
+                    isInvitation: true,
+                    invitationStatus: "pending",
+                    // 设置初始状态为待确认
+                    invitationData: {
+                      course: courseData,
+                      order: orderInfo
+                    }
+                  };
+                  messages.value.push(systemMessage);
+                  messages.value.push(invitationMessage);
+                  formatAppLog("log", "at pages/chat/chat.vue:1407", "发送的邀请卡片消息:", invitationMessage);
+                  saveLocalMessages();
+                  formatAppLog("log", "at pages/chat/chat.vue:1411", "保存后的邀请消息列表:", messages.value.filter((msg) => msg.isInvitation));
+                  vue.nextTick(() => {
+                    scrollToBottom();
+                  });
+                  const teachingMessage = `请确认您是否有时间参加「${courseInfo.courseName || chatInfo.courseName}」的教学？`;
+                  inputMessage.value = teachingMessage;
+                  handleSendMessage();
+                } else {
+                  uni.showToast({
+                    title: (res2 == null ? void 0 : res2.msg) || "教学邀请失败",
+                    icon: "none"
+                  });
+                }
+              }).catch((err) => {
+                formatAppLog("error", "at pages/chat/chat.vue:1430", "发起教学邀请失败:", err);
+                uni.showToast({
+                  title: "网络错误，请重试",
+                  icon: "none"
+                });
+              });
+            }
+          }
+        });
+      };
+      const formatOrderTime = (timestamp) => {
+        if (!timestamp)
+          return "未知时间";
+        try {
+          let date;
+          if (typeof timestamp === "string") {
+            date = new Date(timestamp);
+            if (isNaN(date.getTime())) {
+              const fixedTimestamp = timestamp.replace(" ", "T");
+              date = new Date(fixedTimestamp);
+            }
+          } else {
+            date = new Date(timestamp);
+          }
+          if (!isNaN(date.getTime())) {
+            const year = date.getFullYear();
+            const month = (date.getMonth() + 1).toString().padStart(2, "0");
+            const day = date.getDate().toString().padStart(2, "0");
+            const hours = date.getHours().toString().padStart(2, "0");
+            const minutes = date.getMinutes().toString().padStart(2, "0");
+            const seconds = date.getSeconds().toString().padStart(2, "0");
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+          }
+          return "时间格式错误";
+        } catch (e2) {
+          formatAppLog("error", "at pages/chat/chat.vue:1474", "格式化订单时间失败:", e2);
+          return "时间格式错误";
+        }
       };
       onLoad((options) => {
         if (options.id) {
@@ -3802,14 +4580,17 @@ if (uni.restoreGlobal) {
           userInfo.name = userInfoStorage.nickname || userInfoStorage.name || "我";
           userInfo.avatar = userInfoStorage.avatarUrl || userInfoStorage.avatar || userInfo.avatar;
           currentUserId.value = userInfoStorage.id;
-          formatAppLog("log", "at pages/chat/chat.vue:610", "当前用户信息:", userInfo);
+          formatAppLog("log", "at pages/chat/chat.vue:1507", "当前用户信息:", userInfo);
         }
-        formatAppLog("log", "at pages/chat/chat.vue:613", "聊天信息:", chatInfo);
+        formatAppLog("log", "at pages/chat/chat.vue:1510", "聊天信息:", chatInfo);
         uni.setNavigationBarTitle({
           title: chatInfo.name
         });
-        loadChatHistory();
-        initWebSocket();
+        fetchCourseInfo();
+        initChatSession().then(() => {
+          loadChatHistory();
+          initWebSocket();
+        });
       });
       onUnload(() => {
         saveLocalMessages();
@@ -3817,7 +4598,154 @@ if (uni.restoreGlobal) {
           wsClient.value.resetCallbacks();
         }
       });
-      const __returned__ = { chatInfo, userInfo, messages, inputMessage, scrollToMessage, isLoading, messageInput, inputFocus, showEmojiPanel, wsClient, currentUserId, emojiList, getLocalMessages, saveLocalMessages, loadUnreadMessages, loadChatHistory, sendMessageToServer, handleSendMessage, scrollToBottom, handleBack, showTimeDivider, formatChatTime, toggleEmojiPanel, insertEmoji, initWebSocket, ref: vue.ref, reactive: vue.reactive, onMounted: vue.onMounted, computed: vue.computed, nextTick: vue.nextTick, get onLoad() {
+      const handleCancelReservation = (msg) => {
+        var _a;
+        if (!chatInfo.id) {
+          uni.showToast({
+            title: "聊天会话未初始化",
+            icon: "none"
+          });
+          return;
+        }
+        uni.showModal({
+          title: "取消预约",
+          content: `确定要取消「${((_a = msg.invitationData.course) == null ? void 0 : _a.courseName) || "未知课程"}」的预约吗？订单和会话中的消息将被删除。`,
+          success: (res) => {
+            if (res.confirm) {
+              uni.showLoading({
+                title: "取消中..."
+              });
+              cancelReservation(chatInfo.id).then((res2) => {
+                var _a2, _b, _c;
+                uni.hideLoading();
+                if (res2 && res2.code === 1) {
+                  uni.showToast({
+                    title: "预约已取消",
+                    icon: "success"
+                  });
+                  const systemMessage = {
+                    id: `msg-${Date.now()}-system`,
+                    content: `📣 系统通知：您已取消「${((_a2 = msg.invitationData.course) == null ? void 0 : _a2.courseName) || "未知课程"}」的预约`,
+                    time: Date.now(),
+                    isSelf: false,
+                    isSystem: true
+                  };
+                  messages.value.push(systemMessage);
+                  msg.invitationData.order.status = 0;
+                  msg.invitationStatus = "cancelled";
+                  saveLocalMessages();
+                  vue.nextTick(() => {
+                    scrollToBottom();
+                  });
+                  const cancelMessage = {
+                    id: `msg-${Date.now()}`,
+                    content: `我已取消「${((_b = msg.invitationData.course) == null ? void 0 : _b.courseName) || "未知课程"}」的预约。`,
+                    time: Date.now() + 200,
+                    // 确保排序在系统通知之后
+                    isSelf: true,
+                    // 标记为自己发送的消息
+                    fromUserId: currentUserId.value
+                  };
+                  messages.value.push(cancelMessage);
+                  saveLocalMessages();
+                  vue.nextTick(() => {
+                    scrollToBottom();
+                  });
+                  sendMessageToServer(`我已取消「${((_c = msg.invitationData.course) == null ? void 0 : _c.courseName) || "未知课程"}」的预约。`);
+                } else {
+                  uni.showToast({
+                    title: (res2 == null ? void 0 : res2.msg) || "取消预约失败",
+                    icon: "none"
+                  });
+                }
+              }).catch((err) => {
+                uni.hideLoading();
+                formatAppLog("error", "at pages/chat/chat.vue:1621", "取消预约失败:", err);
+                uni.showToast({
+                  title: "网络错误，请重试",
+                  icon: "none"
+                });
+              });
+            }
+          }
+        });
+      };
+      const handleAcceptLectures = (msg) => {
+        var _a;
+        if (!chatInfo.id) {
+          uni.showToast({
+            title: "聊天会话未初始化",
+            icon: "none"
+          });
+          return;
+        }
+        uni.showModal({
+          title: "确认授课",
+          content: `确定要接受「${((_a = msg.invitationData.course) == null ? void 0 : _a.courseName) || "未知课程"}」的授课邀请吗？`,
+          success: (res) => {
+            if (res.confirm) {
+              uni.showLoading({
+                title: "处理中..."
+              });
+              acceptLectures(chatInfo.id).then((res2) => {
+                var _a2, _b, _c;
+                uni.hideLoading();
+                if (res2 && res2.code === 1) {
+                  const videoKey = res2.data;
+                  formatAppLog("log", "at pages/chat/chat.vue:1660", "获取到视频密钥:", videoKey);
+                  if (videoKey) {
+                    uni.setStorageSync(`video_key_${chatInfo.id}`, videoKey);
+                    msg.invitationData.videoKey = videoKey;
+                  }
+                  uni.showToast({
+                    title: "已确认授课",
+                    icon: "success"
+                  });
+                  const systemMessage = {
+                    id: `msg-${Date.now()}-system`,
+                    content: `📣 系统通知：您已确认「${((_a2 = msg.invitationData.course) == null ? void 0 : _a2.courseName) || "未知课程"}」的授课邀请，等待授课人创建视频会议`,
+                    time: Date.now(),
+                    isSelf: false,
+                    isSystem: true
+                  };
+                  messages.value.push(systemMessage);
+                  msg.invitationData.order.status = 2;
+                  msg.invitationStatus = "teaching";
+                  saveLocalMessages();
+                  const acceptMessage = {
+                    id: `msg-${Date.now()}`,
+                    content: `我已确认「${((_b = msg.invitationData.course) == null ? void 0 : _b.courseName) || "未知课程"}」的授课邀请，请创建视频会议。视频密钥：${videoKey}`,
+                    time: Date.now() + 200,
+                    // 确保排序在系统通知之后
+                    isSelf: true,
+                    // 标记为自己发送的消息
+                    fromUserId: currentUserId.value
+                  };
+                  messages.value.push(acceptMessage);
+                  saveLocalMessages();
+                  vue.nextTick(() => {
+                    scrollToBottom();
+                  });
+                  sendMessageToServer(`我已确认「${((_c = msg.invitationData.course) == null ? void 0 : _c.courseName) || "未知课程"}」的授课邀请，请创建视频会议。视频密钥：${videoKey}`);
+                } else {
+                  uni.showToast({
+                    title: (res2 == null ? void 0 : res2.msg) || "确认授课失败",
+                    icon: "none"
+                  });
+                }
+              }).catch((err) => {
+                uni.hideLoading();
+                formatAppLog("error", "at pages/chat/chat.vue:1722", "确认授课失败:", err);
+                uni.showToast({
+                  title: "网络错误，请重试",
+                  icon: "none"
+                });
+              });
+            }
+          }
+        });
+      };
+      const __returned__ = { chatInfo, userInfo, courseInfo, teacherName, messages, inputMessage, scrollToMessage, isLoading, messageInput, inputFocus, showEmojiPanel, wsClient, currentUserId, emojiList, getLocalMessages, saveLocalMessages, loadUnreadMessages, loadChatHistory, loadMoreMessages, sendMessageToServer, handleSendMessage, scrollToBottom, handleBack, showTimeDivider, formatChatTime, toggleEmojiPanel, insertEmoji, initWebSocket, initChatSession, fetchCourseInfo, viewCourseDetail, startTeaching, formatOrderTime, handleCancelReservation, handleAcceptLectures, ref: vue.ref, reactive: vue.reactive, onMounted: vue.onMounted, computed: vue.computed, nextTick: vue.nextTick, get onLoad() {
         return onLoad;
       }, get onShow() {
         return onShow;
@@ -3833,6 +4761,16 @@ if (uni.restoreGlobal) {
         return getUnreadChatRecords;
       }, get markAsRead() {
         return markAsRead;
+      }, get createSessions() {
+        return createSessions;
+      }, get inviteCustomer() {
+        return inviteCustomer;
+      }, get cancelReservation() {
+        return cancelReservation;
+      }, get acceptLectures() {
+        return acceptLectures;
+      }, get getCourseById() {
+        return getCourseById;
       } };
       Object.defineProperty(__returned__, "__isScriptSetup", { enumerable: false, value: true });
       return __returned__;
@@ -3845,13 +4783,98 @@ if (uni.restoreGlobal) {
         class: "message-list",
         "scroll-y": "",
         "scroll-into-view": $setup.scrollToMessage,
-        onScrolltoupper: _cache[0] || (_cache[0] = (...args) => _ctx.loadMoreMessages && _ctx.loadMoreMessages(...args)),
+        onScrolltoupper: $setup.loadMoreMessages,
         "scroll-with-animation": "",
         ref: "messageScroll"
       }, [
+        vue.createCommentVNode(" 课程信息卡片 "),
+        $setup.chatInfo.courseId && !$setup.courseInfo.loading ? (vue.openBlock(), vue.createElementBlock("view", {
+          key: 0,
+          class: "course-card"
+        }, [
+          vue.createElementVNode("view", { class: "course-card-content" }, [
+            vue.createCommentVNode(" 课程图片 "),
+            vue.createElementVNode("image", {
+              class: "course-image",
+              src: $setup.courseInfo.imageUrl || "/static/placeholder.png",
+              mode: "aspectFill"
+            }, null, 8, ["src"]),
+            vue.createCommentVNode(" 课程信息 "),
+            vue.createElementVNode("view", { class: "course-info" }, [
+              vue.createElementVNode(
+                "text",
+                { class: "course-name" },
+                vue.toDisplayString($setup.courseInfo.courseName || $setup.chatInfo.courseName),
+                1
+                /* TEXT */
+              ),
+              vue.createElementVNode("view", { class: "course-meta" }, [
+                vue.createElementVNode(
+                  "text",
+                  { class: "course-category" },
+                  vue.toDisplayString($setup.courseInfo.categoryName),
+                  1
+                  /* TEXT */
+                ),
+                $setup.courseInfo.skillcoinPrice > 0 ? (vue.openBlock(), vue.createElementBlock(
+                  "text",
+                  {
+                    key: 0,
+                    class: "course-price"
+                  },
+                  vue.toDisplayString($setup.courseInfo.skillcoinPrice) + " 技能币",
+                  1
+                  /* TEXT */
+                )) : (vue.openBlock(), vue.createElementBlock("text", {
+                  key: 1,
+                  class: "course-price-free"
+                }, "免费"))
+              ]),
+              vue.createElementVNode("text", { class: "course-teacher" }, [
+                vue.createElementVNode("text", { class: "teacher-label" }, "教师:"),
+                vue.createElementVNode(
+                  "text",
+                  { class: "teacher-name" },
+                  vue.toDisplayString($setup.teacherName),
+                  1
+                  /* TEXT */
+                )
+              ])
+            ]),
+            vue.createCommentVNode(" 按钮区域 "),
+            vue.createElementVNode("view", { class: "course-buttons" }, [
+              vue.createCommentVNode(" 发起教学按钮 - 仅在当前用户是教师且课程类型为教授时显示 "),
+              $setup.courseInfo.isTeacher && ($setup.courseInfo.type === 1 || $setup.courseInfo.courseType === 1) ? (vue.openBlock(), vue.createElementBlock("view", {
+                key: 0,
+                class: "start-teaching-btn",
+                onClick: $setup.startTeaching
+              }, [
+                vue.createElementVNode("text", { class: "btn-text" }, "发起教学")
+              ])) : vue.createCommentVNode("v-if", true),
+              vue.createCommentVNode(" 查看按钮 "),
+              vue.createElementVNode("view", {
+                class: "view-course-btn",
+                onClick: $setup.viewCourseDetail
+              }, [
+                vue.createElementVNode("text", { class: "btn-text" }, "查看")
+              ])
+            ])
+          ])
+        ])) : $setup.courseInfo.loading ? (vue.openBlock(), vue.createElementBlock(
+          vue.Fragment,
+          { key: 1 },
+          [
+            vue.createCommentVNode(" 课程信息加载中 "),
+            vue.createElementVNode("view", { class: "course-card-loading" }, [
+              vue.createElementVNode("text", null, "加载课程信息...")
+            ])
+          ],
+          2112
+          /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
+        )) : vue.createCommentVNode("v-if", true),
         vue.createCommentVNode(" 加载更多提示 "),
         $setup.isLoading ? (vue.openBlock(), vue.createElementBlock("view", {
-          key: 0,
+          key: 2,
           class: "loading-more"
         }, [
           vue.createElementVNode("text", null, "加载更多消息...")
@@ -3861,6 +4884,7 @@ if (uni.restoreGlobal) {
           vue.Fragment,
           null,
           vue.renderList($setup.messages, (msg, index) => {
+            var _a, _b, _c, _d, _e2, _f;
             return vue.openBlock(), vue.createElementBlock("view", {
               class: "message-item",
               key: index,
@@ -3883,33 +4907,172 @@ if (uni.restoreGlobal) {
               vue.createElementVNode(
                 "view",
                 {
-                  class: vue.normalizeClass(["message-content", { "message-self": msg.isSelf }])
+                  class: vue.normalizeClass(["message-content", { "message-self": msg.isSelf, "message-system": msg.isSystem }])
                 },
                 [
-                  vue.createCommentVNode(" 头像 "),
-                  vue.createElementVNode("image", {
+                  vue.createCommentVNode(" 头像 - 系统消息不显示头像 "),
+                  !msg.isSystem && !msg.isInvitation ? (vue.openBlock(), vue.createElementBlock("image", {
+                    key: 0,
                     class: "avatar",
                     src: msg.isSelf ? $setup.userInfo.avatar : $setup.chatInfo.avatar,
                     mode: "aspectFill"
-                  }, null, 8, ["src"]),
+                  }, null, 8, ["src"])) : vue.createCommentVNode("v-if", true),
                   vue.createCommentVNode(" 消息内容 "),
-                  vue.createElementVNode(
+                  !msg.isInvitation ? (vue.openBlock(), vue.createElementBlock(
                     "view",
                     {
-                      class: vue.normalizeClass(["bubble", { "bubble-self": msg.isSelf }])
+                      key: 1,
+                      class: vue.normalizeClass(["bubble", { "bubble-self": msg.isSelf, "bubble-system": msg.isSystem }])
                     },
                     [
                       vue.createElementVNode(
                         "text",
-                        { class: "message-text" },
+                        {
+                          class: vue.normalizeClass(["message-text", { "system-text": msg.isSystem }])
+                        },
                         vue.toDisplayString(msg.content),
-                        1
-                        /* TEXT */
+                        3
+                        /* TEXT, CLASS */
                       )
                     ],
                     2
                     /* CLASS */
-                  )
+                  )) : (vue.openBlock(), vue.createElementBlock(
+                    vue.Fragment,
+                    { key: 2 },
+                    [
+                      vue.createCommentVNode(" 教学邀请卡片 "),
+                      vue.createElementVNode(
+                        "view",
+                        {
+                          class: vue.normalizeClass(["invitation-card", { "cancelled": msg.invitationStatus === "cancelled", "teaching": msg.invitationStatus === "teaching" }])
+                        },
+                        [
+                          vue.createElementVNode("view", { class: "invitation-header" }, [
+                            vue.createElementVNode("text", { class: "invitation-title" }, "🎓 教学邀请"),
+                            vue.createElementVNode(
+                              "text",
+                              {
+                                class: vue.normalizeClass(["invitation-status", {
+                                  "status-cancelled": msg.invitationStatus === "cancelled",
+                                  "status-teaching": msg.invitationStatus === "teaching",
+                                  "status-active": msg.invitationData.meetingCode
+                                }])
+                              },
+                              vue.toDisplayString(msg.invitationStatus === "cancelled" ? "已取消" : msg.invitationData.meetingCode ? "授课进行中" : msg.invitationStatus === "teaching" ? "等待视频会议" : "待确认"),
+                              3
+                              /* TEXT, CLASS */
+                            )
+                          ]),
+                          vue.createElementVNode("view", { class: "invitation-course-info" }, [
+                            vue.createElementVNode("image", {
+                              class: "invitation-course-image",
+                              src: ((_a = msg.invitationData.course) == null ? void 0 : _a.imageUrl) || "/static/placeholder.png",
+                              mode: "aspectFill"
+                            }, null, 8, ["src"]),
+                            vue.createElementVNode("view", { class: "invitation-course-details" }, [
+                              vue.createElementVNode(
+                                "text",
+                                { class: "invitation-course-name" },
+                                vue.toDisplayString(((_b = msg.invitationData.course) == null ? void 0 : _b.courseName) || "未知课程"),
+                                1
+                                /* TEXT */
+                              ),
+                              vue.createElementVNode(
+                                "text",
+                                { class: "invitation-course-price" },
+                                vue.toDisplayString(((_c = msg.invitationData.course) == null ? void 0 : _c.skillcoinPrice) || 0) + " 技能币",
+                                1
+                                /* TEXT */
+                              )
+                            ])
+                          ]),
+                          vue.createElementVNode("view", { class: "invitation-order-info" }, [
+                            vue.createElementVNode("view", { class: "invitation-info-item" }, [
+                              vue.createElementVNode("text", { class: "invitation-info-label" }, "订单编号:"),
+                              vue.createElementVNode(
+                                "text",
+                                { class: "invitation-info-value" },
+                                vue.toDisplayString(((_d = msg.invitationData.order) == null ? void 0 : _d.id) || "暂无"),
+                                1
+                                /* TEXT */
+                              )
+                            ]),
+                            vue.createElementVNode("view", { class: "invitation-info-item" }, [
+                              vue.createElementVNode("text", { class: "invitation-info-label" }, "创建时间:"),
+                              vue.createElementVNode(
+                                "text",
+                                { class: "invitation-info-value" },
+                                vue.toDisplayString($setup.formatOrderTime((_e2 = msg.invitationData.order) == null ? void 0 : _e2.createTime)),
+                                1
+                                /* TEXT */
+                              )
+                            ]),
+                            vue.createElementVNode("view", { class: "invitation-info-item" }, [
+                              vue.createElementVNode("text", { class: "invitation-info-label" }, "课程描述:"),
+                              vue.createElementVNode(
+                                "text",
+                                { class: "invitation-info-value description" },
+                                vue.toDisplayString(((_f = msg.invitationData.course) == null ? void 0 : _f.description) || "暂无课程描述"),
+                                1
+                                /* TEXT */
+                              )
+                            ]),
+                            vue.createCommentVNode(" 添加视频密钥显示，仅在授课中状态显示 "),
+                            msg.invitationStatus === "teaching" && msg.invitationData.videoKey ? (vue.openBlock(), vue.createElementBlock("view", {
+                              key: 0,
+                              class: "invitation-info-item"
+                            }, [
+                              vue.createElementVNode("text", { class: "invitation-info-label" }, "视频密钥:"),
+                              vue.createElementVNode(
+                                "text",
+                                { class: "invitation-info-value video-key" },
+                                vue.toDisplayString(msg.invitationData.videoKey),
+                                1
+                                /* TEXT */
+                              )
+                            ])) : vue.createCommentVNode("v-if", true),
+                            vue.createCommentVNode(" 添加会议码显示 "),
+                            msg.invitationData.meetingCode ? (vue.openBlock(), vue.createElementBlock("view", {
+                              key: 1,
+                              class: "invitation-info-item"
+                            }, [
+                              vue.createElementVNode("text", { class: "invitation-info-label" }, "会议号:"),
+                              vue.createElementVNode(
+                                "text",
+                                { class: "invitation-info-value meeting-code" },
+                                vue.toDisplayString(msg.invitationData.meetingCode),
+                                1
+                                /* TEXT */
+                              )
+                            ])) : vue.createCommentVNode("v-if", true)
+                          ]),
+                          vue.createCommentVNode(" 操作按钮 - 只有接收方能看到，且只在未取消和未授课状态下显示 "),
+                          !msg.isSender && !$setup.courseInfo.isTeacher && msg.invitationStatus !== "cancelled" && msg.invitationStatus !== "teaching" ? (vue.openBlock(), vue.createElementBlock("view", {
+                            key: 0,
+                            class: "invitation-actions"
+                          }, [
+                            vue.createElementVNode("view", {
+                              class: "invitation-action-btn cancel-btn",
+                              onClick: ($event) => $setup.handleCancelReservation(msg)
+                            }, [
+                              vue.createElementVNode("text", null, "取消预约")
+                            ], 8, ["onClick"]),
+                            vue.createElementVNode("view", {
+                              class: "invitation-action-btn confirm-btn",
+                              onClick: ($event) => $setup.handleAcceptLectures(msg)
+                            }, [
+                              vue.createElementVNode("text", null, "确认授课")
+                            ], 8, ["onClick"])
+                          ])) : vue.createCommentVNode("v-if", true)
+                        ],
+                        2
+                        /* CLASS */
+                      )
+                    ],
+                    2112
+                    /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
+                  ))
                 ],
                 2
                 /* CLASS */
@@ -3927,7 +5090,7 @@ if (uni.restoreGlobal) {
         vue.createElementVNode("view", { class: "input-box" }, [
           vue.withDirectives(vue.createElementVNode("input", {
             class: "message-input",
-            "onUpdate:modelValue": _cache[1] || (_cache[1] = ($event) => $setup.inputMessage = $event),
+            "onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => $setup.inputMessage = $event),
             placeholder: "请输入消息...",
             "confirm-type": "send",
             onConfirm: $setup.handleSendMessage,
@@ -3987,110 +5150,185 @@ if (uni.restoreGlobal) {
   }
   const PagesChatChat = /* @__PURE__ */ _export_sfc(_sfc_main$h, [["render", _sfc_render$g], ["__file", "D:/vue/skilio-uni-app/pages/chat/chat.vue"]]);
   const _sfc_main$g = {
-    data() {
-      return {
-        activeTab: "all",
-        filterIndex: 0,
-        source: "",
-        teachList: [
-          // 示例数据
-          {
-            id: 1,
-            skill: "Vue.js前端开发",
-            matchRate: 98,
-            tags: ["前端开发", "Vue.js"],
-            avatar: "https://randomuser.me/api/portraits/men/32.jpg",
-            name: "陈小明",
-            bio: "计算机专业学生，希望系统学习Vue.js框架"
-          }
-        ],
-        learnList: [],
-        showEmpty: false,
-        pageTitle: "",
-        pageDescription: ""
+    __name: "matching",
+    setup(__props, { expose: __expose }) {
+      __expose();
+      const activeTab = vue.ref("all");
+      const filterIndex = vue.ref(0);
+      const source = vue.ref("");
+      const teachList = vue.ref([]);
+      const learnList = vue.ref([]);
+      const showEmpty = vue.ref(false);
+      const pageTitle = vue.ref("");
+      const pageDescription = vue.ref("");
+      const searchKeyword = vue.ref("");
+      const categoryId = vue.ref(null);
+      const generateMatchRate = () => {
+        return Math.floor(Math.random() * 30) + 70;
       };
-    },
-    onLoad(options) {
-      if (options.tab) {
-        this.activeTab = options.tab;
-      }
-      if (options.source) {
-        this.source = options.source;
-        this.setPageHeaderBySource(options.source);
-        this.loadDataBySource(options.source);
-      } else {
-        this.setDefaultPageHeader();
-        this.loadDefaultData();
-      }
-    },
-    methods: {
-      // 根据来源设置页面标题和描述
-      setPageHeaderBySource(source) {
-        if (source === "recommended") {
-          this.pageTitle = "推荐技能匹配";
-          this.pageDescription = "为你精选的推荐技能和优质导师";
-        } else if (source === "popular") {
-          this.pageTitle = "热门想学技能";
-          this.pageDescription = "当前最受欢迎的学习需求";
-        } else {
-          this.setDefaultPageHeader();
+      const splitTags = (categoryName) => {
+        if (!categoryName)
+          return ["技能"];
+        return [categoryName];
+      };
+      const processCoursesData = (courses, type) => {
+        if (!courses || !courses.length)
+          return [];
+        return courses.map((course) => {
+          const matchRate = generateMatchRate();
+          const tags = splitTags(course.categoryName);
+          return {
+            id: course.id,
+            skill: course.courseName,
+            matchRate,
+            tags,
+            avatar: course.userAvatar || "https://randomuser.me/api/portraits/men/32.jpg",
+            name: course.userName || "未知用户",
+            bio: course.description || "暂无介绍",
+            type: type === 1 ? "teach" : "learn",
+            imageUrl: course.imageUrl,
+            price: course.skillcoinPrice || 10,
+            categoryId: course.categoryId,
+            categoryName: course.categoryName
+          };
+        });
+      };
+      const loadRecommendedData = async () => {
+        try {
+          if (activeTab.value === "all" || activeTab.value === "teach") {
+            const teachRes = await getRecommendedCourses(1, categoryId.value, searchKeyword.value);
+            if (teachRes && teachRes.code === 1 && teachRes.data) {
+              teachList.value = processCoursesData(teachRes.data, 1);
+            } else {
+              formatAppLog("error", "at pages/matching/matching.vue:225", '获取"我能教"课程列表失败', teachRes);
+              teachList.value = [];
+            }
+          }
+          if (activeTab.value === "all" || activeTab.value === "learn") {
+            const learnRes = await getRecommendedCourses(0, categoryId.value, searchKeyword.value);
+            if (learnRes && learnRes.code === 1 && learnRes.data) {
+              learnList.value = processCoursesData(learnRes.data, 0);
+            } else {
+              formatAppLog("error", "at pages/matching/matching.vue:235", '获取"想学习"课程列表失败', learnRes);
+              learnList.value = [];
+            }
+          }
+          checkEmptyState();
+        } catch (error) {
+          formatAppLog("error", "at pages/matching/matching.vue:243", "加载推荐数据失败", error);
+          showEmpty.value = true;
         }
-      },
-      // 设置默认页面标题和描述
-      setDefaultPageHeader() {
-        this.pageTitle = "为你找到的技能匹配";
-        this.pageDescription = "根据你的技能需求和偏好推荐以下匹配";
-      },
-      // 根据来源加载相应的数据
-      loadDataBySource(source) {
-        if (source === "recommended") {
-          this.loadRecommendedData();
-        } else if (source === "popular") {
-          this.loadPopularData();
-        } else {
-          this.loadDefaultData();
+      };
+      const loadPopularData = async () => {
+        try {
+          const learnRes = await getRecommendedCourses(0, categoryId.value, searchKeyword.value);
+          if (learnRes && learnRes.code === 1 && learnRes.data) {
+            learnList.value = processCoursesData(learnRes.data, 0);
+            if (activeTab.value === "all") {
+              teachList.value = [];
+            }
+          } else {
+            formatAppLog("error", "at pages/matching/matching.vue:260", "获取热门想学课程列表失败", learnRes);
+            learnList.value = [];
+          }
+          checkEmptyState();
+        } catch (error) {
+          formatAppLog("error", "at pages/matching/matching.vue:267", "加载热门数据失败", error);
+          showEmpty.value = true;
         }
-      },
-      // 加载推荐数据
-      loadRecommendedData() {
-        formatAppLog("log", "at pages/matching/matching.vue:212", "Loading recommended data...");
-      },
-      // 加载热门数据
-      loadPopularData() {
-        formatAppLog("log", "at pages/matching/matching.vue:218", "Loading popular data...");
-      },
-      // 加载默认数据
-      loadDefaultData() {
-        formatAppLog("log", "at pages/matching/matching.vue:224", "Loading default data...");
-      },
-      switchTab(tab) {
-        this.activeTab = tab;
-        this.checkEmptyState();
-      },
-      selectFilter(index) {
-        this.filterIndex = index;
-        this.checkEmptyState();
-      },
-      checkEmptyState() {
-        this.showEmpty = false;
-      },
-      navigateToDetail(item) {
+      };
+      const loadDefaultData = async () => {
+        await loadRecommendedData();
+      };
+      const setPageHeaderBySource = (sourceValue) => {
+        if (sourceValue === "recommended") {
+          pageTitle.value = "推荐技能匹配";
+          pageDescription.value = "为你精选的推荐技能和优质导师";
+        } else if (sourceValue === "popular") {
+          pageTitle.value = "热门想学技能";
+          pageDescription.value = "当前最受欢迎的学习需求";
+        } else {
+          setDefaultPageHeader();
+        }
+      };
+      const setDefaultPageHeader = () => {
+        pageTitle.value = "为你找到的技能匹配";
+        pageDescription.value = "根据你的技能需求和偏好推荐以下匹配";
+      };
+      const loadDataBySource = (sourceValue) => {
+        if (sourceValue === "recommended") {
+          loadRecommendedData();
+        } else if (sourceValue === "popular") {
+          loadPopularData();
+        } else {
+          loadDefaultData();
+        }
+      };
+      const switchTab = (tab) => {
+        activeTab.value = tab;
+        loadDataBySource(source.value);
+      };
+      const selectFilter = async (index) => {
+        filterIndex.value = index;
+        await loadDataBySource(source.value);
+      };
+      const checkEmptyState = () => {
+        if (activeTab.value === "all") {
+          showEmpty.value = teachList.value.length === 0 && learnList.value.length === 0;
+        } else if (activeTab.value === "teach") {
+          showEmpty.value = teachList.value.length === 0;
+        } else {
+          showEmpty.value = learnList.value.length === 0;
+        }
+      };
+      const navigateToDetail = (item) => {
         uni.navigateTo({
-          url: `/pages/skill/detail?id=${item.id}&type=${item.type}`
+          url: `/pages/item/item?id=${item.id}&title=${encodeURIComponent(item.skill)}&type=${item.type}&imageUrl=${encodeURIComponent(item.imageUrl || "")}&userImage=${encodeURIComponent(item.avatar)}&userName=${encodeURIComponent(item.name)}&price=${item.price}&description=${encodeURIComponent(item.bio)}${item.categoryId ? `&categoryId=${item.categoryId}` : ""}${item.categoryName ? `&categoryName=${encodeURIComponent(item.categoryName)}` : ""}`
         });
-      },
-      viewDetail(item) {
-      },
-      contactUser(item) {
+      };
+      const viewDetail = (item) => {
+        navigateToDetail(item);
+      };
+      const contactUser = (item) => {
         uni.navigateTo({
-          url: `/pages/chat/contact?id=${item.id}`
+          url: `/pages/chat/contact?id=${item.id}&name=${encodeURIComponent(item.name)}&avatar=${encodeURIComponent(item.avatar)}`
         });
-      },
-      publishSkill() {
+      };
+      const publishSkill = () => {
         uni.navigateTo({
-          url: "/pages/skill/publish"
+          url: "/pages/release/release"
         });
-      }
+      };
+      vue.watch([activeTab, teachList, learnList], () => {
+        checkEmptyState();
+      });
+      onLoad((options) => {
+        formatAppLog("log", "at pages/matching/matching.vue:366", "Matching page options:", options);
+        if (options.tab) {
+          activeTab.value = options.tab;
+        }
+        if (options.categoryId) {
+          categoryId.value = parseInt(options.categoryId);
+        }
+        if (options.keyword) {
+          searchKeyword.value = options.keyword;
+        }
+        if (options.source) {
+          source.value = options.source;
+          setPageHeaderBySource(options.source);
+          loadDataBySource(options.source);
+        } else {
+          setDefaultPageHeader();
+          loadDefaultData();
+        }
+      });
+      const __returned__ = { activeTab, filterIndex, source, teachList, learnList, showEmpty, pageTitle, pageDescription, searchKeyword, categoryId, generateMatchRate, splitTags, processCoursesData, loadRecommendedData, loadPopularData, loadDefaultData, setPageHeaderBySource, setDefaultPageHeader, loadDataBySource, switchTab, selectFilter, checkEmptyState, navigateToDetail, viewDetail, contactUser, publishSkill, ref: vue.ref, computed: vue.computed, watch: vue.watch, get onLoad() {
+        return onLoad;
+      }, get getRecommendedCourses() {
+        return getRecommendedCourses;
+      } };
+      Object.defineProperty(__returned__, "__isScriptSetup", { enumerable: false, value: true });
+      return __returned__;
     }
   };
   function _sfc_render$f(_ctx, _cache, $props, $setup, $data, $options) {
@@ -4100,14 +5338,14 @@ if (uni.restoreGlobal) {
         vue.createElementVNode(
           "text",
           { class: "page-title" },
-          vue.toDisplayString($data.pageTitle),
+          vue.toDisplayString($setup.pageTitle),
           1
           /* TEXT */
         ),
         vue.createElementVNode(
           "text",
           { class: "page-description" },
-          vue.toDisplayString($data.pageDescription),
+          vue.toDisplayString($setup.pageDescription),
           1
           /* TEXT */
         )
@@ -4122,8 +5360,8 @@ if (uni.restoreGlobal) {
         vue.createElementVNode(
           "text",
           {
-            class: vue.normalizeClass(["match-tab", { active: $data.activeTab === "all" }]),
-            onClick: _cache[0] || (_cache[0] = ($event) => $options.switchTab("all"))
+            class: vue.normalizeClass(["match-tab", { active: $setup.activeTab === "all" }]),
+            onClick: _cache[0] || (_cache[0] = ($event) => $setup.switchTab("all"))
           },
           "全部",
           2
@@ -4132,8 +5370,8 @@ if (uni.restoreGlobal) {
         vue.createElementVNode(
           "text",
           {
-            class: vue.normalizeClass(["match-tab", { active: $data.activeTab === "teach" }]),
-            onClick: _cache[1] || (_cache[1] = ($event) => $options.switchTab("teach"))
+            class: vue.normalizeClass(["match-tab", { active: $setup.activeTab === "teach" }]),
+            onClick: _cache[1] || (_cache[1] = ($event) => $setup.switchTab("teach"))
           },
           "我能教",
           2
@@ -4142,8 +5380,8 @@ if (uni.restoreGlobal) {
         vue.createElementVNode(
           "text",
           {
-            class: vue.normalizeClass(["match-tab", { active: $data.activeTab === "learn" }]),
-            onClick: _cache[2] || (_cache[2] = ($event) => $options.switchTab("learn"))
+            class: vue.normalizeClass(["match-tab", { active: $setup.activeTab === "learn" }]),
+            onClick: _cache[2] || (_cache[2] = ($event) => $setup.switchTab("learn"))
           },
           "想学习",
           2
@@ -4161,8 +5399,8 @@ if (uni.restoreGlobal) {
           vue.createElementVNode(
             "text",
             {
-              class: vue.normalizeClass(["filter-option", { active: $data.filterIndex === 0 }]),
-              onClick: _cache[3] || (_cache[3] = ($event) => $options.selectFilter(0))
+              class: vue.normalizeClass(["filter-option", { active: $setup.filterIndex === 0 }]),
+              onClick: _cache[3] || (_cache[3] = ($event) => $setup.selectFilter(0))
             },
             "全部",
             2
@@ -4171,8 +5409,8 @@ if (uni.restoreGlobal) {
           vue.createElementVNode(
             "text",
             {
-              class: vue.normalizeClass(["filter-option", { active: $data.filterIndex === 1 }]),
-              onClick: _cache[4] || (_cache[4] = ($event) => $options.selectFilter(1))
+              class: vue.normalizeClass(["filter-option", { active: $setup.filterIndex === 1 }]),
+              onClick: _cache[4] || (_cache[4] = ($event) => $setup.selectFilter(1))
             },
             [
               vue.createElementVNode("text", { class: "filter-icon" }, "⚡"),
@@ -4184,8 +5422,8 @@ if (uni.restoreGlobal) {
           vue.createElementVNode(
             "text",
             {
-              class: vue.normalizeClass(["filter-option", { active: $data.filterIndex === 2 }]),
-              onClick: _cache[5] || (_cache[5] = ($event) => $options.selectFilter(2))
+              class: vue.normalizeClass(["filter-option", { active: $setup.filterIndex === 2 }]),
+              onClick: _cache[5] || (_cache[5] = ($event) => $setup.selectFilter(2))
             },
             [
               vue.createElementVNode("text", { class: "filter-icon" }, "⭐"),
@@ -4197,8 +5435,8 @@ if (uni.restoreGlobal) {
           vue.createElementVNode(
             "text",
             {
-              class: vue.normalizeClass(["filter-option", { active: $data.filterIndex === 3 }]),
-              onClick: _cache[6] || (_cache[6] = ($event) => $options.selectFilter(3))
+              class: vue.normalizeClass(["filter-option", { active: $setup.filterIndex === 3 }]),
+              onClick: _cache[6] || (_cache[6] = ($event) => $setup.selectFilter(3))
             },
             [
               vue.createElementVNode("text", { class: "filter-icon" }, "💰"),
@@ -4217,15 +5455,103 @@ if (uni.restoreGlobal) {
         "show-scrollbar": "false"
       }, [
         vue.createCommentVNode(" 我能教列表 "),
-        $data.activeTab === "all" || $data.activeTab === "teach" ? (vue.openBlock(true), vue.createElementBlock(
+        $setup.activeTab === "all" || $setup.activeTab === "teach" ? (vue.openBlock(true), vue.createElementBlock(
           vue.Fragment,
           { key: 0 },
-          vue.renderList($data.teachList, (item) => {
+          vue.renderList($setup.teachList, (item) => {
             return vue.openBlock(), vue.createElementBlock("view", {
               class: "match-item",
               key: item.id,
-              onClick: ($event) => $options.navigateToDetail(item),
-              style: vue.normalizeStyle({ animationDelay: _ctx.$index * 0.1 + "s" })
+              onClick: ($event) => $setup.navigateToDetail(item)
+            }, [
+              vue.createElementVNode("view", { class: "match-banner high" }),
+              vue.createElementVNode("view", { class: "match-header" }, [
+                vue.createElementVNode("view", { class: "match-score score-high" }, [
+                  vue.createElementVNode("text", { class: "icon" }, "⚡"),
+                  vue.createTextVNode(
+                    " " + vue.toDisplayString(item.matchRate) + "% 匹配 ",
+                    1
+                    /* TEXT */
+                  )
+                ]),
+                vue.createElementVNode(
+                  "text",
+                  { class: "match-skill" },
+                  vue.toDisplayString(item.skill),
+                  1
+                  /* TEXT */
+                ),
+                vue.createElementVNode("view", { class: "match-skill-tags" }, [
+                  (vue.openBlock(true), vue.createElementBlock(
+                    vue.Fragment,
+                    null,
+                    vue.renderList(item.tags, (tag, index) => {
+                      return vue.openBlock(), vue.createElementBlock(
+                        "text",
+                        {
+                          class: "match-tag",
+                          key: index
+                        },
+                        vue.toDisplayString(tag),
+                        1
+                        /* TEXT */
+                      );
+                    }),
+                    128
+                    /* KEYED_FRAGMENT */
+                  ))
+                ])
+              ]),
+              vue.createElementVNode("view", { class: "match-user" }, [
+                vue.createElementVNode("image", {
+                  class: "user-avatar",
+                  src: item.avatar,
+                  mode: "aspectFill"
+                }, null, 8, ["src"]),
+                vue.createElementVNode("view", { class: "user-info" }, [
+                  vue.createElementVNode(
+                    "text",
+                    { class: "user-name" },
+                    vue.toDisplayString(item.name),
+                    1
+                    /* TEXT */
+                  ),
+                  vue.createElementVNode(
+                    "text",
+                    { class: "user-bio" },
+                    vue.toDisplayString(item.bio),
+                    1
+                    /* TEXT */
+                  )
+                ])
+              ]),
+              vue.createElementVNode("view", { class: "match-footer" }, [
+                vue.createElementVNode("text", { class: "match-type type-teach" }, "我能教"),
+                vue.createElementVNode("view", { class: "match-actions" }, [
+                  vue.createElementVNode("text", {
+                    class: "btn btn-outline",
+                    onClick: vue.withModifiers(($event) => $setup.viewDetail(item), ["stop"])
+                  }, "查看详情", 8, ["onClick"]),
+                  vue.createElementVNode("text", {
+                    class: "btn btn-primary",
+                    onClick: vue.withModifiers(($event) => $setup.contactUser(item), ["stop"])
+                  }, "立即联系", 8, ["onClick"])
+                ])
+              ])
+            ], 8, ["onClick"]);
+          }),
+          128
+          /* KEYED_FRAGMENT */
+        )) : vue.createCommentVNode("v-if", true),
+        vue.createCommentVNode(" 想学习列表 "),
+        $setup.activeTab === "all" || $setup.activeTab === "learn" ? (vue.openBlock(true), vue.createElementBlock(
+          vue.Fragment,
+          { key: 1 },
+          vue.renderList($setup.learnList, (item) => {
+            return vue.openBlock(), vue.createElementBlock("view", {
+              class: "match-item",
+              key: item.id,
+              onClick: ($event) => $setup.navigateToDetail(item)
             }, [
               vue.createElementVNode("view", { class: "match-banner high" }),
               vue.createElementVNode("view", { class: "match-header" }, [
@@ -4293,38 +5619,21 @@ if (uni.restoreGlobal) {
                 vue.createElementVNode("view", { class: "match-actions" }, [
                   vue.createElementVNode("text", {
                     class: "btn btn-outline",
-                    onClick: vue.withModifiers(($event) => $options.viewDetail(item), ["stop"])
+                    onClick: vue.withModifiers(($event) => $setup.viewDetail(item), ["stop"])
                   }, "查看详情", 8, ["onClick"]),
                   vue.createElementVNode("text", {
                     class: "btn btn-primary",
-                    onClick: vue.withModifiers(($event) => $options.contactUser(item), ["stop"])
+                    onClick: vue.withModifiers(($event) => $setup.contactUser(item), ["stop"])
                   }, "立即联系", 8, ["onClick"])
                 ])
               ])
-            ], 12, ["onClick"]);
-          }),
-          128
-          /* KEYED_FRAGMENT */
-        )) : vue.createCommentVNode("v-if", true),
-        vue.createCommentVNode(" 想学习列表 "),
-        $data.activeTab === "all" || $data.activeTab === "learn" ? (vue.openBlock(true), vue.createElementBlock(
-          vue.Fragment,
-          { key: 1 },
-          vue.renderList($data.learnList, (item) => {
-            return vue.openBlock(), vue.createElementBlock("view", {
-              class: "match-item",
-              key: item.id,
-              onClick: ($event) => $options.navigateToDetail(item),
-              style: vue.normalizeStyle({ animationDelay: _ctx.$index * 0.1 + "s" })
-            }, [
-              vue.createCommentVNode(" 结构同上，根据你的数据调整 ")
-            ], 12, ["onClick"]);
+            ], 8, ["onClick"]);
           }),
           128
           /* KEYED_FRAGMENT */
         )) : vue.createCommentVNode("v-if", true),
         vue.createCommentVNode(" 空状态 "),
-        $data.showEmpty ? (vue.openBlock(), vue.createElementBlock("view", {
+        $setup.showEmpty ? (vue.openBlock(), vue.createElementBlock("view", {
           key: 2,
           class: "empty-state"
         }, [
@@ -4333,7 +5642,7 @@ if (uni.restoreGlobal) {
           vue.createElementVNode("text", { class: "empty-description" }, "调整筛选条件或发布新需求"),
           vue.createElementVNode("text", {
             class: "btn btn-primary",
-            onClick: _cache[7] || (_cache[7] = (...args) => $options.publishSkill && $options.publishSkill(...args))
+            onClick: $setup.publishSkill
           }, "发布新技能")
         ])) : vue.createCommentVNode("v-if", true)
       ])
@@ -4824,7 +6133,7 @@ if (uni.restoreGlobal) {
   const b = true, E = "app", P = T(define_process_env_UNI_SECURE_NETWORK_CONFIG_default), C = E, A = T(""), O = T("[]") || [];
   let N = "";
   try {
-    N = "";
+    N = "__UNI__8535C89";
   } catch (e2) {
   }
   let R, L = {};
@@ -7597,7 +8906,7 @@ ${o3}
     }
   };
   function _sfc_render$e(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$3);
+    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$2);
     return vue.openBlock(), vue.createElementBlock("view", { class: "uni-stat__select" }, [
       $props.label ? (vue.openBlock(), vue.createElementBlock(
         "span",
@@ -7736,7 +9045,7 @@ ${o3}
       )
     ]);
   }
-  const __easycom_0$2 = /* @__PURE__ */ _export_sfc(_sfc_main$f, [["render", _sfc_render$e], ["__scopeId", "data-v-123e8af9"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-data-select/uni-data-select.vue"]]);
+  const __easycom_0$1 = /* @__PURE__ */ _export_sfc(_sfc_main$f, [["render", _sfc_render$e], ["__scopeId", "data-v-123e8af9"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-data-select/uni-data-select.vue"]]);
   const _sfc_main$e = {
     name: "UniSection",
     emits: ["click"],
@@ -7853,148 +9162,290 @@ ${o3}
       )
     ]);
   }
-  const __easycom_1$1 = /* @__PURE__ */ _export_sfc(_sfc_main$e, [["render", _sfc_render$d], ["__scopeId", "data-v-17c33c2a"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-section/uni-section.vue"]]);
+  const __easycom_1$2 = /* @__PURE__ */ _export_sfc(_sfc_main$e, [["render", _sfc_render$d], ["__scopeId", "data-v-17c33c2a"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-section/uni-section.vue"]]);
+  const COURSE_TYPES = {
+    LEARN: 0,
+    // 想学习 - 对应后端 0: 想学
+    TEACH: 1
+    // 想教授 - 对应后端 1: 想教
+  };
+  const CATEGORY = {
+    DEFAULT_ID: "0",
+    // 默认未选择分类的ID
+    DEFAULT_TEXT: "请选择分类"
+  };
+  const RESPONSE_CODES = {
+    SUCCESS: 1,
+    ERROR: 0
+  };
+  function getCategories() {
+    return request.get("/categories");
+  }
+  function publishCourse(coursesDTO) {
+    return request.post("/courses/publish", coursesDTO);
+  }
+  function uploadImage(filePath) {
+    return new Promise((resolve, reject) => {
+      uni.uploadFile({
+        url: `${config.baseUrl}/common/upload/image`,
+        filePath,
+        name: "file",
+        success: (uploadFileRes) => {
+          try {
+            const response = JSON.parse(uploadFileRes.data);
+            if (response.code === 1) {
+              const imageUrl = response.data;
+              resolve(imageUrl);
+            } else {
+              reject(new Error(response.msg || "上传失败"));
+            }
+          } catch (e2) {
+            reject(new Error("解析返回数据失败"));
+          }
+        },
+        fail: (err) => {
+          reject(err);
+        }
+      });
+    });
+  }
+  const baseUrl$1 = "/ai";
+  function getAIMessage(data) {
+    return commonPost("/ai/getMessage", {
+      userInput: data.userInput,
+      model: data.model || "qwen-plus"
+      // 默认使用qwen-plus模型
+    });
+  }
+  function retouchDescription(data) {
+    return commonPost("/ai/retouchDescription", {
+      courseName: data.courseName,
+      categoryName: data.categoryName,
+      description: data.description
+    });
+  }
+  const assessCourse = (courseId) => {
+    if (!courseId) {
+      formatAppLog("error", "at api/ai.js:35", "assessCourse: courseId is required.");
+      return Promise.reject(new Error("课程ID不能为空"));
+    }
+    return commonPost(`${baseUrl$1}/assessCourse/${courseId}`);
+  };
   const _sfc_main$d = {
     __name: "release",
     setup(__props, { expose: __expose }) {
       __expose();
       const from = vue.ref({
         title: "",
+        // courseName
         type: "",
-        tags: [],
+        // categoryId
         description: "",
-        experience: "",
+        // description
         images: [],
-        price: "",
-        timeSlots: []
+        // 第一张图片将作为 imageUrl
+        price: ""
+        // skillcoinPrice
       });
-      const onKeyInput = (event) => {
-        from.value.title = event.target.value;
-      };
-      const presetTags = vue.ref(["编程", "设计", "语言", "音乐", "运动", "烹饪", "摄影", "绘画", "手工", "写作"]);
-      const selectedTags = vue.ref([]);
-      const customTag = vue.ref("");
-      const toggleTag = (tag) => {
-        const index = selectedTags.value.indexOf(tag);
-        if (index === -1) {
-          if (selectedTags.value.length < 5) {
-            selectedTags.value.push(tag);
-            from.value.tags = [...selectedTags.value];
-          } else {
-            uni.showToast({
-              title: "最多选择5个标签",
-              icon: "none"
-            });
-          }
-        } else {
-          removeTag(index);
-        }
-      };
-      const removeTag = (index) => {
-        selectedTags.value.splice(index, 1);
-        from.value.tags = [...selectedTags.value];
-      };
-      const addCustomTag = () => {
-        if (customTag.value.trim()) {
-          if (selectedTags.value.length < 5) {
-            if (!selectedTags.value.includes(customTag.value.trim())) {
-              selectedTags.value.push(customTag.value.trim());
-              from.value.tags = [...selectedTags.value];
-            }
-            customTag.value = "";
-          } else {
-            uni.showToast({
-              title: "最多选择5个标签",
-              icon: "none"
-            });
-            customTag.value = "";
-          }
-        }
-      };
       const activeIndex = vue.ref(0);
       const switchTab = (index) => {
         activeIndex.value = index;
+        if (index === 1 && range.value.length <= 1) {
+          fetchCategories();
+        }
+        if (index === 2) {
+          loadDrafts();
+        }
       };
-      const value = vue.ref("");
       const range = vue.ref([
-        { value: 0, text: "请选择分类" },
-        { value: 1, text: "技能培训" },
-        { value: 2, text: "学术辅导" },
-        { value: 3, text: "生活技能" },
-        { value: 4, text: "艺术创作" },
-        { value: 5, text: "其他" }
+        { value: CATEGORY.DEFAULT_ID, text: CATEGORY.DEFAULT_TEXT }
       ]);
-      const change = (e2) => {
-        from.value.type = e2;
-      };
-      const chooseImage = () => {
-        if (from.value.images.length >= 5) {
+      const fetchCategories = () => {
+        uni.showLoading({
+          title: "加载中..."
+        });
+        getCategories().then((res) => {
+          uni.hideLoading();
+          formatAppLog("log", "at pages/release/release.vue:260", "API返回的分类数据:", res);
+          if (res.code === RESPONSE_CODES.SUCCESS && res.data && res.data.length > 0) {
+            const categories = res.data.map((item) => {
+              let id = "0";
+              if (item.id !== null && item.id !== void 0) {
+                id = typeof item.id === "object" ? String(item.id) : item.id;
+              }
+              return {
+                value: id,
+                text: item.categoryName || "未命名分类"
+              };
+            }).filter((item) => item.value !== "0");
+            formatAppLog("log", "at pages/release/release.vue:275", "处理后的分类数据:", categories);
+            range.value = [
+              { value: CATEGORY.DEFAULT_ID, text: CATEGORY.DEFAULT_TEXT },
+              ...categories
+            ];
+          } else {
+            formatAppLog("error", "at pages/release/release.vue:283", "获取分类失败, 响应数据:", res);
+            uni.showToast({
+              title: "获取分类失败",
+              icon: "none"
+            });
+          }
+        }).catch((err) => {
+          uni.hideLoading();
+          formatAppLog("error", "at pages/release/release.vue:292", "获取分类失败, 错误:", err);
           uni.showToast({
-            title: "最多上传5张图片",
+            title: "获取分类失败",
+            icon: "none"
+          });
+        });
+      };
+      vue.onMounted(() => {
+        fetchCategories();
+      });
+      const chooseImage = () => {
+        if (from.value.images.length >= 1) {
+          uni.showToast({
+            title: "最多上传1张图片",
             icon: "none"
           });
           return;
         }
         uni.chooseImage({
-          count: 5 - from.value.images.length,
+          count: 1,
           sizeType: ["compressed"],
           sourceType: ["album", "camera"],
           success: (res) => {
-            from.value.images = [...from.value.images, ...res.tempFilePaths];
+            const tempFilePaths = res.tempFilePaths;
+            uni.showLoading({
+              title: "上传中..."
+            });
+            uploadImage(tempFilePaths[0]).then((imageUrl) => {
+              from.value.images = [imageUrl];
+              uni.hideLoading();
+            }).catch((err) => {
+              uni.hideLoading();
+              uni.showToast({
+                title: "图片上传失败",
+                icon: "none"
+              });
+              formatAppLog("error", "at pages/release/release.vue:341", "图片上传失败:", err);
+            });
           }
         });
       };
       const deleteImage = (index) => {
         from.value.images.splice(index, 1);
       };
-      const timeSlots = vue.ref(["工作日早上", "工作日下午", "工作日晚上", "周末早上", "周末下午", "周末晚上"]);
-      const selectedTimeSlots = vue.ref([]);
-      const toggleTimeSlot = (slot) => {
-        const index = selectedTimeSlots.value.indexOf(slot);
-        if (index === -1) {
-          selectedTimeSlots.value.push(slot);
-        } else {
-          selectedTimeSlots.value.splice(index, 1);
+      const buildCourseData = () => {
+        let categoryId = "";
+        if (from.value.type && from.value.type !== CATEGORY.DEFAULT_ID) {
+          categoryId = from.value.type;
         }
-        from.value.timeSlots = [...selectedTimeSlots.value];
+        const courseData = {
+          categoryId,
+          type: COURSE_TYPES.TEACH,
+          // 1: 想教
+          courseName: from.value.title || "",
+          imageUrl: from.value.images && from.value.images.length > 0 ? from.value.images[0] : "",
+          description: from.value.description || "",
+          skillcoinPrice: from.value.price ? parseFloat(from.value.price) : 0
+        };
+        formatAppLog("log", "at pages/release/release.vue:369", "发布课程数据:", courseData);
+        return courseData;
+      };
+      const draftList = vue.ref([]);
+      const loadDrafts = () => {
+        try {
+          const draftsStr = uni.getStorageSync("skilio_drafts");
+          if (draftsStr) {
+            draftList.value = JSON.parse(draftsStr);
+          } else {
+            draftList.value = [];
+          }
+        } catch (e2) {
+          formatAppLog("error", "at pages/release/release.vue:386", "加载草稿失败:", e2);
+          draftList.value = [];
+        }
+      };
+      const saveDraftsToLocal = (drafts) => {
+        try {
+          uni.setStorageSync("skilio_drafts", JSON.stringify(drafts));
+          return true;
+        } catch (e2) {
+          formatAppLog("error", "at pages/release/release.vue:397", "保存草稿失败:", e2);
+          return false;
+        }
       };
       const saveDraft = () => {
-        formatAppLog("log", "at pages/release/release.vue:434", "保存草稿:", from.value);
-        uni.showToast({
-          title: "已保存为草稿",
-          icon: "success"
-        });
+        const courseData = buildCourseData();
+        courseData.saveTime = (/* @__PURE__ */ new Date()).getTime();
+        loadDrafts();
+        draftList.value.unshift(courseData);
+        if (saveDraftsToLocal(draftList.value)) {
+          uni.showToast({
+            title: "已保存为草稿",
+            icon: "success"
+          });
+        } else {
+          uni.showToast({
+            title: "保存失败",
+            icon: "none"
+          });
+        }
       };
       const publishSkill = () => {
         if (!validateForm()) {
           return;
         }
-        formatAppLog("log", "at pages/release/release.vue:449", "发布技能:", from.value);
-        uni.showToast({
-          title: "发布成功",
-          icon: "success",
-          success: () => {
-            setTimeout(() => {
-            }, 1500);
+        const courseData = buildCourseData();
+        uni.showLoading({
+          title: "发布中..."
+        });
+        publishCourse(courseData).then((res) => {
+          uni.hideLoading();
+          if (res.code === RESPONSE_CODES.SUCCESS) {
+            uni.showToast({
+              title: "发布成功",
+              icon: "success",
+              success: () => {
+                setTimeout(() => {
+                  uni.switchTab({ url: "/pages/index/index" });
+                }, 1500);
+              }
+            });
+          } else {
+            uni.showToast({
+              title: res.msg || "发布失败",
+              icon: "none"
+            });
           }
+        }).catch((err) => {
+          uni.hideLoading();
+          uni.showToast({
+            title: "发布失败",
+            icon: "none"
+          });
+          formatAppLog("error", "at pages/release/release.vue:473", "发布课程失败:", err);
         });
       };
       const validateForm = () => {
-        if (!from.value.title.trim()) {
+        formatAppLog("log", "at pages/release/release.vue:479", "验证表单数据:", from.value);
+        if (!from.value.title || !from.value.title.trim()) {
           uni.showToast({
             title: "请输入标题",
             icon: "none"
           });
           return false;
         }
-        if (!from.value.type || from.value.type === 0) {
+        const validType = from.value.type && from.value.type !== CATEGORY.DEFAULT_ID && from.value.type !== "" && from.value.type !== 0 && from.value.type !== "0";
+        if (!validType) {
           uni.showToast({
             title: "请选择分类",
             icon: "none"
           });
           return false;
         }
-        if (!from.value.description.trim()) {
+        if (!from.value.description || !from.value.description.trim()) {
           uni.showToast({
             title: "请输入技能描述",
             icon: "none"
@@ -8008,9 +9459,9 @@ ${o3}
           });
           return false;
         }
-        if (from.value.timeSlots.length === 0) {
+        if (isNaN(parseFloat(from.value.price)) || parseFloat(from.value.price) <= 0) {
           uni.showToast({
-            title: "请选择可教授时间段",
+            title: "请输入有效的价格",
             icon: "none"
           });
           return false;
@@ -8019,105 +9470,102 @@ ${o3}
       };
       const learnForm = vue.ref({
         title: "",
+        // courseName
         type: "",
-        tags: [],
+        // categoryId
         description: "",
-        expectation: "",
-        price: "",
-        timeSlots: []
+        // description
+        price: ""
+        // skillcoinPrice
       });
-      const learnSelectedTags = vue.ref([]);
-      const learnCustomTag = vue.ref("");
-      const onLearnTitleInput = (event) => {
-        learnForm.value.title = event.target.value;
-      };
-      const learnTypeChange = (e2) => {
-        learnForm.value.type = e2;
-      };
-      const toggleLearnTag = (tag) => {
-        const index = learnSelectedTags.value.indexOf(tag);
-        if (index === -1) {
-          if (learnSelectedTags.value.length < 5) {
-            learnSelectedTags.value.push(tag);
-            learnForm.value.tags = [...learnSelectedTags.value];
-          } else {
-            uni.showToast({
-              title: "最多选择5个标签",
-              icon: "none"
-            });
-          }
-        } else {
-          removeLearnTag(index);
+      const buildLearnData = () => {
+        let categoryId = "";
+        if (learnForm.value.type && learnForm.value.type !== CATEGORY.DEFAULT_ID) {
+          categoryId = learnForm.value.type;
         }
-      };
-      const removeLearnTag = (index) => {
-        learnSelectedTags.value.splice(index, 1);
-        learnForm.value.tags = [...learnSelectedTags.value];
-      };
-      const addLearnCustomTag = () => {
-        if (learnCustomTag.value.trim()) {
-          if (learnSelectedTags.value.length < 5) {
-            if (!learnSelectedTags.value.includes(learnCustomTag.value.trim())) {
-              learnSelectedTags.value.push(learnCustomTag.value.trim());
-              learnForm.value.tags = [...learnSelectedTags.value];
-            }
-            learnCustomTag.value = "";
-          } else {
-            uni.showToast({
-              title: "最多选择5个标签",
-              icon: "none"
-            });
-            learnCustomTag.value = "";
-          }
-        }
-      };
-      const learnSelectedTimeSlots = vue.ref([]);
-      const toggleLearnTimeSlot = (slot) => {
-        const index = learnSelectedTimeSlots.value.indexOf(slot);
-        if (index === -1) {
-          learnSelectedTimeSlots.value.push(slot);
-        } else {
-          learnSelectedTimeSlots.value.splice(index, 1);
-        }
-        learnForm.value.timeSlots = [...learnSelectedTimeSlots.value];
+        const learnData = {
+          categoryId,
+          type: COURSE_TYPES.LEARN,
+          // 0: 想学
+          courseName: learnForm.value.title || "",
+          imageUrl: "",
+          // 学习需求不需要图片
+          description: learnForm.value.description || "",
+          skillcoinPrice: learnForm.value.price ? parseFloat(learnForm.value.price) : 0
+        };
+        formatAppLog("log", "at pages/release/release.vue:557", "发布学习需求数据:", learnData);
+        return learnData;
       };
       const saveLearnDraft = () => {
-        formatAppLog("log", "at pages/release/release.vue:596", "保存学习需求草稿:", learnForm.value);
-        uni.showToast({
-          title: "已保存为草稿",
-          icon: "success"
-        });
+        const learnData = buildLearnData();
+        learnData.saveTime = (/* @__PURE__ */ new Date()).getTime();
+        loadDrafts();
+        draftList.value.unshift(learnData);
+        if (saveDraftsToLocal(draftList.value)) {
+          uni.showToast({
+            title: "已保存为草稿",
+            icon: "success"
+          });
+        } else {
+          uni.showToast({
+            title: "保存失败",
+            icon: "none"
+          });
+        }
       };
       const publishLearn = () => {
         if (!validateLearnForm()) {
           return;
         }
-        formatAppLog("log", "at pages/release/release.vue:611", "发布学习需求:", learnForm.value);
-        uni.showToast({
-          title: "发布成功",
-          icon: "success",
-          success: () => {
-            setTimeout(() => {
-            }, 1500);
+        const learnData = buildLearnData();
+        uni.showLoading({
+          title: "发布中..."
+        });
+        publishCourse(learnData).then((res) => {
+          uni.hideLoading();
+          if (res.code === RESPONSE_CODES.SUCCESS) {
+            uni.showToast({
+              title: "发布成功",
+              icon: "success",
+              success: () => {
+                setTimeout(() => {
+                  uni.switchTab({ url: "/pages/index/index" });
+                }, 1500);
+              }
+            });
+          } else {
+            uni.showToast({
+              title: res.msg || "发布失败",
+              icon: "none"
+            });
           }
+        }).catch((err) => {
+          uni.hideLoading();
+          uni.showToast({
+            title: "发布失败",
+            icon: "none"
+          });
+          formatAppLog("error", "at pages/release/release.vue:632", "发布学习需求失败:", err);
         });
       };
       const validateLearnForm = () => {
-        if (!learnForm.value.title.trim()) {
+        formatAppLog("log", "at pages/release/release.vue:638", "验证学习需求表单数据:", learnForm.value);
+        if (!learnForm.value.title || !learnForm.value.title.trim()) {
           uni.showToast({
             title: "请输入学习需求标题",
             icon: "none"
           });
           return false;
         }
-        if (!learnForm.value.type || learnForm.value.type === 0) {
+        const validType = learnForm.value.type && learnForm.value.type !== CATEGORY.DEFAULT_ID && learnForm.value.type !== "" && learnForm.value.type !== 0 && learnForm.value.type !== "0";
+        if (!validType) {
           uni.showToast({
             title: "请选择技能分类",
             icon: "none"
           });
           return false;
         }
-        if (!learnForm.value.description.trim()) {
+        if (!learnForm.value.description || !learnForm.value.description.trim()) {
           uni.showToast({
             title: "请输入学习需求描述",
             icon: "none"
@@ -8131,37 +9579,220 @@ ${o3}
           });
           return false;
         }
-        if (learnForm.value.timeSlots.length === 0) {
+        if (isNaN(parseFloat(learnForm.value.price)) || parseFloat(learnForm.value.price) <= 0) {
           uni.showToast({
-            title: "请选择可学习时间段",
+            title: "请输入有效的价格",
             icon: "none"
           });
           return false;
         }
         return true;
       };
-      const __returned__ = { from, onKeyInput, presetTags, selectedTags, customTag, toggleTag, removeTag, addCustomTag, activeIndex, switchTab, value, range, change, chooseImage, deleteImage, timeSlots, selectedTimeSlots, toggleTimeSlot, saveDraft, publishSkill, validateForm, learnForm, learnSelectedTags, learnCustomTag, onLearnTitleInput, learnTypeChange, toggleLearnTag, removeLearnTag, addLearnCustomTag, learnSelectedTimeSlots, toggleLearnTimeSlot, saveLearnDraft, publishLearn, validateLearnForm, ref: vue.ref };
+      const handleTeachTypeChange = (value) => {
+        formatAppLog("log", "at pages/release/release.vue:692", "教授课程分类变更:", value);
+        if (!value || value === CATEGORY.DEFAULT_ID || value === 0 || value === "0") {
+          formatAppLog("log", "at pages/release/release.vue:696", "选择了默认分类或无效分类");
+          from.value.type = "";
+          return;
+        }
+        if (typeof value === "object" && value !== null) {
+          from.value.type = String(value.value || "");
+        } else {
+          from.value.type = String(value);
+        }
+        formatAppLog("log", "at pages/release/release.vue:708", "设置教授课程分类ID为:", from.value.type);
+      };
+      const handleLearnTypeChange = (value) => {
+        formatAppLog("log", "at pages/release/release.vue:712", "学习需求分类变更:", value);
+        if (!value || value === CATEGORY.DEFAULT_ID || value === 0 || value === "0") {
+          formatAppLog("log", "at pages/release/release.vue:716", "选择了默认分类或无效分类");
+          learnForm.value.type = "";
+          return;
+        }
+        if (typeof value === "object" && value !== null) {
+          learnForm.value.type = String(value.value || "");
+        } else {
+          learnForm.value.type = String(value);
+        }
+        formatAppLog("log", "at pages/release/release.vue:728", "设置学习需求分类ID为:", learnForm.value.type);
+      };
+      const polishDescription = (tabIndex) => {
+        const currentForm = tabIndex === 0 ? from.value : learnForm.value;
+        const currentDescription = currentForm.description;
+        const courseName = currentForm.title;
+        let categoryName = "";
+        if (currentForm.type && currentForm.type !== CATEGORY.DEFAULT_ID) {
+          const selectedCategory = range.value.find((item) => item.value === currentForm.type);
+          categoryName = selectedCategory ? selectedCategory.text : "";
+        }
+        if (!courseName || !courseName.trim()) {
+          uni.showToast({
+            title: tabIndex === 0 ? "请先填写标题" : "请先填写学习需求标题",
+            icon: "none"
+          });
+          return;
+        }
+        if (!categoryName) {
+          uni.showToast({
+            title: "请先选择分类",
+            icon: "none"
+          });
+          return;
+        }
+        if (!currentDescription || !currentDescription.trim()) {
+          uni.showToast({
+            title: "请先输入描述内容",
+            icon: "none"
+          });
+          return;
+        }
+        uni.showLoading({
+          title: "润色中..."
+        });
+        retouchDescription({
+          courseName,
+          categoryName,
+          description: currentDescription
+        }).then((res) => {
+          uni.hideLoading();
+          if (res.code === RESPONSE_CODES.SUCCESS && res.data) {
+            if (tabIndex === 0) {
+              from.value.description = res.data;
+            } else {
+              learnForm.value.description = res.data;
+            }
+            uni.showToast({
+              title: "润色成功",
+              icon: "success"
+            });
+          } else {
+            uni.showToast({
+              title: res.msg || "润色失败",
+              icon: "none"
+            });
+          }
+        }).catch((err) => {
+          uni.hideLoading();
+          uni.showToast({
+            title: "润色失败",
+            icon: "none"
+          });
+          formatAppLog("error", "at pages/release/release.vue:810", "润色描述失败:", err);
+        });
+      };
+      const deleteDraft = (index) => {
+        uni.showModal({
+          title: "提示",
+          content: "确定要删除此草稿吗？",
+          success: function(res) {
+            if (res.confirm) {
+              draftList.value.splice(index, 1);
+              saveDraftsToLocal(draftList.value);
+              uni.showToast({
+                title: "删除成功",
+                icon: "success"
+              });
+            }
+          }
+        });
+      };
+      const clearAllDrafts = () => {
+        if (draftList.value.length === 0) {
+          uni.showToast({
+            title: "草稿箱已经是空的",
+            icon: "none"
+          });
+          return;
+        }
+        uni.showModal({
+          title: "提示",
+          content: "确定要清空所有草稿吗？此操作不可恢复！",
+          success: function(res) {
+            if (res.confirm) {
+              draftList.value = [];
+              saveDraftsToLocal(draftList.value);
+              uni.showToast({
+                title: "已清空草稿箱",
+                icon: "success"
+              });
+            }
+          }
+        });
+      };
+      const loadDraft = (draft) => {
+        if (draft.type === COURSE_TYPES.TEACH) {
+          from.value.title = draft.courseName || "";
+          from.value.type = draft.categoryId || "";
+          from.value.description = draft.description || "";
+          from.value.price = draft.skillcoinPrice ? String(draft.skillcoinPrice) : "";
+          from.value.images = draft.imageUrl ? [draft.imageUrl] : [];
+          activeIndex.value = 0;
+        } else {
+          learnForm.value.title = draft.courseName || "";
+          learnForm.value.type = draft.categoryId || "";
+          learnForm.value.description = draft.description || "";
+          learnForm.value.price = draft.skillcoinPrice ? String(draft.skillcoinPrice) : "";
+          activeIndex.value = 1;
+        }
+        uni.showToast({
+          title: "已加载草稿",
+          icon: "success"
+        });
+      };
+      const getCategoryName = (categoryId) => {
+        if (!categoryId)
+          return "未分类";
+        const category = range.value.find((item) => item.value === categoryId);
+        return category ? category.text : "未知分类";
+      };
+      const getDraftTypeName = (type) => {
+        return type === COURSE_TYPES.TEACH ? "我能教" : "想学习";
+      };
+      const formatTime = (timestamp) => {
+        if (!timestamp)
+          return "未知时间";
+        const date = new Date(timestamp);
+        const year = date.getFullYear();
+        const month = (date.getMonth() + 1).toString().padStart(2, "0");
+        const day = date.getDate().toString().padStart(2, "0");
+        const hour = date.getHours().toString().padStart(2, "0");
+        const minute = date.getMinutes().toString().padStart(2, "0");
+        return `${year}-${month}-${day} ${hour}:${minute}`;
+      };
+      const __returned__ = { from, activeIndex, switchTab, range, fetchCategories, chooseImage, deleteImage, buildCourseData, draftList, loadDrafts, saveDraftsToLocal, saveDraft, publishSkill, validateForm, learnForm, buildLearnData, saveLearnDraft, publishLearn, validateLearnForm, handleTeachTypeChange, handleLearnTypeChange, polishDescription, deleteDraft, clearAllDrafts, loadDraft, getCategoryName, getDraftTypeName, formatTime, ref: vue.ref, onMounted: vue.onMounted, computed: vue.computed, get publishCourse() {
+        return publishCourse;
+      }, get uploadImage() {
+        return uploadImage;
+      }, get getCategories() {
+        return getCategories;
+      }, get COURSE_TYPES() {
+        return COURSE_TYPES;
+      }, get CATEGORY() {
+        return CATEGORY;
+      }, get RESPONSE_CODES() {
+        return RESPONSE_CODES;
+      }, get retouchDescription() {
+        return retouchDescription;
+      } };
       Object.defineProperty(__returned__, "__isScriptSetup", { enumerable: false, value: true });
       return __returned__;
     }
   };
   function _sfc_render$c(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_uni_data_select = resolveEasycom(vue.resolveDynamicComponent("uni-data-select"), __easycom_0$2);
-    const _component_uni_section = resolveEasycom(vue.resolveDynamicComponent("uni-section"), __easycom_1$1);
+    const _component_uni_data_select = resolveEasycom(vue.resolveDynamicComponent("uni-data-select"), __easycom_0$1);
+    const _component_uni_section = resolveEasycom(vue.resolveDynamicComponent("uni-section"), __easycom_1$2);
     return vue.openBlock(), vue.createElementBlock("view", { class: "container" }, [
       vue.createCommentVNode(" 顶部导航栏 "),
       vue.createElementVNode("view", { class: "navbar" }, [
         vue.createElementVNode("view", { class: "navbar-content" }, [
           vue.createElementVNode("text", { class: "logo" }, [
-            vue.createTextVNode("Skil"),
-            vue.createElementVNode("text", { class: "highlight" }, "io")
+            vue.createTextVNode("学链"),
+            vue.createElementVNode("text", { class: "highlight" }, "引擎")
           ])
         ])
       ]),
-      vue.createElementVNode("text", { class: "logo" }, [
-        vue.createTextVNode("Skil"),
-        vue.createElementVNode("text", { class: "highlight" }, "io")
-      ]),
+      vue.createElementVNode("br"),
+      vue.createElementVNode("br"),
       vue.createCommentVNode(" 自定义导航栏 "),
       vue.createElementVNode("view", { class: "custom-navbar" }, [
         vue.createElementVNode(
@@ -8195,10 +9826,27 @@ ${o3}
           ],
           2
           /* CLASS */
+        ),
+        vue.createElementVNode(
+          "view",
+          {
+            class: vue.normalizeClass(["nav-item", { active: $setup.activeIndex === 2 }]),
+            onClick: _cache[2] || (_cache[2] = ($event) => $setup.switchTab(2))
+          },
+          [
+            vue.createTextVNode(" 草稿箱 "),
+            $setup.activeIndex === 2 ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 0,
+              class: "underline"
+            })) : vue.createCommentVNode("v-if", true)
+          ],
+          2
+          /* CLASS */
         )
       ]),
       vue.createCommentVNode(" 内容区域 "),
       vue.createElementVNode("view", { class: "content" }, [
+        vue.createCommentVNode(' "我能教"表单 '),
         vue.withDirectives(vue.createElementVNode(
           "view",
           null,
@@ -8215,18 +9863,20 @@ ${o3}
                     vue.createElementVNode("text", { style: { "color": "red" } }, "(必填)")
                   ])
                 ]),
-                vue.createElementVNode(
+                vue.withDirectives(vue.createElementVNode(
                   "input",
                   {
                     class: "uni-input",
+                    "onUpdate:modelValue": _cache[3] || (_cache[3] = ($event) => $setup.from.title = $event),
                     maxlength: "999",
-                    onInput: $setup.onKeyInput,
                     placeholder: "请输入标题"
                   },
                   null,
-                  32
-                  /* NEED_HYDRATION */
-                ),
+                  512
+                  /* NEED_PATCH */
+                ), [
+                  [vue.vModelText, $setup.from.title]
+                ]),
                 vue.createElementVNode("view", { class: "flex-row" }, [
                   vue.createElementVNode("text", { class: "input-title" }, [
                     vue.createTextVNode("分类"),
@@ -8234,75 +9884,13 @@ ${o3}
                   ])
                 ]),
                 vue.createVNode(_component_uni_data_select, {
-                  modelValue: $setup.value,
-                  "onUpdate:modelValue": _cache[2] || (_cache[2] = ($event) => $setup.value = $event),
+                  modelValue: $setup.from.type,
+                  "onUpdate:modelValue": _cache[4] || (_cache[4] = ($event) => $setup.from.type = $event),
                   localdata: $setup.range,
-                  onChange: $setup.change
-                }, null, 8, ["modelValue", "localdata"]),
-                vue.createElementVNode("view", { class: "flex-row" }, [
-                  vue.createElementVNode("text", { class: "input-title" }, "标签")
-                ]),
-                vue.createCommentVNode(" 标签选择区域 "),
-                vue.createElementVNode("view", { class: "tags-container" }, [
-                  vue.createCommentVNode(" 已选标签展示区域 "),
-                  vue.createElementVNode("view", { class: "selected-tags" }, [
-                    (vue.openBlock(true), vue.createElementBlock(
-                      vue.Fragment,
-                      null,
-                      vue.renderList($setup.selectedTags, (tag, index) => {
-                        return vue.openBlock(), vue.createElementBlock("view", {
-                          key: index,
-                          class: "selected-tag"
-                        }, [
-                          vue.createElementVNode(
-                            "text",
-                            null,
-                            vue.toDisplayString(tag),
-                            1
-                            /* TEXT */
-                          ),
-                          vue.createElementVNode("text", {
-                            class: "tag-delete",
-                            onClick: ($event) => $setup.removeTag(index)
-                          }, "×", 8, ["onClick"])
-                        ]);
-                      }),
-                      128
-                      /* KEYED_FRAGMENT */
-                    )),
-                    vue.createCommentVNode(" 自定义标签输入框 "),
-                    vue.withDirectives(vue.createElementVNode(
-                      "input",
-                      {
-                        class: "tag-input",
-                        "onUpdate:modelValue": _cache[3] || (_cache[3] = ($event) => $setup.customTag = $event),
-                        onConfirm: $setup.addCustomTag,
-                        onBlur: $setup.addCustomTag
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [vue.vModelText, $setup.customTag]
-                    ])
-                  ]),
-                  vue.createCommentVNode(" 预设标签列表 "),
-                  vue.createElementVNode("view", { class: "preset-tags" }, [
-                    (vue.openBlock(true), vue.createElementBlock(
-                      vue.Fragment,
-                      null,
-                      vue.renderList($setup.presetTags, (tag, index) => {
-                        return vue.openBlock(), vue.createElementBlock("view", {
-                          key: index,
-                          class: vue.normalizeClass(["preset-tag", { "tag-selected": $setup.selectedTags.includes(tag) }]),
-                          onClick: ($event) => $setup.toggleTag(tag)
-                        }, vue.toDisplayString(tag), 11, ["onClick"]);
-                      }),
-                      128
-                      /* KEYED_FRAGMENT */
-                    ))
-                  ])
-                ])
+                  onChange: $setup.handleTeachTypeChange,
+                  clear: false,
+                  placeholder: "请选择分类"
+                }, null, 8, ["modelValue", "localdata"])
               ]),
               _: 1
               /* STABLE */
@@ -8317,14 +9905,18 @@ ${o3}
                   vue.createElementVNode("text", { class: "input-title" }, [
                     vue.createTextVNode("技能描述"),
                     vue.createElementVNode("text", { style: { "color": "red" } }, "(必填)")
-                  ])
+                  ]),
+                  vue.createElementVNode("view", {
+                    class: "polish-btn",
+                    onClick: _cache[5] || (_cache[5] = ($event) => $setup.polishDescription(0))
+                  }, "一键润色")
                 ]),
                 vue.withDirectives(vue.createElementVNode(
                   "textarea",
                   {
                     class: "textarea-input",
                     placeholder: "请详细描述您的技能内容、教学方式等",
-                    "onUpdate:modelValue": _cache[4] || (_cache[4] = ($event) => $setup.from.description = $event),
+                    "onUpdate:modelValue": _cache[6] || (_cache[6] = ($event) => $setup.from.description = $event),
                     maxlength: "500"
                   },
                   null,
@@ -8337,30 +9929,6 @@ ${o3}
                   "view",
                   { class: "word-count" },
                   vue.toDisplayString($setup.from.description.length) + "/500",
-                  1
-                  /* TEXT */
-                ),
-                vue.createElementVNode("view", { class: "flex-row" }, [
-                  vue.createElementVNode("text", { class: "input-title" }, "经验与资质")
-                ]),
-                vue.withDirectives(vue.createElementVNode(
-                  "textarea",
-                  {
-                    class: "textarea-input",
-                    placeholder: "请描述您在该领域的经验、资质或相关背景",
-                    "onUpdate:modelValue": _cache[5] || (_cache[5] = ($event) => $setup.from.experience = $event),
-                    maxlength: "300"
-                  },
-                  null,
-                  512
-                  /* NEED_PATCH */
-                ), [
-                  [vue.vModelText, $setup.from.experience]
-                ]),
-                vue.createElementVNode(
-                  "view",
-                  { class: "word-count" },
-                  vue.toDisplayString($setup.from.experience.length) + "/300",
                   1
                   /* TEXT */
                 )
@@ -8400,16 +9968,16 @@ ${o3}
                       /* KEYED_FRAGMENT */
                     )),
                     vue.createCommentVNode(" 上传按钮 "),
-                    $setup.from.images.length < 5 ? (vue.openBlock(), vue.createElementBlock("view", {
+                    $setup.from.images.length < 1 ? (vue.openBlock(), vue.createElementBlock("view", {
                       key: 0,
                       class: "upload-button",
                       onClick: $setup.chooseImage
                     }, [
                       vue.createElementVNode("text", { class: "upload-icon" }, "+"),
-                      vue.createElementVNode("text", { class: "upload-text" }, "上传图片")
+                      vue.createElementVNode("text", { class: "upload-text" }, "上传封面图片")
                     ])) : vue.createCommentVNode("v-if", true)
                   ]),
-                  vue.createElementVNode("view", { class: "upload-tip" }, "最多上传5张图片，支持jpg、png格式")
+                  vue.createElementVNode("view", { class: "upload-tip" }, "上传一张封面图片，支持jpg、png格式")
                 ])
               ]),
               _: 1
@@ -8434,7 +10002,7 @@ ${o3}
                       type: "number",
                       class: "price-input",
                       placeholder: "设置每小时教学价格",
-                      "onUpdate:modelValue": _cache[6] || (_cache[6] = ($event) => $setup.from.price = $event)
+                      "onUpdate:modelValue": _cache[7] || (_cache[7] = ($event) => $setup.from.price = $event)
                     },
                     null,
                     512
@@ -8445,38 +10013,6 @@ ${o3}
                   vue.createElementVNode("view", { class: "price-unit" }, "技能币/小时")
                 ]),
                 vue.createElementVNode("view", { class: "form-hint" }, "合理的价格更容易获得匹配")
-              ]),
-              _: 1
-              /* STABLE */
-            }),
-            vue.createVNode(_component_uni_section, {
-              class: "mb-10",
-              title: "可教授时间段",
-              type: "line"
-            }, {
-              default: vue.withCtx(() => [
-                vue.createElementVNode("view", { class: "flex-row" }, [
-                  vue.createElementVNode("text", { class: "input-title" }, [
-                    vue.createTextVNode("可教授时段"),
-                    vue.createElementVNode("text", { style: { "color": "red" } }, "(必填)")
-                  ])
-                ]),
-                vue.createElementVNode("view", { class: "time-slots-container" }, [
-                  (vue.openBlock(true), vue.createElementBlock(
-                    vue.Fragment,
-                    null,
-                    vue.renderList($setup.timeSlots, (slot, index) => {
-                      return vue.openBlock(), vue.createElementBlock("view", {
-                        key: index,
-                        class: vue.normalizeClass(["time-slot", { "time-slot-selected": $setup.selectedTimeSlots.includes(slot) }]),
-                        onClick: ($event) => $setup.toggleTimeSlot(slot)
-                      }, vue.toDisplayString(slot), 11, ["onClick"]);
-                    }),
-                    128
-                    /* KEYED_FRAGMENT */
-                  ))
-                ]),
-                vue.createElementVNode("view", { class: "form-hint" }, "请至少选择一个可教授时间段")
               ]),
               _: 1
               /* STABLE */
@@ -8498,6 +10034,7 @@ ${o3}
         ), [
           [vue.vShow, $setup.activeIndex === 0]
         ]),
+        vue.createCommentVNode(' "想学习"表单 '),
         vue.withDirectives(vue.createElementVNode(
           "view",
           null,
@@ -8514,18 +10051,20 @@ ${o3}
                     vue.createElementVNode("text", { style: { "color": "red" } }, "(必填)")
                   ])
                 ]),
-                vue.createElementVNode(
+                vue.withDirectives(vue.createElementVNode(
                   "input",
                   {
                     class: "uni-input",
+                    "onUpdate:modelValue": _cache[8] || (_cache[8] = ($event) => $setup.learnForm.title = $event),
                     maxlength: "999",
-                    onInput: $setup.onLearnTitleInput,
                     placeholder: "例如：想学习吉他弹唱入门"
                   },
                   null,
-                  32
-                  /* NEED_HYDRATION */
-                ),
+                  512
+                  /* NEED_PATCH */
+                ), [
+                  [vue.vModelText, $setup.learnForm.title]
+                ]),
                 vue.createElementVNode("view", { class: "form-hint" }, "清晰的标题能帮助找到合适的老师"),
                 vue.createElementVNode("view", { class: "flex-row" }, [
                   vue.createElementVNode("text", { class: "input-title" }, [
@@ -8535,74 +10074,12 @@ ${o3}
                 ]),
                 vue.createVNode(_component_uni_data_select, {
                   modelValue: $setup.learnForm.type,
-                  "onUpdate:modelValue": _cache[7] || (_cache[7] = ($event) => $setup.learnForm.type = $event),
+                  "onUpdate:modelValue": _cache[9] || (_cache[9] = ($event) => $setup.learnForm.type = $event),
                   localdata: $setup.range,
-                  onChange: $setup.learnTypeChange
-                }, null, 8, ["modelValue", "localdata"]),
-                vue.createElementVNode("view", { class: "flex-row" }, [
-                  vue.createElementVNode("text", { class: "input-title" }, "技能标签")
-                ]),
-                vue.createCommentVNode(" 标签选择区域 "),
-                vue.createElementVNode("view", { class: "tags-container" }, [
-                  vue.createCommentVNode(" 已选标签展示区域 "),
-                  vue.createElementVNode("view", { class: "selected-tags" }, [
-                    (vue.openBlock(true), vue.createElementBlock(
-                      vue.Fragment,
-                      null,
-                      vue.renderList($setup.learnSelectedTags, (tag, index) => {
-                        return vue.openBlock(), vue.createElementBlock("view", {
-                          key: index,
-                          class: "selected-tag"
-                        }, [
-                          vue.createElementVNode(
-                            "text",
-                            null,
-                            vue.toDisplayString(tag),
-                            1
-                            /* TEXT */
-                          ),
-                          vue.createElementVNode("text", {
-                            class: "tag-delete",
-                            onClick: ($event) => $setup.removeLearnTag(index)
-                          }, "×", 8, ["onClick"])
-                        ]);
-                      }),
-                      128
-                      /* KEYED_FRAGMENT */
-                    )),
-                    vue.createCommentVNode(" 自定义标签输入框 "),
-                    vue.withDirectives(vue.createElementVNode(
-                      "input",
-                      {
-                        class: "tag-input",
-                        "onUpdate:modelValue": _cache[8] || (_cache[8] = ($event) => $setup.learnCustomTag = $event),
-                        onConfirm: $setup.addLearnCustomTag,
-                        onBlur: $setup.addLearnCustomTag
-                      },
-                      null,
-                      544
-                      /* NEED_HYDRATION, NEED_PATCH */
-                    ), [
-                      [vue.vModelText, $setup.learnCustomTag]
-                    ])
-                  ]),
-                  vue.createCommentVNode(" 预设标签列表 "),
-                  vue.createElementVNode("view", { class: "preset-tags" }, [
-                    (vue.openBlock(true), vue.createElementBlock(
-                      vue.Fragment,
-                      null,
-                      vue.renderList($setup.presetTags, (tag, index) => {
-                        return vue.openBlock(), vue.createElementBlock("view", {
-                          key: index,
-                          class: vue.normalizeClass(["preset-tag", { "tag-selected": $setup.learnSelectedTags.includes(tag) }]),
-                          onClick: ($event) => $setup.toggleLearnTag(tag)
-                        }, vue.toDisplayString(tag), 11, ["onClick"]);
-                      }),
-                      128
-                      /* KEYED_FRAGMENT */
-                    ))
-                  ])
-                ])
+                  onChange: $setup.handleLearnTypeChange,
+                  clear: false,
+                  placeholder: "请选择分类"
+                }, null, 8, ["modelValue", "localdata"])
               ]),
               _: 1
               /* STABLE */
@@ -8617,14 +10094,18 @@ ${o3}
                   vue.createElementVNode("text", { class: "input-title" }, [
                     vue.createTextVNode("学习需求描述"),
                     vue.createElementVNode("text", { style: { "color": "red" } }, "(必填)")
-                  ])
+                  ]),
+                  vue.createElementVNode("view", {
+                    class: "polish-btn",
+                    onClick: _cache[10] || (_cache[10] = ($event) => $setup.polishDescription(1))
+                  }, "一键润色")
                 ]),
                 vue.withDirectives(vue.createElementVNode(
                   "textarea",
                   {
                     class: "textarea-input",
                     placeholder: "详细描述你想学习的内容、目标、当前基础等",
-                    "onUpdate:modelValue": _cache[9] || (_cache[9] = ($event) => $setup.learnForm.description = $event),
+                    "onUpdate:modelValue": _cache[11] || (_cache[11] = ($event) => $setup.learnForm.description = $event),
                     maxlength: "500"
                   },
                   null,
@@ -8637,30 +10118,6 @@ ${o3}
                   "view",
                   { class: "word-count" },
                   vue.toDisplayString($setup.learnForm.description.length) + "/500",
-                  1
-                  /* TEXT */
-                ),
-                vue.createElementVNode("view", { class: "flex-row" }, [
-                  vue.createElementVNode("text", { class: "input-title" }, "对老师的期望")
-                ]),
-                vue.withDirectives(vue.createElementVNode(
-                  "textarea",
-                  {
-                    class: "textarea-input",
-                    placeholder: "描述你对老师的期望，如教学经验、风格等",
-                    "onUpdate:modelValue": _cache[10] || (_cache[10] = ($event) => $setup.learnForm.expectation = $event),
-                    maxlength: "300"
-                  },
-                  null,
-                  512
-                  /* NEED_PATCH */
-                ), [
-                  [vue.vModelText, $setup.learnForm.expectation]
-                ]),
-                vue.createElementVNode(
-                  "view",
-                  { class: "word-count" },
-                  vue.toDisplayString($setup.learnForm.expectation.length) + "/300",
                   1
                   /* TEXT */
                 )
@@ -8687,7 +10144,7 @@ ${o3}
                       type: "number",
                       class: "price-input",
                       placeholder: "设置每小时学习价格",
-                      "onUpdate:modelValue": _cache[11] || (_cache[11] = ($event) => $setup.learnForm.price = $event)
+                      "onUpdate:modelValue": _cache[12] || (_cache[12] = ($event) => $setup.learnForm.price = $event)
                     },
                     null,
                     512
@@ -8698,38 +10155,6 @@ ${o3}
                   vue.createElementVNode("view", { class: "price-unit" }, "技能币/小时")
                 ]),
                 vue.createElementVNode("view", { class: "form-hint" }, "合理的价格更容易获得匹配")
-              ]),
-              _: 1
-              /* STABLE */
-            }),
-            vue.createVNode(_component_uni_section, {
-              class: "mb-10",
-              title: "可学习时间段",
-              type: "line"
-            }, {
-              default: vue.withCtx(() => [
-                vue.createElementVNode("view", { class: "flex-row" }, [
-                  vue.createElementVNode("text", { class: "input-title" }, [
-                    vue.createTextVNode("可学习时段"),
-                    vue.createElementVNode("text", { style: { "color": "red" } }, "(必填)")
-                  ])
-                ]),
-                vue.createElementVNode("view", { class: "time-slots-container" }, [
-                  (vue.openBlock(true), vue.createElementBlock(
-                    vue.Fragment,
-                    null,
-                    vue.renderList($setup.timeSlots, (slot, index) => {
-                      return vue.openBlock(), vue.createElementBlock("view", {
-                        key: index,
-                        class: vue.normalizeClass(["time-slot", { "time-slot-selected": $setup.learnSelectedTimeSlots.includes(slot) }]),
-                        onClick: ($event) => $setup.toggleLearnTimeSlot(slot)
-                      }, vue.toDisplayString(slot), 11, ["onClick"]);
-                    }),
-                    128
-                    /* KEYED_FRAGMENT */
-                  ))
-                ]),
-                vue.createElementVNode("view", { class: "form-hint" }, "请至少选择一个可学习时间段")
               ]),
               _: 1
               /* STABLE */
@@ -8750,18 +10175,89 @@ ${o3}
           /* NEED_PATCH */
         ), [
           [vue.vShow, $setup.activeIndex === 1]
+        ]),
+        vue.createCommentVNode(" 草稿箱 "),
+        vue.withDirectives(vue.createElementVNode(
+          "view",
+          null,
+          [
+            vue.createElementVNode("view", { class: "draft-header" }, [
+              vue.createElementVNode("text", { class: "draft-title" }, "草稿列表"),
+              vue.createElementVNode("text", {
+                class: "clear-all",
+                onClick: $setup.clearAllDrafts
+              }, "清空草稿箱")
+            ]),
+            $setup.draftList.length === 0 ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 0,
+              class: "empty-drafts"
+            }, [
+              vue.createElementVNode("text", { class: "empty-text" }, "暂无草稿")
+            ])) : (vue.openBlock(), vue.createElementBlock("view", {
+              key: 1,
+              class: "draft-list"
+            }, [
+              (vue.openBlock(true), vue.createElementBlock(
+                vue.Fragment,
+                null,
+                vue.renderList($setup.draftList, (draft, index) => {
+                  return vue.openBlock(), vue.createElementBlock("view", {
+                    key: index,
+                    class: "draft-item",
+                    onClick: ($event) => $setup.loadDraft(draft)
+                  }, [
+                    vue.createElementVNode("view", { class: "draft-info" }, [
+                      vue.createElementVNode(
+                        "text",
+                        { class: "draft-item-title" },
+                        vue.toDisplayString(draft.courseName || "无标题"),
+                        1
+                        /* TEXT */
+                      ),
+                      vue.createElementVNode(
+                        "text",
+                        { class: "draft-type" },
+                        vue.toDisplayString($setup.getDraftTypeName(draft.type)) + " | " + vue.toDisplayString($setup.getCategoryName(draft.categoryId)),
+                        1
+                        /* TEXT */
+                      ),
+                      vue.createElementVNode(
+                        "text",
+                        { class: "draft-desc" },
+                        vue.toDisplayString(draft.description ? draft.description.slice(0, 50) + (draft.description.length > 50 ? "..." : "") : "无描述"),
+                        1
+                        /* TEXT */
+                      ),
+                      vue.createElementVNode(
+                        "text",
+                        { class: "draft-time" },
+                        vue.toDisplayString($setup.formatTime(draft.saveTime)),
+                        1
+                        /* TEXT */
+                      )
+                    ]),
+                    vue.createElementVNode("view", { class: "draft-actions" }, [
+                      vue.createElementVNode("text", {
+                        class: "delete-draft",
+                        onClick: vue.withModifiers(($event) => $setup.deleteDraft(index), ["stop"])
+                      }, "删除", 8, ["onClick"])
+                    ])
+                  ], 8, ["onClick"]);
+                }),
+                128
+                /* KEYED_FRAGMENT */
+              ))
+            ]))
+          ],
+          512
+          /* NEED_PATCH */
+        ), [
+          [vue.vShow, $setup.activeIndex === 2]
         ])
       ])
     ]);
   }
   const PagesReleaseRelease = /* @__PURE__ */ _export_sfc(_sfc_main$d, [["render", _sfc_render$c], ["__scopeId", "data-v-5bdbf39a"], ["__file", "D:/vue/skilio-uni-app/pages/release/release.vue"]]);
-  function getAIMessage(data) {
-    return commonPost("/ai/getMessage", {
-      userInput: data.userInput,
-      model: data.model || "qwen-plus"
-      // 默认使用qwen-plus模型
-    });
-  }
   const _sfc_main$c = {
     __name: "ai",
     setup(__props, { expose: __expose }) {
@@ -8866,8 +10362,8 @@ ${o3}
       vue.createCommentVNode(" 顶部导航栏 "),
       vue.createElementVNode("view", { class: "header" }, [
         vue.createElementVNode("text", { class: "title" }, [
-          vue.createElementVNode("text", { class: "skil" }, "Skil"),
-          vue.createElementVNode("text", { class: "io" }, "io"),
+          vue.createElementVNode("text", { class: "skil" }, "学链"),
+          vue.createElementVNode("text", { class: "io" }, "引擎"),
           vue.createElementVNode("text", { class: "assistant" }, " AI 助手")
         ])
       ]),
@@ -9007,6 +10503,7 @@ ${o3}
         try {
           const res = await getTeachLeaderboard(20);
           if (res && res.code === 1 && res.data) {
+            formatAppLog("log", "at pages/leaderboard/leaderboard.vue:185", res.data);
             teachingLeaderboard.value = res.data.map((item) => ({
               avatar: item.avatar || "https://randomuser.me/api/portraits/men/32.jpg",
               name: item.name,
@@ -9518,6 +11015,7 @@ ${o3}
     ]);
   }
   const PagesLeaderboardLeaderboard = /* @__PURE__ */ _export_sfc(_sfc_main$b, [["render", _sfc_render$a], ["__file", "D:/vue/skilio-uni-app/pages/leaderboard/leaderboard.vue"]]);
+  const _imports_0$1 = "/static/profile/user.png";
   const _sfc_main$a = {
     __name: "item",
     setup(__props, { expose: __expose }) {
@@ -9544,19 +11042,29 @@ ${o3}
       });
       const loadUserInfo = async (courseId) => {
         if (!courseId || isNaN(Number(courseId))) {
-          formatAppLog("log", "at pages/item/item.vue:202", "无效的课程ID，无法获取用户信息");
+          formatAppLog("log", "at pages/item/item.vue:203", "无效的课程ID，无法获取用户信息");
           return;
         }
         try {
-          const res = await getUserByCourseId(Number(courseId));
-          formatAppLog("log", "at pages/item/item.vue:208", "获取用户信息成功:", res);
+          const res = await getUserByCourseId(courseId);
+          formatAppLog("log", "at pages/item/item.vue:209", "获取用户信息成功:", res);
           if (res && res.code === 1 && res.data) {
             courseUser.value = res.data;
-            skillDetail.value.userImage = courseUser.value.avatarUrl || skillDetail.value.userImage;
-            skillDetail.value.userName = courseUser.value.userName || skillDetail.value.userName;
+            if (courseUser.value.avatarUrl && courseUser.value.avatarUrl !== "undefined") {
+              skillDetail.value.userImage = courseUser.value.avatarUrl;
+            }
+            if (courseUser.value.userName && courseUser.value.userName !== "undefined") {
+              skillDetail.value.userName = courseUser.value.userName;
+            }
+            formatAppLog("log", "at pages/item/item.vue:223", "更新后的用户信息:", {
+              image: skillDetail.value.userImage,
+              name: skillDetail.value.userName
+            });
+          } else {
+            formatAppLog("error", "at pages/item/item.vue:228", "获取用户信息API返回错误", res);
           }
         } catch (error) {
-          formatAppLog("error", "at pages/item/item.vue:218", "获取用户信息失败:", error);
+          formatAppLog("error", "at pages/item/item.vue:231", "获取用户信息失败:", error);
         }
       };
       const selectedTimeSlot = vue.ref(0);
@@ -9643,44 +11151,74 @@ ${o3}
         }
         return defaultImages[type].default;
       }
-      const relatedSkills = vue.ref([
-        {
-          id: "10",
-          image: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
-          title: "JavaScript全栈开发实战",
-          type: "teach",
-          typeText: "我能教",
-          userImage: "https://randomuser.me/api/portraits/men/45.jpg",
-          userName: "李全栈",
-          price: 25
-        },
-        {
-          id: "11",
-          image: "https://images.unsplash.com/photo-1581276879432-15e50529f34b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
-          title: "React前端开发进阶",
-          type: "teach",
-          typeText: "我能教",
-          userImage: "https://randomuser.me/api/portraits/women/45.jpg",
-          userName: "张React",
-          price: 22
-        },
-        {
-          id: "12",
-          image: "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60",
-          title: "现代Web UI/UX设计基础",
-          type: "teach",
-          typeText: "我能教",
-          userImage: "https://randomuser.me/api/portraits/women/30.jpg",
-          userName: "刘设计",
-          price: 18
+      const relatedSkills = vue.ref([]);
+      const loadRelatedSkills = async (categoryId, currentSkillId) => {
+        if (!categoryId) {
+          formatAppLog("log", "at pages/item/item.vue:352", "分类ID无效，无法加载相关技能");
+          return;
         }
-      ]);
+        try {
+          const res = await getCoursesByCategoryId(categoryId);
+          formatAppLog("log", "at pages/item/item.vue:357", "获取相关技能成功:", res);
+          if (res && res.code === 1 && res.data) {
+            relatedSkills.value = res.data.filter((skill) => skill.id !== currentSkillId).map((skill) => ({
+              id: skill.id,
+              image: skill.imageUrl || getDefaultImage(),
+              // 使用默认图片
+              title: skill.courseName,
+              type: skill.type === 1 ? "teach" : "learn",
+              typeText: skill.type === 1 ? "我能教" : "想学习",
+              userImage: skill.avatarUrl || "/static/profile/user.png",
+              // 使用默认头像
+              userName: skill.userName || "用户",
+              price: skill.skillcoinPrice,
+              categoryName: skill.categoryName,
+              categoryId: skill.categoryId
+              // 添加 categoryId
+              // 可以在这里添加其他需要的字段，例如 description
+            }));
+          } else {
+            formatAppLog("error", "at pages/item/item.vue:375", "获取相关技能API返回错误或无数据", res);
+            relatedSkills.value = [];
+          }
+        } catch (error) {
+          formatAppLog("error", "at pages/item/item.vue:379", "获取相关技能失败:", error);
+          relatedSkills.value = [];
+        }
+      };
+      const assessmentResult = vue.ref(null);
+      const isAssessing = vue.ref(false);
+      const assessmentError = vue.ref(null);
+      const handleAssessCourse = async () => {
+        if (!skillDetail.value || !skillDetail.value.id) {
+          assessmentError.value = "无法获取课程ID";
+          return;
+        }
+        isAssessing.value = true;
+        assessmentResult.value = null;
+        assessmentError.value = null;
+        try {
+          const res = await assessCourse(skillDetail.value.id);
+          formatAppLog("log", "at pages/item/item.vue:402", "课程评估结果:", res);
+          if (res && res.code === 1 && res.data) {
+            assessmentResult.value = res.data;
+          } else {
+            assessmentError.value = res.msg || "获取评估结果失败";
+          }
+        } catch (error) {
+          formatAppLog("error", "at pages/item/item.vue:409", "课程评估请求失败:", error);
+          assessmentError.value = error.message || "请求评估时发生错误";
+        } finally {
+          isAssessing.value = false;
+        }
+      };
       onLoad((options) => {
+        formatAppLog("log", "at pages/item/item.vue:418", "Item页面接收到的参数:", options);
         if (options) {
-          const imageUrl = options.imageUrl || "";
+          const imageUrl = options.imageUrl || options.image || "";
           const defaultImage = options.type === "teach" ? "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" : "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60";
-          const userImage = options.userImage || "https://randomuser.me/api/portraits/men/45.jpg";
-          const userName = options.userName || (options.type === "teach" ? "专业讲师" : "学习爱好者");
+          const userImage = options.userImage || options.avatar || "https://randomuser.me/api/portraits/men/45.jpg";
+          const userName = options.userName || options.name || (options.type === "teach" ? "专业讲师" : "学习爱好者");
           skillDetail.value = {
             id: options.id || "1",
             image: decodeURIComponent(imageUrl) || defaultImage,
@@ -9694,6 +11232,15 @@ ${o3}
             categoryId: options.categoryId,
             categoryName: decodeURIComponent(options.categoryName || "")
           };
+          if (skillDetail.value.image === "undefined") {
+            skillDetail.value.image = defaultImage;
+          }
+          if (skillDetail.value.userImage === "undefined") {
+            skillDetail.value.userImage = "https://randomuser.me/api/portraits/men/45.jpg";
+          }
+          if (skillDetail.value.userName === "undefined") {
+            skillDetail.value.userName = options.type === "teach" ? "专业讲师" : "学习爱好者";
+          }
           if (!skillDetail.value.description || skillDetail.value.description === "undefined") {
             skillDetail.value.description = skillDetail.value.type === "teach" ? `提供专业的${skillDetail.value.title}教学，适合零基础或有一定基础的学习者。` : `希望学习${skillDetail.value.title}相关技能，寻找有经验的老师指导。`;
           }
@@ -9709,8 +11256,17 @@ ${o3}
               typeText: Math.random() > 0.7 ? "想学习" : "我能教"
             }));
           }
-          if (options.id && !isNaN(Number(options.id))) {
-            loadUserInfo(options.id);
+          if (skillDetail.value.id && !isNaN(Number(skillDetail.value.id))) {
+            formatAppLog("log", "at pages/item/item.vue:483", "尝试加载课程ID对应的用户信息:", skillDetail.value.id);
+            loadUserInfo(skillDetail.value.id);
+          } else {
+            formatAppLog("log", "at pages/item/item.vue:486", "无法加载用户信息: 课程ID无效", skillDetail.value.id);
+          }
+          if (skillDetail.value.categoryId && skillDetail.value.id) {
+            formatAppLog("log", "at pages/item/item.vue:491", "尝试加载相关技能，分类ID:", skillDetail.value.categoryId);
+            loadRelatedSkills(skillDetail.value.categoryId, skillDetail.value.id);
+          } else {
+            formatAppLog("log", "at pages/item/item.vue:494", "无法加载相关技能: 分类ID或课程ID无效", skillDetail.value.categoryId, skillDetail.value.id);
           }
         }
       });
@@ -9760,17 +11316,23 @@ ${o3}
           userName: encodeURIComponent(skill.userName || ""),
           price: skill.price || 20,
           description: encodeURIComponent(skill.description || ""),
-          categoryName: encodeURIComponent(skill.categoryName || "")
+          categoryName: encodeURIComponent(skill.categoryName || ""),
+          categoryId: skill.categoryId
+          // 添加 categoryId
         };
         const queryString = Object.entries(params).filter(([_2, value]) => value !== void 0 && value !== "undefined").map(([key, value]) => `${key}=${value}`).join("&");
         uni.navigateTo({
           url: `/pages/item/item?${queryString}`
         });
       }
-      const __returned__ = { skillDetail, courseUser, loadUserInfo, selectedTimeSlot, tags, generateTags, getFieldByTitle, getDefaultImage, relatedSkills, goBack, confirmBooking, goToSkillDetail, ref: vue.ref, computed: vue.computed, onMounted: vue.onMounted, get onLoad() {
+      const __returned__ = { skillDetail, courseUser, loadUserInfo, selectedTimeSlot, tags, generateTags, getFieldByTitle, getDefaultImage, relatedSkills, loadRelatedSkills, assessmentResult, isAssessing, assessmentError, handleAssessCourse, goBack, confirmBooking, goToSkillDetail, ref: vue.ref, computed: vue.computed, onMounted: vue.onMounted, get onLoad() {
         return onLoad;
       }, get getUserByCourseId() {
         return getUserByCourseId;
+      }, get getCoursesByCategoryId() {
+        return getCoursesByCategoryId;
+      }, get assessCourse() {
+        return assessCourse;
       } };
       Object.defineProperty(__returned__, "__isScriptSetup", { enumerable: false, value: true });
       return __returned__;
@@ -9822,39 +11384,14 @@ ${o3}
               1
               /* TEXT */
             ),
-            vue.createElementVNode("view", { class: "skill-meta" }, [
-              vue.createElementVNode("view", { class: "skill-meta-item" }, [
-                vue.createElementVNode("text", { class: "uni-icon" }, "📅"),
-                vue.createElementVNode("text", null, "可约时间：工作日晚上，周末全天")
-              ]),
-              vue.createElementVNode("view", { class: "skill-meta-item" }, [
-                vue.createElementVNode("text", { class: "uni-icon" }, "👥"),
-                vue.createElementVNode(
-                  "text",
-                  null,
-                  vue.toDisplayString(Math.floor(Math.random() * 10 + 1)) + "人" + vue.toDisplayString($setup.skillDetail.type === "teach" ? "想学" : "能教"),
-                  1
-                  /* TEXT */
-                )
-              ]),
-              vue.createElementVNode("view", { class: "skill-meta-item" }, [
-                vue.createElementVNode("text", { class: "uni-icon" }, "⭐"),
-                vue.createElementVNode(
-                  "text",
-                  null,
-                  "评分：" + vue.toDisplayString((4.5 + Math.random() * 0.5).toFixed(1)) + " (" + vue.toDisplayString(Math.floor(Math.random() * 20 + 5)) + "条评价)",
-                  1
-                  /* TEXT */
-                )
-              ])
-            ]),
+            vue.createElementVNode("view", { class: "skill-meta" }),
             vue.createElementVNode("view", { class: "skill-price" }, [
               vue.createTextVNode(
                 vue.toDisplayString($setup.skillDetail.price) + " ",
                 1
                 /* TEXT */
               ),
-              vue.createElementVNode("text", { class: "price-unit" }, "技能币/小时")
+              vue.createElementVNode("text", { class: "price-unit" }, "技能币")
             ])
           ]),
           vue.createCommentVNode(" 技能详细描述 "),
@@ -9890,34 +11427,15 @@ ${o3}
                 /* TEXT */
               ))
             ]),
-            $setup.skillDetail.type === "teach" ? (vue.openBlock(), vue.createElementBlock("view", {
-              key: 0,
-              class: "section-title"
-            }, [
-              vue.createElementVNode("text", { class: "uni-icon" }, "🏆"),
-              vue.createElementVNode("text", null, "我的经验与资质")
-            ])) : vue.createCommentVNode("v-if", true),
-            $setup.skillDetail.type === "teach" ? (vue.openBlock(), vue.createElementBlock("view", {
-              key: 1,
-              class: "description-text"
-            }, [
-              vue.createElementVNode(
-                "text",
-                null,
-                " 我是一名拥有" + vue.toDisplayString(Math.floor(Math.random() * 5 + 2)) + "年" + vue.toDisplayString($setup.getFieldByTitle($setup.skillDetail.title)) + "经验的专业人士，目前在一家知名机构担任相关工作。我专注于" + vue.toDisplayString($setup.skillDetail.title.substring(0, 4)) + "领域，有丰富的实践经验。 我有近" + vue.toDisplayString(Math.floor(Math.random() * 3 + 1)) + "年的教学经验，曾指导多名学员成功掌握相关技能。我擅长将复杂的概念简化，通过实际案例帮助学员快速理解和应用。 ",
-                1
-                /* TEXT */
-              )
-            ])) : vue.createCommentVNode("v-if", true),
             $setup.skillDetail.categoryName && $setup.skillDetail.categoryName !== "undefined" ? (vue.openBlock(), vue.createElementBlock("view", {
-              key: 2,
+              key: 0,
               class: "section-title"
             }, [
               vue.createElementVNode("text", { class: "uni-icon" }, "🔖"),
               vue.createElementVNode("text", null, "技能分类")
             ])) : vue.createCommentVNode("v-if", true),
             $setup.skillDetail.categoryName && $setup.skillDetail.categoryName !== "undefined" ? (vue.openBlock(), vue.createElementBlock("view", {
-              key: 3,
+              key: 1,
               class: "description-text"
             }, [
               vue.createElementVNode("text", null, [
@@ -9937,19 +11455,63 @@ ${o3}
               ])
             ])) : vue.createCommentVNode("v-if", true)
           ]),
+          vue.createCommentVNode(" 课程智能评估 "),
+          $setup.skillDetail.type === "teach" ? (vue.openBlock(), vue.createElementBlock("view", {
+            key: 0,
+            class: "assessment-section"
+          }, [
+            vue.createElementVNode("view", { class: "section-title" }, [
+              vue.createElementVNode("text", { class: "uni-icon" }, "🤖"),
+              vue.createElementVNode("text", null, "课程智能评估")
+            ]),
+            vue.createElementVNode("button", {
+              class: "assessment-button",
+              onClick: $setup.handleAssessCourse,
+              disabled: $setup.isAssessing,
+              loading: $setup.isAssessing
+            }, vue.toDisplayString($setup.isAssessing ? "正在评估中..." : "获取评估报告"), 9, ["disabled", "loading"]),
+            $setup.assessmentError ? (vue.openBlock(), vue.createElementBlock(
+              "view",
+              {
+                key: 0,
+                class: "assessment-error"
+              },
+              " 评估失败: " + vue.toDisplayString($setup.assessmentError),
+              1
+              /* TEXT */
+            )) : vue.createCommentVNode("v-if", true),
+            $setup.assessmentResult ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 1,
+              class: "assessment-result"
+            }, [
+              vue.createElementVNode("text", { class: "result-title" }, "评估结果："),
+              vue.createElementVNode(
+                "text",
+                null,
+                vue.toDisplayString($setup.assessmentResult),
+                1
+                /* TEXT */
+              )
+            ])) : vue.createCommentVNode("v-if", true)
+          ])) : vue.createCommentVNode("v-if", true),
           vue.createCommentVNode(" 教师信息或学习者信息 "),
           vue.createElementVNode("view", { class: "user-info-section" }, [
             vue.createElementVNode("view", { class: "user-avatar" }, [
-              vue.createElementVNode("image", {
-                src: $setup.skillDetail.userImage || "/static/profile/user.png",
+              $setup.skillDetail.userImage && $setup.skillDetail.userImage !== "undefined" ? (vue.openBlock(), vue.createElementBlock("image", {
+                key: 0,
+                src: $setup.skillDetail.userImage,
                 mode: "aspectFill"
-              }, null, 8, ["src"])
+              }, null, 8, ["src"])) : (vue.openBlock(), vue.createElementBlock("image", {
+                key: 1,
+                src: _imports_0$1,
+                mode: "aspectFill"
+              }))
             ]),
             vue.createElementVNode("view", { class: "user-details" }, [
               vue.createElementVNode(
                 "text",
                 { class: "user-name" },
-                vue.toDisplayString($setup.skillDetail.userName),
+                vue.toDisplayString($setup.skillDetail.userName || "用户"),
                 1
                 /* TEXT */
               ),
@@ -10136,17 +11698,21 @@ ${o3}
   const getCurrentUserAchievements = () => {
     return get(baseURL + "/myAchievements");
   };
+  function getUserSkillcoinBalance() {
+    return request.get("/skillcoin/balance");
+  }
   const _imports_0 = "/static/icons/time_b.png";
-  const _imports_1 = "/static/icons/累计学习时长.png";
-  const _imports_2$1 = "/static/icons/技能分.png";
-  const _imports_3 = "/static/icons/评分.png";
-  const _imports_4 = "/static/icons/编辑资料.png";
-  const _imports_5 = "/static/icons/分享主页.png";
+  const _imports_1 = "/static/icons/AccumulationDuration.png";
+  const _imports_2$1 = "/static/icons/SkillsNumber.png";
+  const _imports_3 = "/static/icons/score.png";
+  const _imports_4 = "/static/icons/editorialMaterial.png";
+  const _imports_5 = "/static/icons/ShareHomepage.png";
   const _imports_6 = "/static/profile/skilio.png";
-  const _imports_7 = "/static/icons/钱包.png";
-  const _imports_8 = "/static/icons/充值.png";
-  const _imports_9 = "/static/icons/提现.png";
+  const _imports_7 = "/static/icons/wallet.png";
+  const _imports_8 = "/static/icons/Recharge.png";
+  const _imports_9 = "/static/icons/Withdrawal.png";
   const _imports_10 = "/static/icons/排行榜 (2).png";
+  const deleteButtonWidth = 160;
   const _sfc_main$9 = {
     __name: "profile",
     setup(__props, { expose: __expose }) {
@@ -10174,7 +11740,8 @@ ${o3}
           price: 15,
           rating: "4.9",
           status: "已完成",
-          type: "teach"
+          type: "teach",
+          x: 0
         },
         {
           title: "Java基础编程",
@@ -10182,7 +11749,8 @@ ${o3}
           price: 20,
           rating: "4.7",
           status: "已完成",
-          type: "learn"
+          type: "learn",
+          x: 0
         }
       ]);
       const allAchievements = vue.ref([]);
@@ -10250,8 +11818,20 @@ ${o3}
         const iconName = nameOrUrl.replace(/\s+/g, "").toLowerCase();
         return `http://8.134.185.186:9000/skilio/achievement/${iconName}.png`;
       }
+      const resetAllSwipeItems = () => {
+        teachSkills.forEach((skill) => {
+          skill.x = 0;
+        });
+        learnSkills.forEach((skill) => {
+          skill.x = 0;
+        });
+        historySkills.forEach((skill) => {
+          skill.x = 0;
+        });
+      };
       const switchTab = (tabId) => {
         currentTab.value = tabId;
+        resetAllSwipeItems();
         if (tabId === "teach" && teachSkills.length === 0) {
           loadTeachableCourses();
         } else if (tabId === "learn" && learnSkills.length === 0) {
@@ -10282,6 +11862,7 @@ ${o3}
         });
       };
       const navigateToSkillDetail = (skill, type) => {
+        resetAllSwipeItems();
         const params = {
           id: skill.id || `${type}-${skill.title}`,
           type,
@@ -10317,19 +11898,19 @@ ${o3}
           if (allRes && allRes.code === 1 && allRes.data) {
             allAchievements.value = allRes.data;
           } else {
-            formatAppLog("error", "at pages/profile/profile.vue:437", "获取系统成就列表失败");
+            formatAppLog("error", "at pages/profile/profile.vue:488", "获取系统成就列表失败");
             useDefaultAchievements();
             return;
           }
           if (userRes && userRes.code === 1 && userRes.data) {
             userAchievements.value = userRes.data;
           } else {
-            formatAppLog("error", "at pages/profile/profile.vue:447", "获取用户成就数据失败");
+            formatAppLog("error", "at pages/profile/profile.vue:498", "获取用户成就数据失败");
             useDefaultUserAchievements();
           }
           calculateAchievementStats();
         } catch (err) {
-          formatAppLog("error", "at pages/profile/profile.vue:455", "加载成就数据失败:", err);
+          formatAppLog("error", "at pages/profile/profile.vue:506", "加载成就数据失败:", err);
           useDefaultAchievements();
         }
       };
@@ -10544,14 +12125,16 @@ ${o3}
                 status: "已发布",
                 categoryId: course.categoryId,
                 categoryName: course.categoryName,
-                imageUrl: course.imageUrl
+                imageUrl: course.imageUrl,
+                x: 0
+                // 初始化滑动位置
               });
             });
           } else {
             useDefaultTeachSkills();
           }
         } catch (error) {
-          formatAppLog("error", "at pages/profile/profile.vue:702", "获取可教授课程失败:", error);
+          formatAppLog("error", "at pages/profile/profile.vue:754", "获取可教授课程失败:", error);
           useDefaultTeachSkills();
         }
       };
@@ -10570,14 +12153,16 @@ ${o3}
                 status: "已发布",
                 categoryId: course.categoryId,
                 categoryName: course.categoryName,
-                imageUrl: course.imageUrl
+                imageUrl: course.imageUrl,
+                x: 0
+                // 初始化滑动位置
               });
             });
           } else {
             useDefaultLearnSkills();
           }
         } catch (error) {
-          formatAppLog("error", "at pages/profile/profile.vue:732", "获取想学习课程失败:", error);
+          formatAppLog("error", "at pages/profile/profile.vue:785", "获取想学习课程失败:", error);
           useDefaultLearnSkills();
         }
       };
@@ -10589,21 +12174,24 @@ ${o3}
             description: "3年前端开发经验，可教授Vue全家桶、组件化开发、状态管理等内容，适合零基础学习。",
             price: 20,
             matches: "5人想学",
-            status: "已发布"
+            status: "已发布",
+            x: 0
           },
           {
             title: "UI设计基础与实战",
             description: "熟悉Figma、Sketch等设计工具，可教授界面设计原则、交互设计和原型制作，有实际项目经验。",
             price: 25,
             matches: "3人想学",
-            status: "已发布"
+            status: "已发布",
+            x: 0
           },
           {
             title: "Python数据分析入门",
             description: "可教授Python基础、Pandas数据处理、Matplotlib数据可视化等内容，适合数据分析初学者。",
             price: 15,
             matches: "-",
-            status: "草稿"
+            status: "草稿",
+            x: 0
           }
         );
       };
@@ -10615,33 +12203,36 @@ ${o3}
             description: "想学习基础的吉他弹唱技巧，希望能够自弹自唱简单的民谣歌曲，完全零基础。",
             price: 15,
             matches: "2人能教",
-            status: "已发布"
+            status: "已发布",
+            x: 0
           },
           {
             title: "摄影构图与后期",
             description: "想学习摄影的基本构图技巧和Lightroom后期处理，提升照片质量，有一定基础。",
             price: 20,
             matches: "4人能教",
-            status: "已发布"
+            status: "已发布",
+            x: 0
           }
         );
       };
       const getCurrentValuesTest = async () => {
         const res = await getCurrentValues();
-        formatAppLog("log", "at pages/profile/profile.vue:789", res);
+        formatAppLog("log", "at pages/profile/profile.vue:847", res);
         Object.assign(currentValues, res.data);
         await loadAchievements();
-        formatAppLog("log", "at pages/profile/profile.vue:794", "成就数据已刷新", achievements, achievementStats);
+        formatAppLog("log", "at pages/profile/profile.vue:852", "成就数据已刷新", achievements, achievementStats);
       };
       onLoad(async () => {
         updateUserInfo2();
         const res = await getCurrentValues();
-        formatAppLog("log", "at pages/profile/profile.vue:801", res);
+        formatAppLog("log", "at pages/profile/profile.vue:859", res);
         Object.assign(currentValues, res.data);
+        await fetchSkillcoinBalance();
         await loadAchievements();
         await loadTeachableCourses();
         uni.$on("userInfoUpdated", (newUserInfo) => {
-          formatAppLog("log", "at pages/profile/profile.vue:812", "Profile页面接收到用户信息更新事件", newUserInfo);
+          formatAppLog("log", "at pages/profile/profile.vue:873", "Profile页面接收到用户信息更新事件", newUserInfo);
           if (newUserInfo) {
             Object.assign(userInfo, newUserInfo);
           } else {
@@ -10651,6 +12242,7 @@ ${o3}
       });
       onShow(() => {
         updateUserInfo2();
+        fetchSkillcoinBalance();
         loadAchievements();
         if (currentTab.value === "teach") {
           loadTeachableCourses();
@@ -10661,7 +12253,147 @@ ${o3}
       vue.onUnmounted(() => {
         uni.$off("userInfoUpdated");
       });
-      const __returned__ = { userInfo, currentValues, achievements, achievementStats, tabs, currentTab, teachSkills, learnSkills, historySkills, allAchievements, userAchievements, displayAchievements, generateAchievementIconUrl, switchTab, navigateTo, shareProfile, showRechargeModal, showWithdrawModal, navigateToSkillDetail, navigateToLeaderboard, updateUserInfo: updateUserInfo2, loadAchievements, calculateAchievementStats, useDefaultAchievements, useDefaultUserAchievements, loadTeachableCourses, loadLearningCourses, useDefaultTeachSkills, useDefaultLearnSkills, getCurrentValuesTest, ref: vue.ref, reactive: vue.reactive, onMounted: vue.onMounted, onUnmounted: vue.onUnmounted, computed: vue.computed, get onLoad() {
+      const fetchSkillcoinBalance = async () => {
+        try {
+          const res = await getUserSkillcoinBalance();
+          if (res && res.code === 1 && res.data !== void 0) {
+            currentValues.skillcoinBalance = res.data;
+          } else {
+            formatAppLog("error", "at pages/profile/profile.vue:911", "获取技能币余额失败:", res);
+          }
+        } catch (error) {
+          formatAppLog("error", "at pages/profile/profile.vue:914", "获取技能币余额出错:", error);
+        }
+      };
+      const touchStartX = vue.ref(0);
+      const touchStartY = vue.ref(0);
+      const closeOtherSwipeItems = (currentIndex, type) => {
+        const currentList = type === "teach" ? teachSkills : type === "learn" ? learnSkills : historySkills;
+        currentList.forEach((item, index) => {
+          if (index !== currentIndex && item.x !== 0) {
+            item.x = 0;
+          }
+        });
+        if (type !== "teach") {
+          teachSkills.forEach((item) => {
+            item.x = 0;
+          });
+        }
+        if (type !== "learn") {
+          learnSkills.forEach((item) => {
+            item.x = 0;
+          });
+        }
+        if (type !== "history") {
+          historySkills.forEach((item) => {
+            item.x = 0;
+          });
+        }
+      };
+      const touchStart = (e2, index, type) => {
+        touchStartX.value = e2.touches[0].clientX;
+        touchStartY.value = e2.touches[0].clientY;
+        closeOtherSwipeItems(index, type);
+      };
+      const touchMove = (e2, index, type) => {
+        if (!e2.touches[0])
+          return;
+        const moveX = e2.touches[0].clientX - touchStartX.value;
+        const moveY = e2.touches[0].clientY - touchStartY.value;
+        if (Math.abs(moveY) > Math.abs(moveX))
+          return;
+        let skillList;
+        if (type === "teach") {
+          skillList = teachSkills;
+        } else if (type === "learn") {
+          skillList = learnSkills;
+        } else {
+          skillList = historySkills;
+        }
+        let x = moveX;
+        if (x > 0)
+          x = 0;
+        if (x < -deleteButtonWidth)
+          x = -deleteButtonWidth;
+        skillList[index].x = x;
+      };
+      const touchEnd = (e2, index, type) => {
+        let skillList;
+        if (type === "teach") {
+          skillList = teachSkills;
+        } else if (type === "learn") {
+          skillList = learnSkills;
+        } else {
+          skillList = historySkills;
+        }
+        const x = skillList[index].x;
+        if (x < -deleteButtonWidth / 2) {
+          skillList[index].x = -deleteButtonWidth;
+        } else {
+          skillList[index].x = 0;
+        }
+      };
+      const confirmDeleteSkill = (skill, type) => {
+        if (!skill.id) {
+          uni.showToast({
+            title: "无法删除没有ID的课程",
+            icon: "none"
+          });
+          return;
+        }
+        uni.showModal({
+          title: "确认删除",
+          content: `确定要删除课程"${skill.title}"吗？此操作不可撤销。`,
+          success: (res) => {
+            if (res.confirm) {
+              deleteSkill(skill, type);
+            }
+          }
+        });
+      };
+      const deleteSkill = async (skill, type) => {
+        try {
+          uni.showLoading({
+            title: "删除中..."
+          });
+          const res = await deleteCourse(skill.id);
+          if (res && res.code === 1) {
+            uni.showToast({
+              title: "删除成功",
+              icon: "success"
+            });
+            let skillList;
+            if (type === "teach") {
+              skillList = teachSkills;
+            } else if (type === "learn") {
+              skillList = learnSkills;
+            } else {
+              skillList = historySkills;
+            }
+            const index = skillList.findIndex((item) => item.id === skill.id);
+            if (index !== -1) {
+              skillList.splice(index, 1);
+            }
+            if (type === "teach" || type === "learn") {
+              currentValues.skillCount = (currentValues.skillCount || 0) - 1;
+            }
+          } else {
+            uni.showToast({
+              title: (res == null ? void 0 : res.msg) || "删除失败",
+              icon: "none"
+            });
+          }
+        } catch (error) {
+          formatAppLog("error", "at pages/profile/profile.vue:1074", "删除课程出错:", error);
+          uni.showToast({
+            title: "删除失败，请重试",
+            icon: "none"
+          });
+        } finally {
+          uni.hideLoading();
+        }
+      };
+      const __returned__ = { userInfo, currentValues, achievements, achievementStats, tabs, currentTab, teachSkills, learnSkills, historySkills, allAchievements, userAchievements, displayAchievements, generateAchievementIconUrl, resetAllSwipeItems, switchTab, navigateTo, shareProfile, showRechargeModal, showWithdrawModal, navigateToSkillDetail, navigateToLeaderboard, updateUserInfo: updateUserInfo2, loadAchievements, calculateAchievementStats, useDefaultAchievements, useDefaultUserAchievements, loadTeachableCourses, loadLearningCourses, useDefaultTeachSkills, useDefaultLearnSkills, getCurrentValuesTest, fetchSkillcoinBalance, touchStartX, touchStartY, deleteButtonWidth, closeOtherSwipeItems, touchStart, touchMove, touchEnd, confirmDeleteSkill, deleteSkill, ref: vue.ref, reactive: vue.reactive, onMounted: vue.onMounted, onUnmounted: vue.onUnmounted, computed: vue.computed, get onLoad() {
         return onLoad;
       }, get onShow() {
         return onShow;
@@ -10675,6 +12407,10 @@ ${o3}
         return getTeachableCourses;
       }, get getLearningCourses() {
         return getLearningCourses;
+      }, get deleteCourse() {
+        return deleteCourse;
+      }, get getUserSkillcoinBalance() {
+        return getUserSkillcoinBalance;
       } };
       Object.defineProperty(__returned__, "__isScriptSetup", { enumerable: false, value: true });
       return __returned__;
@@ -10972,64 +12708,76 @@ ${o3}
             null,
             vue.renderList($setup.teachSkills, (skill, index) => {
               return vue.openBlock(), vue.createElementBlock("view", {
-                class: "skill-item",
-                key: index,
-                onClick: ($event) => $setup.navigateToSkillDetail(skill, "teach")
+                class: "skill-wrapper",
+                key: index
               }, [
-                vue.createElementVNode("view", { class: "skill-header" }, [
-                  vue.createElementVNode("text", { class: "skill-type type-teach" }, "我能教"),
-                  vue.createElementVNode(
-                    "text",
-                    { class: "skill-status" },
-                    vue.toDisplayString(skill.status),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                vue.createElementVNode("view", { class: "skill-content" }, [
-                  skill.imageUrl ? (vue.openBlock(), vue.createElementBlock("view", {
-                    key: 0,
-                    class: "skill-image"
-                  }, [
-                    vue.createElementVNode("image", {
-                      src: skill.imageUrl,
-                      mode: "aspectFill"
-                    }, null, 8, ["src"])
-                  ])) : vue.createCommentVNode("v-if", true),
-                  vue.createElementVNode("view", { class: "skill-info" }, [
+                vue.createElementVNode("view", {
+                  class: "skill-item",
+                  onTouchstart: ($event) => $setup.touchStart($event, index, "teach"),
+                  onTouchmove: ($event) => $setup.touchMove($event, index, "teach"),
+                  onTouchend: ($event) => $setup.touchEnd($event, index, "teach"),
+                  onClick: ($event) => $setup.navigateToSkillDetail(skill, "teach"),
+                  style: vue.normalizeStyle({ transform: `translateX(${skill.x || 0}rpx)` })
+                }, [
+                  vue.createElementVNode("view", { class: "skill-header" }, [
+                    vue.createElementVNode("text", { class: "skill-type type-teach" }, "我能教"),
                     vue.createElementVNode(
                       "text",
-                      { class: "skill-title" },
-                      vue.toDisplayString(skill.title),
+                      { class: "skill-status" },
+                      vue.toDisplayString(skill.status),
                       1
                       /* TEXT */
-                    ),
-                    vue.createElementVNode(
-                      "text",
-                      { class: "skill-description" },
-                      vue.toDisplayString(skill.description),
-                      1
-                      /* TEXT */
-                    ),
-                    vue.createElementVNode("view", { class: "skill-footer" }, [
+                    )
+                  ]),
+                  vue.createElementVNode("view", { class: "skill-content" }, [
+                    skill.imageUrl ? (vue.openBlock(), vue.createElementBlock("view", {
+                      key: 0,
+                      class: "skill-image"
+                    }, [
+                      vue.createElementVNode("image", {
+                        src: skill.imageUrl,
+                        mode: "aspectFill"
+                      }, null, 8, ["src"])
+                    ])) : vue.createCommentVNode("v-if", true),
+                    vue.createElementVNode("view", { class: "skill-info" }, [
                       vue.createElementVNode(
                         "text",
-                        { class: "skill-price" },
-                        vue.toDisplayString(skill.price) + "币/小时",
+                        { class: "skill-title" },
+                        vue.toDisplayString(skill.title),
                         1
                         /* TEXT */
                       ),
                       vue.createElementVNode(
                         "text",
-                        { class: "skill-matches" },
-                        vue.toDisplayString(skill.matches),
+                        { class: "skill-description" },
+                        vue.toDisplayString(skill.description),
                         1
                         /* TEXT */
-                      )
+                      ),
+                      vue.createElementVNode("view", { class: "skill-footer" }, [
+                        vue.createElementVNode(
+                          "text",
+                          { class: "skill-price" },
+                          vue.toDisplayString(skill.price) + "币/小时",
+                          1
+                          /* TEXT */
+                        ),
+                        vue.createElementVNode(
+                          "text",
+                          { class: "skill-matches" },
+                          vue.toDisplayString(skill.matches),
+                          1
+                          /* TEXT */
+                        )
+                      ])
                     ])
                   ])
-                ])
-              ], 8, ["onClick"]);
+                ], 44, ["onTouchstart", "onTouchmove", "onTouchend", "onClick"]),
+                vue.createElementVNode("view", {
+                  class: "delete-btn",
+                  onClick: vue.withModifiers(($event) => $setup.confirmDeleteSkill(skill, "teach"), ["stop"])
+                }, "删除", 8, ["onClick"])
+              ]);
             }),
             128
             /* KEYED_FRAGMENT */
@@ -11044,64 +12792,76 @@ ${o3}
             null,
             vue.renderList($setup.learnSkills, (skill, index) => {
               return vue.openBlock(), vue.createElementBlock("view", {
-                class: "skill-item",
-                key: index,
-                onClick: ($event) => $setup.navigateToSkillDetail(skill, "learn")
+                class: "skill-wrapper",
+                key: index
               }, [
-                vue.createElementVNode("view", { class: "skill-header" }, [
-                  vue.createElementVNode("text", { class: "skill-type type-learn" }, "想学习"),
-                  vue.createElementVNode(
-                    "text",
-                    { class: "skill-status" },
-                    vue.toDisplayString(skill.status),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                vue.createElementVNode("view", { class: "skill-content" }, [
-                  skill.imageUrl ? (vue.openBlock(), vue.createElementBlock("view", {
-                    key: 0,
-                    class: "skill-image"
-                  }, [
-                    vue.createElementVNode("image", {
-                      src: skill.imageUrl,
-                      mode: "aspectFill"
-                    }, null, 8, ["src"])
-                  ])) : vue.createCommentVNode("v-if", true),
-                  vue.createElementVNode("view", { class: "skill-info" }, [
+                vue.createElementVNode("view", {
+                  class: "skill-item",
+                  onTouchstart: ($event) => $setup.touchStart($event, index, "learn"),
+                  onTouchmove: ($event) => $setup.touchMove($event, index, "learn"),
+                  onTouchend: ($event) => $setup.touchEnd($event, index, "learn"),
+                  onClick: ($event) => $setup.navigateToSkillDetail(skill, "learn"),
+                  style: vue.normalizeStyle({ transform: `translateX(${skill.x || 0}rpx)` })
+                }, [
+                  vue.createElementVNode("view", { class: "skill-header" }, [
+                    vue.createElementVNode("text", { class: "skill-type type-learn" }, "想学习"),
                     vue.createElementVNode(
                       "text",
-                      { class: "skill-title" },
-                      vue.toDisplayString(skill.title),
+                      { class: "skill-status" },
+                      vue.toDisplayString(skill.status),
                       1
                       /* TEXT */
-                    ),
-                    vue.createElementVNode(
-                      "text",
-                      { class: "skill-description" },
-                      vue.toDisplayString(skill.description),
-                      1
-                      /* TEXT */
-                    ),
-                    vue.createElementVNode("view", { class: "skill-footer" }, [
+                    )
+                  ]),
+                  vue.createElementVNode("view", { class: "skill-content" }, [
+                    skill.imageUrl ? (vue.openBlock(), vue.createElementBlock("view", {
+                      key: 0,
+                      class: "skill-image"
+                    }, [
+                      vue.createElementVNode("image", {
+                        src: skill.imageUrl,
+                        mode: "aspectFill"
+                      }, null, 8, ["src"])
+                    ])) : vue.createCommentVNode("v-if", true),
+                    vue.createElementVNode("view", { class: "skill-info" }, [
                       vue.createElementVNode(
                         "text",
-                        { class: "skill-price" },
-                        vue.toDisplayString(skill.price) + "币/小时",
+                        { class: "skill-title" },
+                        vue.toDisplayString(skill.title),
                         1
                         /* TEXT */
                       ),
                       vue.createElementVNode(
                         "text",
-                        { class: "skill-matches" },
-                        vue.toDisplayString(skill.matches),
+                        { class: "skill-description" },
+                        vue.toDisplayString(skill.description),
                         1
                         /* TEXT */
-                      )
+                      ),
+                      vue.createElementVNode("view", { class: "skill-footer" }, [
+                        vue.createElementVNode(
+                          "text",
+                          { class: "skill-price" },
+                          vue.toDisplayString(skill.price) + "币/小时",
+                          1
+                          /* TEXT */
+                        ),
+                        vue.createElementVNode(
+                          "text",
+                          { class: "skill-matches" },
+                          vue.toDisplayString(skill.matches),
+                          1
+                          /* TEXT */
+                        )
+                      ])
                     ])
                   ])
-                ])
-              ], 8, ["onClick"]);
+                ], 44, ["onTouchstart", "onTouchmove", "onTouchend", "onClick"]),
+                vue.createElementVNode("view", {
+                  class: "delete-btn",
+                  onClick: vue.withModifiers(($event) => $setup.confirmDeleteSkill(skill, "learn"), ["stop"])
+                }, "删除", 8, ["onClick"])
+              ]);
             }),
             128
             /* KEYED_FRAGMENT */
@@ -11116,72 +12876,84 @@ ${o3}
             null,
             vue.renderList($setup.historySkills, (skill, index) => {
               return vue.openBlock(), vue.createElementBlock("view", {
-                class: "skill-item",
-                key: index,
-                onClick: ($event) => $setup.navigateToSkillDetail(skill, skill.type)
+                class: "skill-wrapper",
+                key: index
               }, [
-                vue.createElementVNode("view", { class: "skill-header" }, [
-                  vue.createElementVNode(
-                    "text",
-                    {
-                      class: vue.normalizeClass(["skill-type", "type-" + skill.type])
-                    },
-                    vue.toDisplayString(skill.type === "teach" ? "我能教" : "想学习"),
-                    3
-                    /* TEXT, CLASS */
-                  ),
-                  vue.createElementVNode(
-                    "text",
-                    { class: "skill-status" },
-                    vue.toDisplayString(skill.status),
-                    1
-                    /* TEXT */
-                  )
-                ]),
-                vue.createElementVNode("view", { class: "skill-content" }, [
-                  skill.imageUrl ? (vue.openBlock(), vue.createElementBlock("view", {
-                    key: 0,
-                    class: "skill-image"
-                  }, [
-                    vue.createElementVNode("image", {
-                      src: skill.imageUrl,
-                      mode: "aspectFill"
-                    }, null, 8, ["src"])
-                  ])) : vue.createCommentVNode("v-if", true),
-                  vue.createElementVNode("view", { class: "skill-info" }, [
+                vue.createElementVNode("view", {
+                  class: "skill-item",
+                  onTouchstart: ($event) => $setup.touchStart($event, index, "history"),
+                  onTouchmove: ($event) => $setup.touchMove($event, index, "history"),
+                  onTouchend: ($event) => $setup.touchEnd($event, index, "history"),
+                  onClick: ($event) => $setup.navigateToSkillDetail(skill, skill.type),
+                  style: vue.normalizeStyle({ transform: `translateX(${skill.x || 0}rpx)` })
+                }, [
+                  vue.createElementVNode("view", { class: "skill-header" }, [
                     vue.createElementVNode(
                       "text",
-                      { class: "skill-title" },
-                      vue.toDisplayString(skill.title),
-                      1
-                      /* TEXT */
+                      {
+                        class: vue.normalizeClass(["skill-type", "type-" + skill.type])
+                      },
+                      vue.toDisplayString(skill.type === "teach" ? "我能教" : "想学习"),
+                      3
+                      /* TEXT, CLASS */
                     ),
                     vue.createElementVNode(
                       "text",
-                      { class: "skill-description" },
-                      vue.toDisplayString(skill.description),
+                      { class: "skill-status" },
+                      vue.toDisplayString(skill.status),
                       1
                       /* TEXT */
-                    ),
-                    vue.createElementVNode("view", { class: "skill-footer" }, [
+                    )
+                  ]),
+                  vue.createElementVNode("view", { class: "skill-content" }, [
+                    skill.imageUrl ? (vue.openBlock(), vue.createElementBlock("view", {
+                      key: 0,
+                      class: "skill-image"
+                    }, [
+                      vue.createElementVNode("image", {
+                        src: skill.imageUrl,
+                        mode: "aspectFill"
+                      }, null, 8, ["src"])
+                    ])) : vue.createCommentVNode("v-if", true),
+                    vue.createElementVNode("view", { class: "skill-info" }, [
                       vue.createElementVNode(
                         "text",
-                        { class: "skill-price" },
-                        vue.toDisplayString(skill.price) + "币/小时",
+                        { class: "skill-title" },
+                        vue.toDisplayString(skill.title),
                         1
                         /* TEXT */
                       ),
                       vue.createElementVNode(
                         "text",
-                        { class: "skill-matches" },
-                        vue.toDisplayString(skill.rating) + "分评价",
+                        { class: "skill-description" },
+                        vue.toDisplayString(skill.description),
                         1
                         /* TEXT */
-                      )
+                      ),
+                      vue.createElementVNode("view", { class: "skill-footer" }, [
+                        vue.createElementVNode(
+                          "text",
+                          { class: "skill-price" },
+                          vue.toDisplayString(skill.price) + "币/小时",
+                          1
+                          /* TEXT */
+                        ),
+                        vue.createElementVNode(
+                          "text",
+                          { class: "skill-matches" },
+                          vue.toDisplayString(skill.rating) + "分评价",
+                          1
+                          /* TEXT */
+                        )
+                      ])
                     ])
                   ])
-                ])
-              ], 8, ["onClick"]);
+                ], 44, ["onTouchstart", "onTouchmove", "onTouchend", "onClick"]),
+                vue.createElementVNode("view", {
+                  class: "delete-btn",
+                  onClick: vue.withModifiers(($event) => $setup.confirmDeleteSkill(skill, "history"), ["stop"])
+                }, "删除", 8, ["onClick"])
+              ]);
             }),
             128
             /* KEYED_FRAGMENT */
@@ -11567,7 +13339,7 @@ ${o3}
     }
   };
   function _sfc_render$7(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$3);
+    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$2);
     return vue.openBlock(), vue.createElementBlock(
       "view",
       {
@@ -11691,7 +13463,7 @@ ${o3}
       /* CLASS, STYLE */
     );
   }
-  const __easycom_1 = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["render", _sfc_render$7], ["__scopeId", "data-v-f7a14e66"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-easyinput/uni-easyinput.vue"]]);
+  const __easycom_1$1 = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["render", _sfc_render$7], ["__scopeId", "data-v-f7a14e66"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-easyinput/uni-easyinput.vue"]]);
   class MPAnimation {
     constructor(options, _this) {
       this.options = options;
@@ -12068,7 +13840,7 @@ ${o3}
       [vue.vShow, $data.isShow]
     ]);
   }
-  const __easycom_0$1 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["render", _sfc_render$6], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-transition/uni-transition.vue"]]);
+  const __easycom_0 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["render", _sfc_render$6], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-transition/uni-transition.vue"]]);
   const _sfc_main$6 = {
     name: "uniPopup",
     components: {},
@@ -12423,7 +14195,7 @@ ${o3}
     }
   };
   function _sfc_render$5(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_uni_transition = resolveEasycom(vue.resolveDynamicComponent("uni-transition"), __easycom_0$1);
+    const _component_uni_transition = resolveEasycom(vue.resolveDynamicComponent("uni-transition"), __easycom_0);
     return $data.showPopup ? (vue.openBlock(), vue.createElementBlock(
       "view",
       {
@@ -12482,7 +14254,7 @@ ${o3}
       /* CLASS */
     )) : vue.createCommentVNode("v-if", true);
   }
-  const __easycom_0 = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["render", _sfc_render$5], ["__scopeId", "data-v-7db519c7"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-popup/uni-popup.vue"]]);
+  const __easycom_1 = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["render", _sfc_render$5], ["__scopeId", "data-v-7db519c7"], ["__file", "D:/vue/skilio-uni-app/node_modules/@dcloudio/uni-ui/lib/uni-popup/uni-popup.vue"]]);
   function getAllProvinces() {
     return commonGet("/region/provinces");
   }
@@ -12692,52 +14464,32 @@ ${o3}
           sourceType: ["album"],
           success: function(res) {
             const tempFilePaths = res.tempFilePaths;
-            uni.uploadFile({
-              url: `${config.localHost}/common/upload/image`,
-              filePath: tempFilePaths[0],
-              name: "file",
-              success: (uploadFileRes) => {
-                try {
-                  const response = JSON.parse(uploadFileRes.data);
-                  if (response.code === 1) {
-                    const imageUrl = response.data;
-                    formatAppLog("log", "at pages/settings/settings.vue:517", imageUrl);
-                    formData.avatarUrl = imageUrl;
-                    updateAvatarUrl(imageUrl).then(() => {
-                      getUserInfo(true).then((userInfo) => {
-                        uni.setStorageSync("userInfo", userInfo);
-                        uni.$emit("userInfoUpdated", userInfo);
-                        uni.showToast({
-                          title: "头像更新成功",
-                          icon: "success"
-                        });
-                      });
-                    });
-                  } else {
-                    uni.showToast({
-                      title: response.msg || "上传失败",
-                      icon: "none"
-                    });
-                  }
-                } catch (error) {
-                  formatAppLog("error", "at pages/settings/settings.vue:545", "解析响应数据失败:", error);
-                  uni.showToast({
-                    title: "数据解析失败",
-                    icon: "none"
-                  });
-                }
-              },
-              fail: (error) => {
-                formatAppLog("error", "at pages/settings/settings.vue:554", "上传失败:", error);
-                uni.showToast({
-                  title: "上传失败，请重试",
-                  icon: "none"
-                });
+            updateAvatar(tempFilePaths[0]).then((response) => {
+              if (response && response.code === 1) {
+                const imageUrl = response.data;
+                formatAppLog("log", "at pages/settings/settings.vue:513", "头像上传成功:", imageUrl);
+                formData.avatarUrl = imageUrl;
+                return getUserInfo(true);
+              } else {
+                throw new Error((response == null ? void 0 : response.msg) || "上传失败");
               }
+            }).then((userInfo) => {
+              uni.setStorageSync("userInfo", userInfo);
+              uni.$emit("userInfoUpdated", userInfo);
+              uni.showToast({
+                title: "头像更新成功",
+                icon: "success"
+              });
+            }).catch((error) => {
+              formatAppLog("error", "at pages/settings/settings.vue:538", "头像上传失败:", error);
+              uni.showToast({
+                title: error.message || "上传失败，请重试",
+                icon: "none"
+              });
             });
           },
           fail: (error) => {
-            formatAppLog("error", "at pages/settings/settings.vue:564", "选择图片失败:", error);
+            formatAppLog("error", "at pages/settings/settings.vue:547", "选择图片失败:", error);
             uni.showToast({
               title: "选择图片失败",
               icon: "none"
@@ -12748,7 +14500,7 @@ ${o3}
       const initRegionData = async () => {
         try {
           const res = await getAllProvinces();
-          formatAppLog("log", "at pages/settings/settings.vue:581", "省份数据响应:", res);
+          formatAppLog("log", "at pages/settings/settings.vue:564", "省份数据响应:", res);
           if ((res == null ? void 0 : res.code) === 1 && res.data) {
             const data = res.data;
             if (Array.isArray(data.label) && Array.isArray(data.region) && data.label.length === data.region.length) {
@@ -12764,10 +14516,10 @@ ${o3}
               return;
             }
           }
-          formatAppLog("log", "at pages/settings/settings.vue:606", "尝试使用级联接口加载区域数据");
+          formatAppLog("log", "at pages/settings/settings.vue:589", "尝试使用级联接口加载区域数据");
           await loadCascadeData();
         } catch (error) {
-          formatAppLog("error", "at pages/settings/settings.vue:609", "初始化区域数据失败:", error);
+          formatAppLog("error", "at pages/settings/settings.vue:592", "初始化区域数据失败:", error);
           await loadCascadeData();
         }
       };
@@ -12775,7 +14527,7 @@ ${o3}
         var _a, _b, _c;
         try {
           const res = await getCascadeRegions();
-          formatAppLog("log", "at pages/settings/settings.vue:621", "级联数据响应:", res);
+          formatAppLog("log", "at pages/settings/settings.vue:604", "级联数据响应:", res);
           const cascadeData = (res == null ? void 0 : res.code) === 1 ? res.data : res;
           if (cascadeData) {
             const provinces = processRegionData(cascadeData);
@@ -12803,7 +14555,7 @@ ${o3}
             }
           }
         } catch (error) {
-          formatAppLog("error", "at pages/settings/settings.vue:659", "加载级联数据失败:", error);
+          formatAppLog("error", "at pages/settings/settings.vue:642", "加载级联数据失败:", error);
           regionArray.value = [[], [], [], []];
         }
       };
@@ -12828,7 +14580,7 @@ ${o3}
             return;
           }
           const res = await getCitiesByProvinceId(provinceId);
-          formatAppLog("log", "at pages/settings/settings.vue:702", `城市数据响应 (provinceId=${provinceId}):`, res);
+          formatAppLog("log", "at pages/settings/settings.vue:685", `城市数据响应 (provinceId=${provinceId}):`, res);
           if ((res == null ? void 0 : res.code) === 1 && res.data) {
             const data = res.data;
             if (Array.isArray(data.label) && Array.isArray(data.region) && data.label.length === data.region.length) {
@@ -12844,7 +14596,7 @@ ${o3}
             }
           }
         } catch (error) {
-          formatAppLog("error", "at pages/settings/settings.vue:726", "加载城市数据失败:", error);
+          formatAppLog("error", "at pages/settings/settings.vue:709", "加载城市数据失败:", error);
           regionArray.value[1] = [];
         }
       };
@@ -12859,7 +14611,7 @@ ${o3}
             return;
           }
           const res = await getAreasByCityId(cityId);
-          formatAppLog("log", "at pages/settings/settings.vue:751", `区域数据响应 (cityId=${cityId}):`, res);
+          formatAppLog("log", "at pages/settings/settings.vue:734", `区域数据响应 (cityId=${cityId}):`, res);
           if ((res == null ? void 0 : res.code) === 1 && res.data) {
             const data = res.data;
             if (Array.isArray(data.label) && Array.isArray(data.region) && data.label.length === data.region.length) {
@@ -12875,7 +14627,7 @@ ${o3}
             }
           }
         } catch (error) {
-          formatAppLog("error", "at pages/settings/settings.vue:775", "加载区域数据失败:", error);
+          formatAppLog("error", "at pages/settings/settings.vue:758", "加载区域数据失败:", error);
           regionArray.value[2] = [];
         }
       };
@@ -12886,7 +14638,7 @@ ${o3}
             return;
           }
           const res = await getStreetsByAreaId(areaId);
-          formatAppLog("log", "at pages/settings/settings.vue:794", `街道数据响应 (areaId=${areaId}):`, res);
+          formatAppLog("log", "at pages/settings/settings.vue:777", `街道数据响应 (areaId=${areaId}):`, res);
           if ((res == null ? void 0 : res.code) === 1 && res.data) {
             const data = res.data;
             if (Array.isArray(data.label) && Array.isArray(data.region) && data.label.length === data.region.length) {
@@ -12899,7 +14651,7 @@ ${o3}
             }
           }
         } catch (error) {
-          formatAppLog("error", "at pages/settings/settings.vue:813", "加载街道数据失败:", error);
+          formatAppLog("error", "at pages/settings/settings.vue:796", "加载街道数据失败:", error);
           regionArray.value[3] = [];
         }
       };
@@ -13002,7 +14754,7 @@ ${o3}
             });
           }
         } catch (error) {
-          formatAppLog("error", "at pages/settings/settings.vue:959", "获取验证码失败:", error);
+          formatAppLog("error", "at pages/settings/settings.vue:942", "获取验证码失败:", error);
           uni.showToast({
             title: "验证码发送失败",
             icon: "none"
@@ -13053,9 +14805,9 @@ ${o3}
             verificationId: passwordData.verificationId,
             verificationCode: passwordData.verificationCode
           };
-          formatAppLog("log", "at pages/settings/settings.vue:1018", data);
+          formatAppLog("log", "at pages/settings/settings.vue:1001", data);
           const res = await updatePassword(data);
-          formatAppLog("log", "at pages/settings/settings.vue:1020", "密码修改响应:", res);
+          formatAppLog("log", "at pages/settings/settings.vue:1003", "密码修改响应:", res);
           if (res && (res.code === 1 || res.data && res.data.code === 1)) {
             uni.showToast({
               title: "密码修改成功，请重新登录",
@@ -13077,7 +14829,7 @@ ${o3}
             });
           }
         } catch (error) {
-          formatAppLog("error", "at pages/settings/settings.vue:1051", "修改密码失败:", error);
+          formatAppLog("error", "at pages/settings/settings.vue:1034", "修改密码失败:", error);
           uni.showToast({
             title: "密码修改失败",
             icon: "none"
@@ -13109,6 +14861,8 @@ ${o3}
         return updatePassword;
       }, get updateUserInfo() {
         return updateUserInfo;
+      }, get updateAvatar() {
+        return updateAvatar;
       }, get sendVerificationCode() {
         return sendVerificationCode;
       }, get config() {
@@ -13119,9 +14873,9 @@ ${o3}
     }
   };
   function _sfc_render$4(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$3);
-    const _component_uni_easyinput = resolveEasycom(vue.resolveDynamicComponent("uni-easyinput"), __easycom_1);
-    const _component_uni_popup = resolveEasycom(vue.resolveDynamicComponent("uni-popup"), __easycom_0);
+    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$2);
+    const _component_uni_easyinput = resolveEasycom(vue.resolveDynamicComponent("uni-easyinput"), __easycom_1$1);
+    const _component_uni_popup = resolveEasycom(vue.resolveDynamicComponent("uni-popup"), __easycom_1);
     return vue.openBlock(), vue.createElementBlock("view", { class: "container" }, [
       vue.createCommentVNode(" 设置内容区 "),
       vue.createElementVNode("view", { class: "settings-container" }, [
@@ -14444,50 +16198,98 @@ ${o3}
     ]);
   }
   const PagesAchievementsAchievements = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["render", _sfc_render$3], ["__file", "D:/vue/skilio-uni-app/pages/achievements/achievements.vue"]]);
+  function getWalletBalance() {
+    return request.get("/skillcoin/balance");
+  }
+  function getWalletTransactions() {
+    return request.get("/skillcoin/records");
+  }
   const _sfc_main$3 = {
     __name: "wallet",
     setup(__props, { expose: __expose }) {
       __expose();
-      const balance = vue.ref(120);
-      const transactions = vue.reactive([
-        {
-          type: "expense",
-          title: "预约 Vue.js前端开发入门到精通",
-          time: "2023-10-25 15:30",
-          amount: 22
-        },
-        {
-          type: "income",
-          title: "技能币充值",
-          time: "2023-10-20 10:15",
-          amount: 50
-        },
-        {
-          type: "income",
-          title: "教学收入 - 民谣吉他弹唱教学",
-          time: "2023-10-18 16:45",
-          amount: 30
-        },
-        {
-          type: "expense",
-          title: "预约 数字插画设计入门",
-          time: "2023-10-15 14:20",
-          amount: 15
-        },
-        {
-          type: "income",
-          title: "注册奖励",
-          time: "2023-10-10 09:00",
-          amount: 20
+      const balance = vue.ref(0);
+      const transactions = vue.reactive([]);
+      async function fetchTransactions() {
+        try {
+          const res = await getWalletTransactions();
+          formatAppLog("log", "at pages/wallet/wallet.vue:155", "API Response:", res);
+          if (res && (res.code === 1 || res.code === 200) && Array.isArray(res.data)) {
+            const formattedTransactions = res.data.map((record) => {
+              let formattedTime = "未知时间";
+              if (record.transactionTime) {
+                try {
+                  const date = new Date(record.transactionTime);
+                  const year = date.getFullYear();
+                  const month = String(date.getMonth() + 1).padStart(2, "0");
+                  const day = String(date.getDate()).padStart(2, "0");
+                  const hours = String(date.getHours()).padStart(2, "0");
+                  const minutes = String(date.getMinutes()).padStart(2, "0");
+                  formattedTime = `${year}-${month}-${day} ${hours}:${minutes}`;
+                } catch (e2) {
+                  formatAppLog("error", "at pages/wallet/wallet.vue:172", "Error formatting date:", record.transactionTime, e2);
+                }
+              }
+              return {
+                // Determine type based on transactionType or amount sign (adjust logic as needed)
+                type: record.transactionAmount > 0 ? "income" : "expense",
+                title: record.transactionDescription || "未知交易",
+                // Use description as title
+                time: formattedTime,
+                amount: Math.abs(record.transactionAmount)
+                // Use absolute amount
+              };
+            });
+            transactions.splice(0, transactions.length, ...formattedTransactions);
+          } else {
+            formatAppLog("error", "at pages/wallet/wallet.vue:187", "Failed to fetch transactions or invalid data format:", res);
+            uni.showToast({
+              title: "加载交易记录失败",
+              icon: "none"
+            });
+            if (res && res.code !== 1 && res.code !== 200) {
+              transactions.splice(0, transactions.length);
+            } else if (!Array.isArray(res.data)) {
+              transactions.splice(0, transactions.length);
+            }
+          }
+        } catch (error) {
+          formatAppLog("error", "at pages/wallet/wallet.vue:201", "Error fetching transactions:", error);
+          uni.showToast({
+            title: "网络错误，请稍后再试",
+            icon: "none"
+          });
+          transactions.splice(0, transactions.length);
         }
-      ]);
+      }
+      async function fetchBalance() {
+        try {
+          const res = await getWalletBalance();
+          formatAppLog("log", "at pages/wallet/wallet.vue:217", "Balance API Response:", res);
+          if (res && (res.code === 1 || res.code === 200) && typeof res.data === "number") {
+            balance.value = res.data;
+          } else {
+            formatAppLog("error", "at pages/wallet/wallet.vue:223", "Failed to fetch balance or invalid data format:", res);
+            uni.showToast({
+              title: "加载余额失败",
+              icon: "none"
+            });
+          }
+        } catch (error) {
+          formatAppLog("error", "at pages/wallet/wallet.vue:231", "Error fetching balance:", error);
+          uni.showToast({
+            title: "网络错误，请稍后再试",
+            icon: "none"
+          });
+        }
+      }
       const rechargeAmounts = [20, 50, 100, 200, 500];
       const selectedRechargeAmount = vue.ref(100);
       const customRechargeAmount = vue.ref("");
       const paymentMethods = [
-        { name: "支付宝", icon: "icon-alipay" },
-        { name: "微信支付", icon: "icon-wechat" },
-        { name: "银行卡", icon: "icon-card" }
+        { name: "支付宝", icon: "wallet-filled" },
+        { name: "微信支付", icon: "weixin" },
+        { name: "银行卡", icon: "vip-filled" }
       ];
       const selectedPaymentMethod = vue.ref("支付宝");
       const selectedWithdrawMethod = vue.ref("支付宝");
@@ -14529,7 +16331,7 @@ ${o3}
           });
           return;
         }
-        formatAppLog("log", "at pages/wallet/wallet.vue:252", `充值${amount}技能币，支付方式：${selectedPaymentMethod.value}`);
+        formatAppLog("log", "at pages/wallet/wallet.vue:315", `充值${amount}技能币，支付方式：${selectedPaymentMethod.value}`);
         balance.value += amount;
         transactions.unshift({
           type: "income",
@@ -14573,7 +16375,7 @@ ${o3}
           });
           return;
         }
-        formatAppLog("log", "at pages/wallet/wallet.vue:312", `提现${amount}技能币，提现方式：${selectedWithdrawMethod.value}，收款账号：${withdrawAccount.value}`);
+        formatAppLog("log", "at pages/wallet/wallet.vue:375", `提现${amount}技能币，提现方式：${selectedWithdrawMethod.value}，收款账号：${withdrawAccount.value}`);
         balance.value -= amount;
         transactions.unshift({
           type: "expense",
@@ -14597,17 +16399,24 @@ ${o3}
         return `${year}-${month}-${day} ${hours}:${minutes}`;
       }
       onLoad(() => {
-        formatAppLog("log", "at pages/wallet/wallet.vue:349", "钱包页面加载");
+        formatAppLog("log", "at pages/wallet/wallet.vue:412", "钱包页面加载");
+        fetchTransactions();
+        fetchBalance();
       });
-      const __returned__ = { balance, transactions, rechargeAmounts, selectedRechargeAmount, customRechargeAmount, paymentMethods, selectedPaymentMethod, selectedWithdrawMethod, withdrawAmount, withdrawAccount, rechargePopup, withdrawPopup, showRechargeModal, closeRechargeModal, showWithdrawModal, closeWithdrawModal, selectRechargeAmount, selectPaymentMethod, selectWithdrawMethod, setMaxWithdraw, handleRecharge, handleWithdraw, getCurrentTime, ref: vue.ref, reactive: vue.reactive, get onLoad() {
+      const __returned__ = { balance, transactions, fetchTransactions, fetchBalance, rechargeAmounts, selectedRechargeAmount, customRechargeAmount, paymentMethods, selectedPaymentMethod, selectedWithdrawMethod, withdrawAmount, withdrawAccount, rechargePopup, withdrawPopup, showRechargeModal, closeRechargeModal, showWithdrawModal, closeWithdrawModal, selectRechargeAmount, selectPaymentMethod, selectWithdrawMethod, setMaxWithdraw, handleRecharge, handleWithdraw, getCurrentTime, ref: vue.ref, reactive: vue.reactive, get onLoad() {
         return onLoad;
+      }, get getWalletBalance() {
+        return getWalletBalance;
+      }, get getWalletTransactions() {
+        return getWalletTransactions;
       } };
       Object.defineProperty(__returned__, "__isScriptSetup", { enumerable: false, value: true });
       return __returned__;
     }
   };
   function _sfc_render$2(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_uni_popup = resolveEasycom(vue.resolveDynamicComponent("uni-popup"), __easycom_0);
+    const _component_uni_icons = resolveEasycom(vue.resolveDynamicComponent("uni-icons"), __easycom_0$2);
+    const _component_uni_popup = resolveEasycom(vue.resolveDynamicComponent("uni-popup"), __easycom_1);
     return vue.openBlock(), vue.createElementBlock("view", { class: "wallet-container" }, [
       vue.createCommentVNode(" 页面标题 "),
       vue.createElementVNode("view", { class: "page-title" }, [
@@ -14620,8 +16429,21 @@ ${o3}
         vue.createElementVNode("view", { class: "balance-section" }, [
           vue.createElementVNode("text", { class: "balance-label" }, "当前余额"),
           vue.createElementVNode("view", { class: "balance-amount" }, [
-            vue.createElementVNode("text", { class: "coin-icon" }, ""),
-            vue.createElementVNode("text", { class: "amount-text" }, "120")
+            vue.createCommentVNode(' <text class="coin-icon">&#xe631;</text> '),
+            vue.createCommentVNode(" Replaced with uni-icons "),
+            vue.createVNode(_component_uni_icons, {
+              type: "money-filled",
+              size: "60",
+              color: "#ff6b4a",
+              style: { "margin-right": "20rpx" }
+            }),
+            vue.createElementVNode(
+              "text",
+              { class: "amount-text" },
+              vue.toDisplayString($setup.balance),
+              1
+              /* TEXT */
+            )
           ]),
           vue.createElementVNode("view", { class: "balance-actions" }, [
             vue.createElementVNode("button", {
@@ -14757,15 +16579,14 @@ ${o3}
                         class: vue.normalizeClass(["payment-method", $setup.selectedPaymentMethod === method.name ? "selected" : ""]),
                         onClick: ($event) => $setup.selectPaymentMethod(method.name)
                       }, [
-                        vue.createElementVNode(
-                          "text",
-                          {
-                            class: vue.normalizeClass(["payment-icon", method.icon])
-                          },
-                          null,
-                          2
-                          /* CLASS */
-                        ),
+                        vue.createCommentVNode(` <text :class="['payment-icon', method.icon]"></text> `),
+                        vue.createCommentVNode(" Replaced with uni-icons "),
+                        vue.createVNode(_component_uni_icons, {
+                          type: method.icon,
+                          size: "40",
+                          color: "#4a6bff",
+                          style: { "margin-bottom": "10rpx", "display": "block" }
+                        }, null, 8, ["type"]),
                         vue.createElementVNode(
                           "text",
                           { class: "payment-method-name" },
@@ -14851,15 +16672,14 @@ ${o3}
                         class: vue.normalizeClass(["payment-method", $setup.selectedWithdrawMethod === method.name ? "selected" : ""]),
                         onClick: ($event) => $setup.selectWithdrawMethod(method.name)
                       }, [
-                        vue.createElementVNode(
-                          "text",
-                          {
-                            class: vue.normalizeClass(["payment-icon", method.icon])
-                          },
-                          null,
-                          2
-                          /* CLASS */
-                        ),
+                        vue.createCommentVNode(` <text :class="['payment-icon', method.icon]"></text> `),
+                        vue.createCommentVNode(" Replaced with uni-icons "),
+                        vue.createVNode(_component_uni_icons, {
+                          type: method.icon,
+                          size: "40",
+                          color: "#4a6bff",
+                          style: { "margin-bottom": "10rpx", "display": "block" }
+                        }, null, 8, ["type"]),
                         vue.createElementVNode(
                           "text",
                           { class: "payment-method-name" },
@@ -14958,10 +16778,12 @@ ${o3}
               typeText: course.type === 1 ? "我能教" : "想学习",
               userImage: course.avatarUrl,
               userName: course.userName,
-              price: course.skillcoinPrice
+              price: course.skillcoinPrice,
+              categoryId: course.categoryId,
+              categoryName: course.categoryName
             }));
           } else {
-            formatAppLog("error", "at pages/search/search.vue:160", "搜索失败", res);
+            formatAppLog("error", "at pages/search/search.vue:162", "搜索失败", res);
             searchResults.value = [];
             uni.showToast({
               title: "搜索失败，请重试",
@@ -14969,7 +16791,7 @@ ${o3}
             });
           }
         } catch (error) {
-          formatAppLog("error", "at pages/search/search.vue:168", "搜索请求失败", error);
+          formatAppLog("error", "at pages/search/search.vue:170", "搜索请求失败", error);
           searchResults.value = [];
           uni.showToast({
             title: "搜索失败，请重试",
@@ -14983,15 +16805,15 @@ ${o3}
         try {
           const pages2 = getCurrentPages();
           const currentPage = pages2[pages2.length - 1];
-          formatAppLog("log", "at pages/search/search.vue:184", "Current page options:", currentPage.options);
+          formatAppLog("log", "at pages/search/search.vue:186", "Current page options:", currentPage.options);
           const query = currentPage.options.query;
           if (query) {
-            formatAppLog("log", "at pages/search/search.vue:187", "Received search query:", query);
+            formatAppLog("log", "at pages/search/search.vue:189", "Received search query:", query);
             searchQuery.value = decodeURIComponent(query);
             handleSearch();
           }
         } catch (error) {
-          formatAppLog("error", "at pages/search/search.vue:192", "Error getting URL query:", error);
+          formatAppLog("error", "at pages/search/search.vue:194", "Error getting URL query:", error);
         }
       };
       const initSearchHistory = () => {
@@ -15001,16 +16823,16 @@ ${o3}
             searchHistory.value = JSON.parse(storedHistory);
           }
         } catch (error) {
-          formatAppLog("error", "at pages/search/search.vue:204", "Error loading search history:", error);
+          formatAppLog("error", "at pages/search/search.vue:206", "Error loading search history:", error);
           searchHistory.value = [];
         }
       };
       onLoad((options) => {
-        formatAppLog("log", "at pages/search/search.vue:211", "Search page loaded with options:", options);
+        formatAppLog("log", "at pages/search/search.vue:213", "Search page loaded with options:", options);
         initSearchHistory();
         if (options && options.query) {
           searchQuery.value = decodeURIComponent(options.query);
-          formatAppLog("log", "at pages/search/search.vue:218", "Setting search query from options:", searchQuery.value);
+          formatAppLog("log", "at pages/search/search.vue:220", "Setting search query from options:", searchQuery.value);
           handleSearch();
         } else {
           getUrlQuery();
@@ -15038,8 +16860,29 @@ ${o3}
         uni.navigateBack();
       };
       const goToSkillDetail = (skill) => {
+        const params = {
+          id: skill.id || "1",
+          // Provide a default or handle missing ID
+          image: skill.imageUrl,
+          // Use imageUrl from CourseVO
+          title: skill.courseName,
+          // Use courseName from CourseVO
+          description: skill.description,
+          type: skill.type === 1 ? "teach" : "learn",
+          // Convert type
+          userImage: skill.avatarUrl,
+          // Use avatarUrl from CourseVO
+          userName: skill.userName,
+          price: skill.skillcoinPrice,
+          // Use skillcoinPrice from CourseVO
+          categoryId: skill.categoryId,
+          // Add categoryId
+          categoryName: skill.categoryName
+          // Add categoryName
+        };
+        const queryString = Object.entries(params).filter(([_2, value]) => value !== void 0 && value !== null && value !== "").map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
         uni.navigateTo({
-          url: `/pages/item/item?id=${encodeURIComponent(skill.id || "1")}&image=${encodeURIComponent(skill.image)}&title=${encodeURIComponent(skill.title)}&description=${encodeURIComponent(skill.description)}&type=${skill.type}&userImage=${encodeURIComponent(skill.userImage)}&userName=${encodeURIComponent(skill.userName)}&price=${skill.price}`
+          url: `/pages/item/item?${queryString}`
         });
       };
       const __returned__ = { searchQuery, currentTab, searchHistory, hotSearches, tabs, searchResults, loading, handleSearch, getUrlQuery, initSearchHistory, clearHistory, searchHistoryItem, searchHotItem, switchTab, goBack, goToSkillDetail, ref: vue.ref, onMounted: vue.onMounted, get onLoad() {
@@ -15058,7 +16901,7 @@ ${o3}
         vue.createElementVNode("view", { class: "search-input-box" }, [
           vue.createElementVNode("image", {
             class: "search-icon",
-            src: _imports_0$1
+            src: _imports_0$2
           }),
           vue.withDirectives(vue.createElementVNode(
             "input",
@@ -15261,6 +17104,9 @@ ${o3}
     ]);
   }
   const PagesSearchSearch = /* @__PURE__ */ _export_sfc(_sfc_main$2, [["render", _sfc_render$1], ["__file", "D:/vue/skilio-uni-app/pages/search/search.vue"]]);
+  function createOrder(orderData) {
+    return post("/wxUser/orders", orderData);
+  }
   const _sfc_main$1 = {
     __name: "booking_transaction",
     setup(__props, { expose: __expose }) {
@@ -15317,8 +17163,13 @@ ${o3}
         { slot: "19:00-20:00", disabled: false },
         { slot: "20:00-21:00", disabled: false }
       ]);
+      const orderId = vue.ref(null);
+      const loading = vue.ref(false);
+      const wsClient = vue.ref(null);
+      const currentUserId = vue.ref(null);
       onLoad((options) => {
         if (options) {
+          formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:370", "Booking页面接收到的参数:", options);
           skillInfo.value = {
             id: options.id || "",
             title: decodeURIComponent(options.title || "未知技能"),
@@ -15332,8 +17183,53 @@ ${o3}
             learnCount: options.learnCount ? parseInt(options.learnCount) : 0,
             courseType: options.courseType ? parseInt(options.courseType) : options.type === "teach" ? 1 : 0
           };
+          initWebSocket();
         }
       });
+      const initWebSocket = () => {
+        if (!wsClient.value) {
+          const userInfo = uni.getStorageSync("userInfo");
+          const userId = userInfo == null ? void 0 : userInfo.id;
+          if (!userId) {
+            formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:398", "未找到用户ID，无法初始化WebSocket");
+            return;
+          }
+          currentUserId.value = userId;
+          wsClient.value = new WebSocketClient({
+            url: config.wsUrl + "/websocket",
+            reconnectInterval: 5e3,
+            maxReconnectAttempts: 5,
+            header: { "userId": userId }
+          });
+          wsClient.value.onMessage((data) => {
+            formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:415", "Received WebSocket message:", data);
+            try {
+              if (typeof data === "string") {
+                try {
+                  data = JSON.parse(data);
+                } catch (e2) {
+                  formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:422", "无法解析WebSocket消息:", e2);
+                }
+              }
+              if (data && (data.type === "order_status_updated" || data.type === "chat_created")) {
+                if (data.type === "order_status_updated") {
+                  handleOrderStatusUpdate(data.status);
+                } else if (data.type === "chat_created") {
+                  uni.showToast({
+                    title: "聊天会话已创建",
+                    icon: "success"
+                  });
+                }
+              } else {
+                formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:439", "忽略非订单相关消息");
+              }
+            } catch (err) {
+              formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:442", "处理WebSocket消息出错:", err);
+            }
+          });
+          wsClient.value.connect();
+        }
+      };
       function selectPayment(method) {
         paymentMethod.value = method;
       }
@@ -15368,13 +17264,34 @@ ${o3}
       function getSelectedDateTime() {
         return "预约后协商确定具体时间";
       }
+      function notifyMessagePage() {
+        formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:500", "直接通知消息页面刷新列表");
+        uni.$emit("refreshChatList", {
+          toUserId: skillInfo.value.userId,
+          fromUserId: currentUserId.value,
+          courseId: skillInfo.value.id,
+          timestamp: Date.now()
+        });
+        getApp().globalData = getApp().globalData || {};
+        getApp().globalData.needRefreshChatList = true;
+        getApp().globalData.lastRefreshTime = Date.now();
+        try {
+          uni.setStorageSync("needRefreshChatList", true);
+          uni.setStorageSync("lastChatRefreshTime", Date.now());
+        } catch (e2) {
+          formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:522", "保存刷新标记失败:", e2);
+        }
+        formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:525", "已通过多种方式通知接收方刷新聊天列表");
+      }
       function nextStep() {
         if (skillInfo.value.type === "learn") {
-          currentStep.value = 2;
+          createBookingOrder(true);
           return;
         }
-        if (currentStep.value < 3) {
+        if (currentStep.value === 1) {
           currentStep.value++;
+        } else if (currentStep.value === 2) {
+          createBookingOrder(true);
         }
       }
       function prevStep() {
@@ -15385,14 +17302,184 @@ ${o3}
       function goBack() {
         uni.navigateBack();
       }
+      async function createChatSession() {
+        try {
+          formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:561", "创建聊天会话 - 技能信息:", JSON.stringify(skillInfo.value));
+          const toUserId = skillInfo.value.userId;
+          formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:565", "对方用户ID:", toUserId, typeof toUserId);
+          if (!toUserId) {
+            formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:568", "对方用户ID为空，无法创建聊天会话");
+            if (skillInfo.value.type === "teach") {
+              const sellerId = orderId.value ? uni.getStorageSync(`order_${orderId.value}_sellerid`) : null;
+              if (sellerId) {
+                formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:575", "从订单中找到卖家ID:", sellerId);
+                return await createChatSessionWithId(sellerId);
+              }
+            } else {
+              const buyerId = orderId.value ? uni.getStorageSync(`order_${orderId.value}_buyerid`) : null;
+              if (buyerId) {
+                formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:582", "从订单中找到买家ID:", buyerId);
+                return await createChatSessionWithId(buyerId);
+              }
+            }
+            uni.showModal({
+              title: "提示",
+              content: "无法创建聊天会话，对方用户ID为空",
+              showCancel: false
+            });
+            return false;
+          }
+          return await createChatSessionWithId(toUserId);
+        } catch (err) {
+          formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:597", "创建聊天会话异常:", err);
+          return false;
+        }
+      }
+      async function createChatSessionWithId(toUserId) {
+        try {
+          if (!toUserId) {
+            formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:606", "传入的用户ID为空");
+            return false;
+          }
+          const sessionData = {
+            courseId: skillInfo.value.id,
+            toUserId: parseInt(toUserId),
+            // 确保是整数类型
+            ordersId: orderId.value,
+            // 添加订单ID
+            message: message.value || `您好，我对"${skillInfo.value.title}"${skillInfo.value.type === "teach" ? "课程" : "需求"}很感兴趣，已预约成功。`
+          };
+          formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:618", "创建会话请求数据:", sessionData);
+          const res = await createSessions(sessionData);
+          formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:622", "创建会话响应:", res);
+          if (res && res.code === 1) {
+            formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:625", "聊天会话创建成功:", res);
+            const sessionId = res.data;
+            if (wsClient.value && wsClient.value.isConnected && sessionId) {
+              try {
+                wsClient.value.send(JSON.stringify({
+                  type: "chat_created",
+                  toUserId,
+                  fromUserId: currentUserId.value,
+                  courseId: skillInfo.value.id,
+                  sessionId,
+                  courseName: skillInfo.value.title,
+                  message: sessionData.message
+                }));
+                formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:642", "已发送会话创建WebSocket通知");
+              } catch (err) {
+                formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:644", "发送WebSocket通知失败:", err);
+              }
+            }
+            try {
+              formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:650", "触发全局聊天列表刷新事件");
+              uni.$emit("refreshChatList", {
+                sessionId,
+                fromUserId: currentUserId.value,
+                toUserId
+              });
+            } catch (err) {
+              formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:657", "触发全局事件失败:", err);
+            }
+            notifyMessagePage();
+            return true;
+          } else {
+            formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:665", "创建聊天会话失败:", res);
+            return false;
+          }
+        } catch (err) {
+          formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:669", "创建会话异常:", err);
+          return false;
+        }
+      }
+      async function createBookingOrder(autoConfirm = false) {
+        loading.value = true;
+        try {
+          const orderData = {
+            courseId: skillInfo.value.id,
+            transactionMethod: paymentMethod.value || "coins"
+            // 默认使用技能币支付
+          };
+          formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:685", "创建订单请求数据:", orderData);
+          const res = await createOrder(orderData);
+          formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:689", "创建订单响应:", res);
+          if (res && res.code === 1 && res.data) {
+            formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:692", "订单创建成功:", res);
+            orderId.value = res.data.id;
+            if (res.data.userSellId) {
+              uni.setStorageSync(`order_${res.data.id}_sellerid`, res.data.userSellId);
+            }
+            if (res.data.userBuyId) {
+              uni.setStorageSync(`order_${res.data.id}_buyerid`, res.data.userBuyId);
+            }
+            if (!skillInfo.value.userId) {
+              if (skillInfo.value.type === "teach" && res.data.userSellId) {
+                skillInfo.value.userId = res.data.userSellId;
+                formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:708", "从订单中更新老师ID:", skillInfo.value.userId);
+              } else if (skillInfo.value.type === "learn" && res.data.userBuyId) {
+                skillInfo.value.userId = res.data.userBuyId;
+                formatAppLog("log", "at pages/booking_transaction/booking_transaction.vue:712", "从订单中更新学生ID:", skillInfo.value.userId);
+              }
+            }
+            const chatCreated = await createChatSession();
+            notifyMessagePage();
+            if (chatCreated) {
+              uni.showToast({
+                title: skillInfo.value.type === "teach" ? "预约成功" : "收益确认成功",
+                icon: "success"
+              });
+              currentStep.value = skillInfo.value.type === "teach" ? 3 : 2;
+            } else {
+              uni.showToast({
+                title: skillInfo.value.type === "teach" ? "预约成功，但聊天创建失败" : "收益确认成功，但聊天创建失败",
+                icon: "none"
+              });
+              currentStep.value = skillInfo.value.type === "teach" ? 3 : 2;
+            }
+          } else {
+            uni.showToast({
+              title: (res == null ? void 0 : res.msg) || "创建订单失败，请重试",
+              icon: "none"
+            });
+            formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:745", "订单创建失败:", res);
+          }
+        } catch (err) {
+          formatAppLog("error", "at pages/booking_transaction/booking_transaction.vue:748", "创建订单异常:", err);
+          uni.showToast({
+            title: "创建订单失败，请重试",
+            icon: "none"
+          });
+        } finally {
+          loading.value = false;
+        }
+      }
+      function handleOrderStatusUpdate(status) {
+        switch (status) {
+          case 2:
+            if (currentStep.value < 3 && skillInfo.value.type === "teach") {
+              uni.showToast({
+                title: "支付成功",
+                icon: "success"
+              });
+              currentStep.value = 3;
+            }
+            break;
+          case 3:
+            uni.showToast({
+              title: "订单已完成",
+              icon: "success"
+            });
+            break;
+          case 4:
+            uni.showToast({
+              title: "订单已取消",
+              icon: "none"
+            });
+            break;
+        }
+      }
       function confirmPayment() {
-        uni.showLoading({
-          title: "处理支付中..."
-        });
-        setTimeout(() => {
-          uni.hideLoading();
-          currentStep.value = 3;
-        }, 1500);
+        createBookingOrder(true);
       }
       function goToMessages() {
         uni.switchTab({
@@ -15404,8 +17491,23 @@ ${o3}
           url: "/pages/home/home"
         });
       }
-      const __returned__ = { pageTitle, pageSubtitle, currentStep, skillInfo, serviceFee, discount, couponCode, message, paymentMethod, totalAmount, selectedDate, selectedTime, availableDates, availableTimes, selectPayment, applyCoupon, getTeacherBio, getSelectedDateTime, nextStep, prevStep, goBack, confirmPayment, goToMessages, goToHome, ref: vue.ref, computed: vue.computed, get onLoad() {
+      onUnload(() => {
+        if (wsClient.value) {
+          wsClient.value.resetCallbacks();
+        }
+      });
+      const __returned__ = { pageTitle, pageSubtitle, currentStep, skillInfo, serviceFee, discount, couponCode, message, paymentMethod, totalAmount, selectedDate, selectedTime, availableDates, availableTimes, orderId, loading, wsClient, currentUserId, initWebSocket, selectPayment, applyCoupon, getTeacherBio, getSelectedDateTime, notifyMessagePage, nextStep, prevStep, goBack, createChatSession, createChatSessionWithId, createBookingOrder, handleOrderStatusUpdate, confirmPayment, goToMessages, goToHome, ref: vue.ref, computed: vue.computed, nextTick: vue.nextTick, get onLoad() {
         return onLoad;
+      }, get onUnload() {
+        return onUnload;
+      }, get createOrder() {
+        return createOrder;
+      }, get createSessions() {
+        return createSessions;
+      }, get WebSocketClient() {
+        return WebSocketClient;
+      }, get config() {
+        return config;
       } };
       Object.defineProperty(__returned__, "__isScriptSetup", { enumerable: false, value: true });
       return __returned__;
@@ -16052,12 +18154,18 @@ ${o3}
     onLaunch: function() {
       formatAppLog("log", "at App.vue:9", "App Launch");
       uni.removeStorageSync("token");
+      uni.$on("refreshChatList", (data) => {
+        formatAppLog("log", "at App.vue:16", "App.vue 接收并转发 refreshChatList 事件:", data);
+        setTimeout(() => {
+          uni.$emit("global:refreshChatList", data);
+        }, 100);
+      });
     },
     onShow: function() {
-      formatAppLog("log", "at App.vue:14", "App Show");
+      formatAppLog("log", "at App.vue:24", "App Show");
     },
     onHide: function() {
-      formatAppLog("log", "at App.vue:17", "App Hide");
+      formatAppLog("log", "at App.vue:27", "App Hide");
     }
   };
   const App = /* @__PURE__ */ _export_sfc(_sfc_main, [["__file", "D:/vue/skilio-uni-app/App.vue"]]);

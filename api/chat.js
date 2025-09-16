@@ -46,9 +46,42 @@ export function markAsRead(sessionId) {
 
 /**
  * 创建聊天会话
- * @param {Object} sessionData - 会话数据，包含courseId等信息
+ * @param {Object} sessionData - 会话数据，包含toUserId, courseId, message等信息
  * @returns {Promise} 创建结果的Promise
  */
 export function createSessions(sessionData) {
+  console.log('创建聊天会话，数据:', sessionData);
   return post('/wxUser/chat/createSessions', sessionData);
+}
+
+/**
+ * 邀请客户进行授课
+ * @param {string} sessionsId - 会话ID
+ * @returns {Promise} 邀请结果的Promise
+ */
+export function inviteCustomer(sessionsId) {
+  console.log(`API调用：发起教学邀请，会话ID: ${sessionsId}`);
+  return get(`/wxUser/orders/invite/${sessionsId}`);
+}
+
+/**
+ * 取消预约
+ * @param {string} sessionId - 会话ID
+ * @returns {Promise} 取消结果的Promise
+ */
+export function cancelReservation(sessionId) {
+  console.log(`API调用：取消预约，会话ID: ${sessionId}`);
+  return del(`/wxUser/chat/cancelReservation/${sessionId}`);
+}
+
+/**
+ * 接受授课
+ * @param {string} sessionsId - 会话ID
+ * @returns {Promise} 接受授课结果的Promise
+ */
+export function acceptLectures(sessionsId) {
+  console.log(`API调用：接受授课，会话ID: ${sessionsId}`);
+  // 确保sessionId作为字符串传递，避免大数值精度问题
+  const sessionIdStr = String(sessionsId);
+  return get(`/wxUser/orders/acceptLectures/${sessionIdStr}`);
 }

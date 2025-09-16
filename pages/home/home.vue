@@ -3,11 +3,8 @@
     <!-- 顶部导航栏 -->
     <view class="navbar">
       <view class="navbar-content">
-        <text class="logo">Skil<text class="highlight">io</text></text>
+        <text class="logo">学链<text class="highlight">引擎</text></text>
         <view class="user-actions">
-          <navigator url="/pages/wallet/wallet" class="skill-coin">
-            <text>技能币 120</text>
-          </navigator>
           <navigator open-type="switchTab" url="/pages/profile/profile" class="avatar">
             <image :src="avatar" alt="用户头像"></image>
           </navigator>
@@ -23,7 +20,7 @@
       <!-- 搜索区域 -->
       <view class="search-section">
         <view class="search-box">
-          <image class="search-ai-icon" src="/static/icons/搜索_填充.png"></image>
+          <image class="search-ai-icon" src="/static/icons/search.png"></image>
           <input 
             type="text" 
             v-model="searchInput" 
@@ -90,7 +87,7 @@
 <script setup>
 import { onMounted, ref, onUnmounted } from 'vue';
 import { onLoad, onShow } from '@dcloudio/uni-app';
-import { getAllCourses } from '@/api/course.js';
+import { getAllCourses, getRecommendedCourses } from '@/api/course.js';
 
 const avatar=ref('');
 const searchInput = ref('');
@@ -110,43 +107,52 @@ const updateAvatar = () => {
 // 获取课程数据
 const fetchCourses = async () => {
   try {
-    const res = await getAllCourses();
-    if (res && res.code === 1 && res.data) {
-      const courses = res.data;
-      
-      // 过滤能教的课程作为推荐
-      recommendedSkills.value = courses
-        .filter(course => course.type === 1)
-        .map(course => ({
-          id: course.id,
-          image: course.imageUrl || 'https://images.unsplash.com/photo-1587620962725-abab7fe55159',
-          title: course.courseName,
-          description: course.description,
-          type: course.type === 1 ? 'teach' : 'learn',
-          typeText: course.type === 1 ? '我能教' : '想学习',
-          userImage: course.avatarUrl,
-          userName: course.userName,
-          price: course.skillcoinPrice
-        }));
-
-      // 过滤想学的课程作为热门
-      popularSkills.value = courses
-        .filter(course => course.type === 0)
-        .map(course => ({
-          id: course.id,
-          image: course.imageUrl || 'https://images.unsplash.com/photo-1551033406-611cf9a28f67',
-          title: course.courseName,
-          description: course.description,
-          type: course.type === 0 ? 'learn' : 'teach',
-          typeText: course.type === 0 ? '想学习' : '我能教',
-          userImage: course.avatarUrl,
-          userName: course.userName,
-          price: course.skillcoinPrice
-        }));
+    // 分别获取"我能教"(type=1)和"想学习"(type=0)的课程
+    const [teachRes, learnRes] = await Promise.all([
+      getRecommendedCourses(1), // 我能教
+      getRecommendedCourses(0)  // 想学习
+    ]);
+    
+    // 处理"我能教"课程数据
+    if (teachRes && teachRes.code === 1 && teachRes.data) {
+      recommendedSkills.value = teachRes.data.map(course => ({
+        id: course.id,
+        image: course.imageUrl || 'https://images.unsplash.com/photo-1587620962725-abab7fe55159',
+        title: course.courseName,
+        description: course.description || '暂无描述',
+        type: 'teach',
+        typeText: '我能教',
+        userImage: course.avatarUrl,
+        userName: course.userName,
+        price: course.skillcoinPrice || 10,
+        categoryId: course.categoryId,
+        categoryName: course.categoryName
+      }));
     } else {
-      console.error('获取课程列表失败', res);
-      // 如果API调用失败，使用模拟数据
-      useDefaultData();
+      console.error('获取我能教课程列表失败', teachRes);
+      // 仅为对应的数据使用默认值
+      useDefaultTeachData();
+    }
+    
+    // 处理"想学习"课程数据
+    if (learnRes && learnRes.code === 1 && learnRes.data) {
+      popularSkills.value = learnRes.data.map(course => ({
+        id: course.id,
+        image: course.imageUrl || 'https://images.unsplash.com/photo-1551033406-611cf9a28f67',
+        title: course.courseName,
+        description: course.description || '暂无描述',
+        type: 'learn',
+        typeText: '想学习',
+        userImage: course.avatarUrl,
+        userName: course.userName,
+        price: course.skillcoinPrice || 10,
+        categoryId: course.categoryId,
+        categoryName: course.categoryName
+      }));
+    } else {
+      console.error('获取想学习课程列表失败', learnRes);
+      // 仅为对应的数据使用默认值
+      useDefaultLearnData();
     }
   } catch (error) {
     console.error('获取课程列表请求失败', error);
@@ -155,9 +161,10 @@ const fetchCourses = async () => {
   }
 };
 
-// 使用默认模拟数据
-const useDefaultData = () => {
+// 使用默认我能教数据
+const useDefaultTeachData = () => {
   recommendedSkills.value = [
+    // 原先默认的"我能教"数据
     {
       image: 'https://images.unsplash.com/photo-1587620962725-abab7fe55159?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
       title: 'Vue.js前端开发入门到精通',
@@ -168,39 +175,14 @@ const useDefaultData = () => {
       userName: '张开发',
       price: 20
     },
-    {
-      image: 'https://images.unsplash.com/photo-1549213783-8284d0336c4f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      title: '民谣吉他弹唱教学',
-      description: '5年吉他教学经验，可教授基础指法、和弦转换、节奏型，一个月让你能够自弹自唱。',
-      type: 'teach',
-      typeText: '我能教',
-      userImage: 'https://randomuser.me/api/portraits/women/42.jpg',
-      userName: '李音乐',
-      price: 15
-    },
-    {
-      image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      title: '商务英语口语提升',
-      description: '即将进入外企工作，希望能提升商务英语口语能力，特别是会议发言和谈判技巧。',
-      type: 'learn',
-      typeText: '想学习',
-      userImage: 'https://randomuser.me/api/portraits/women/22.jpg',
-      userName: '王职场',
-      price: 25
-    },
-    {
-      image: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      title: 'Python数据分析与可视化',
-      description: '数据分析师，精通Pandas、Numpy、Matplotlib等库，可教授从数据清洗到可视化全流程。',
-      type: 'teach',
-      typeText: '我能教',
-      userImage: 'https://randomuser.me/api/portraits/men/32.jpg',
-      userName: '赵数据',
-      price: 30
-    }
+    // ... 其他默认数据
   ];
+};
 
+// 使用默认想学习数据
+const useDefaultLearnData = () => {
   popularSkills.value = [
+    // 原先默认的"想学习"数据
     {
       image: 'https://images.unsplash.com/photo-1551033406-611cf9a28f67?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
       title: '手机摄影入门技巧',
@@ -211,37 +193,14 @@ const useDefaultData = () => {
       userName: '陈同学',
       price: 10
     },
-    {
-      image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      title: 'Java后端开发基础',
-      description: '计算机专业大二学生，想学习Java后端开发，希望能找到有实际项目经验的老师指导。',
-      type: 'learn',
-      typeText: '想学习',
-      userImage: 'https://randomuser.me/api/portraits/women/62.jpg',
-      userName: '林同学',
-      price: 20
-    },
-    {
-      image: 'https://images.unsplash.com/photo-1483058712412-4245e9b90334?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      title: '数字插画设计入门',
-      description: '对插画设计很感兴趣，想学习Procreate或PS进行创作，希望能有系统的指导。',
-      type: 'learn',
-      typeText: '想学习',
-      userImage: 'https://randomuser.me/api/portraits/women/32.jpg',
-      userName: '黄同学',
-      price: 15
-    },
-    {
-      image: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-      title: '居家健身计划指导',
-      description: '想学习科学的居家健身方法，希望能有专业教练指导制定适合自己的健身计划。',
-      type: 'learn',
-      typeText: '想学习',
-      userImage: 'https://randomuser.me/api/portraits/men/22.jpg',
-      userName: '刘同学',
-      price: 25
-    }
+    // ... 其他默认数据
   ];
+};
+
+// 使用默认模拟数据（同时包括两种类型）
+const useDefaultData = () => {
+  useDefaultTeachData();
+  useDefaultLearnData();
 };
 
 // 页面加载生命周期
@@ -276,8 +235,33 @@ onUnmounted(() => {
 
 // 跳转到技能详情页面
 function goToSkillDetail(skill) {
+  // Ensure skill object exists
+  if (!skill) {
+    console.error('Cannot navigate to skill detail: skill object is undefined.');
+    return;
+  }
+
+  const params = {
+    id: skill.id,
+    image: skill.imageUrl || skill.image, // Use imageUrl if available, fallback to image
+    title: skill.courseName || skill.title, // Use courseName if available, fallback to title
+    description: skill.description,
+    type: skill.type === 1 ? 'teach' : (skill.type === 0 ? 'learn' : skill.type), // Handle numeric or string type
+    userImage: skill.avatarUrl || skill.userImage, // Use avatarUrl if available, fallback to userImage
+    userName: skill.userName,
+    price: skill.skillcoinPrice || skill.price, // Use skillcoinPrice if available, fallback to price
+    categoryId: skill.categoryId, // Add categoryId
+    categoryName: skill.categoryName // Add categoryName
+  };
+  
+  // Build query string
+  const queryString = Object.entries(params)
+    .filter(([_, value]) => value !== undefined && value !== null && value !== '' && value !== 'undefined')
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&');
+
   uni.navigateTo({
-    url: `/pages/item/item?id=${encodeURIComponent(skill.id || '1')}&image=${encodeURIComponent(skill.image)}&title=${encodeURIComponent(skill.title)}&description=${encodeURIComponent(skill.description)}&type=${skill.type}&userImage=${encodeURIComponent(skill.userImage)}&userName=${encodeURIComponent(skill.userName)}&price=${skill.price}`
+    url: `/pages/item/item?${queryString}`
   });
 }
 

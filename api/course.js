@@ -31,10 +31,11 @@ export const getAllCourses = () => {
  * @returns {Promise} 包含用户信息的Promise
  */
 export const getUserByCourseId = (courseId) => {
-  if (!courseId) {
-    return Promise.reject(new Error('课程ID不能为空'));
+  if (!courseId || courseId.trim() === '') {
+    console.log('无效的课程ID，无法获取用户信息');
+    return;
   }
-  return get(baseUrl + `/${courseId}/user`);
+  return get(baseUrl + `/${String(courseId)}/user`);
 };
 
 /**
@@ -87,3 +88,53 @@ export const searchCourses = (keyword, type) => {
   
   return get('/wxUser/courses/search', { keyword, type });
 };
+
+/**
+ * 获取推荐课程列表
+ * @param {Number} type 课程类型：0-想学习, 1-能教
+ * @param {Number} categoryId 分类ID（可选）
+ * @param {String} searchKeyword 搜索关键字（可选）
+ * @returns {Promise} 包含推荐课程列表的Promise
+ */
+export const getRecommendedCourses = (type, categoryId, searchKeyword) => {
+  const params = { type };
+  
+  if (categoryId !== undefined && categoryId !== null) {
+    params.categoryId = categoryId;
+  }
+  
+  if (searchKeyword && searchKeyword.trim()) {
+    params.searchKeyword = searchKeyword.trim();
+  }
+  
+  return get(baseUrl + '/recommended', params);
+};
+
+/**
+ * 获取课程详情
+ * @param {number} courseId - 课程ID
+ * @returns {Promise} 包含课程详情的Promise
+ */
+export function getCourseById(courseId) {
+  return get(`/wxUser/courses/${courseId}`);
+}
+
+/**
+ * 获取课程分类下的课程列表
+ * @param {number} categoryId - 分类ID
+ * @returns {Promise} 包含课程列表的Promise
+ */
+export const getCoursesByCategoryId = (categoryId) => {
+  return get(`/wxUser/courses/category/${categoryId}`);
+};
+
+/**
+ * 删除课程
+ * @param {number} courseId - 课程ID
+ * @returns {Promise} 包含删除结果的Promise
+ */
+export const deleteCourse = (courseId) => {
+  return del(`/wxUser/courses/${courseId}`);
+};
+
+

@@ -281,8 +281,12 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { ref, computed, nextTick } from 'vue';
+import { onLoad, onUnload } from '@dcloudio/uni-app';
+import { createOrder } from '@/api/order.js';
+import { createSessions } from '@/api/chat.js';
+import WebSocketClient from '@/utils/websocket.js';
+import config from '@/config/index.js';
 
 // 页面标题
 const pageTitle = computed(() => {
@@ -354,9 +358,17 @@ const availableTimes = ref([
   { slot: '20:00-21:00', disabled: false }
 ]);
 
+// 订单和会话相关
+const orderId = ref(null);
+const loading = ref(false);
+const wsClient = ref(null);
+const currentUserId = ref(null);
+
 // 页面加载
 onLoad((options) => {
   if (options) {
+    console.log('Booking页面接收到的参数:', options);
+    
     skillInfo.value = {
       id: options.id || '',
       title: decodeURIComponent(options.title || '未知技能'),
@@ -371,10 +383,70 @@ onLoad((options) => {
       courseType: options.courseType ? parseInt(options.courseType) : (options.type === 'teach' ? 1 : 0)
     };
     
-    // 移除服务费计算
-    // serviceFee.value = Math.ceil(skillInfo.value.price * 0.1);
+    // 初始化WebSocket
+    initWebSocket();
   }
 });
+
+// 初始化WebSocket连接
+const initWebSocket = () => {
+  if (!wsClient.value) {
+    // 获取当前用户ID
+    const userInfo = uni.getStorageSync('userInfo');
+    const userId = userInfo?.id;
+    if (!userId) {
+      console.error('未找到用户ID，无法初始化WebSocket');
+      return;
+    }
+    
+    // 保存当前用户ID
+    currentUserId.value = userId;
+    
+    // 创建WebSocket客户端
+    wsClient.value = new WebSocketClient({
+      url: config.wsUrl + '/websocket',
+      reconnectInterval: 5000,
+      maxReconnectAttempts: 5,
+      header: { 'userId': userId }
+    });
+    
+    // 设置消息处理回调
+    wsClient.value.onMessage((data) => {
+      console.log('Received WebSocket message:', data);
+      try {
+        // 处理收到的消息（例如聊天通知）
+        if (typeof data === 'string') {
+          try {
+            data = JSON.parse(data);
+          } catch (e) {
+            console.error('无法解析WebSocket消息:', e);
+          }
+        }
+        
+        // 根据消息类型处理
+        if (data && (data.type === 'order_status_updated' || data.type === 'chat_created')) {
+          // 处理订单消息
+          if (data.type === 'order_status_updated') {
+            handleOrderStatusUpdate(data.status);
+          } else if (data.type === 'chat_created') {
+            uni.showToast({
+              title: '聊天会话已创建',
+              icon: 'success'
+            });
+          }
+        } else {
+          // 忽略其他类型消息
+          console.log('忽略非订单相关消息');
+        }
+      } catch (err) {
+        console.error('处理WebSocket消息出错:', err);
+      }
+    });
+    
+    // 连接WebSocket
+    wsClient.value.connect();
+  }
+};
 
 // 选择支付方式
 function selectPayment(method) {
@@ -423,17 +495,51 @@ function getSelectedDateTime() {
   return "预约后协商确定具体时间";
 }
 
+// 直接通知接收方有新会话
+function notifyMessagePage() {
+  console.log('直接通知消息页面刷新列表');
+  
+  // 尝试多种方式通知接收方
+  
+  // 1. 全局事件通知
+  uni.$emit('refreshChatList', {
+    toUserId: skillInfo.value.userId,
+    fromUserId: currentUserId.value,
+    courseId: skillInfo.value.id,
+    timestamp: Date.now()
+  });
+  
+  // 2. 全局变量标记
+  getApp().globalData = getApp().globalData || {};
+  getApp().globalData.needRefreshChatList = true;
+  getApp().globalData.lastRefreshTime = Date.now();
+  
+  // 3. 存储到本地，供message页面检查
+  try {
+    uni.setStorageSync('needRefreshChatList', true);
+    uni.setStorageSync('lastChatRefreshTime', Date.now());
+  } catch (e) {
+    console.error('保存刷新标记失败:', e);
+  }
+  
+  console.log('已通过多种方式通知接收方刷新聊天列表');
+}
+
 // 下一步
 function nextStep() {
-  // 如果是学习类型，直接到最后一步
+  // 如果是学习类型，直接创建订单并确认收益
   if (skillInfo.value.type === 'learn') {
-    currentStep.value = 2; // 学习类型只有两步
+    createBookingOrder(true);
     return;
   }
   
-  // 教学类型的正常流程
-  if (currentStep.value < 3) {
+  // 如果是教学类型并且在第一步，进入创建订单步骤
+  if (currentStep.value === 1) {
     currentStep.value++;
+  }
+  // 如果在第二步，创建订单
+  else if (currentStep.value === 2) {
+    createBookingOrder(true);
   }
 }
 
@@ -449,17 +555,240 @@ function goBack() {
   uni.navigateBack();
 }
 
-// 确认支付
-function confirmPayment() {
-  uni.showLoading({
-    title: '处理支付中...'
-  });
+// 创建聊天会话
+async function createChatSession() {
+  try {
+    console.log('创建聊天会话 - 技能信息:', JSON.stringify(skillInfo.value));
+    
+    // 获取对方用户ID
+    const toUserId = skillInfo.value.userId;
+    console.log('对方用户ID:', toUserId, typeof toUserId);
+    
+    if (!toUserId) {
+      console.error('对方用户ID为空，无法创建聊天会话');
+      
+      // 尝试从订单响应中获取对方ID
+      if (skillInfo.value.type === 'teach') {
+        // 如果是教学类型，对方是老师(userSellId)
+        const sellerId = orderId.value ? uni.getStorageSync(`order_${orderId.value}_sellerid`) : null;
+        if (sellerId) {
+          console.log('从订单中找到卖家ID:', sellerId);
+          return await createChatSessionWithId(sellerId);
+        }
+      } else {
+        // 如果是学习类型，对方是学生(userBuyId)
+        const buyerId = orderId.value ? uni.getStorageSync(`order_${orderId.value}_buyerid`) : null;
+        if (buyerId) {
+          console.log('从订单中找到买家ID:', buyerId);
+          return await createChatSessionWithId(buyerId);
+        }
+      }
+      
+      uni.showModal({
+        title: '提示',
+        content: '无法创建聊天会话，对方用户ID为空',
+        showCancel: false
+      });
+      return false;
+    }
+    
+    return await createChatSessionWithId(toUserId);
+  } catch (err) {
+    console.error('创建聊天会话异常:', err);
+    return false;
+  }
+}
+
+// 使用指定用户ID创建聊天会话
+async function createChatSessionWithId(toUserId) {
+  try {
+    if (!toUserId) {
+      console.error('传入的用户ID为空');
+      return false;
+    }
+    
+    // 构建会话数据 - 根据CreateSessionsDTO类定义
+    const sessionData = {
+      courseId: skillInfo.value.id,
+      toUserId: parseInt(toUserId), // 确保是整数类型
+      ordersId: orderId.value, // 添加订单ID
+      message: message.value || `您好，我对"${skillInfo.value.title}"${skillInfo.value.type === 'teach' ? '课程' : '需求'}很感兴趣，已预约成功。`
+    };
+    
+    console.log('创建会话请求数据:', sessionData);
+    
+    // 创建聊天会话
+    const res = await createSessions(sessionData);
+    console.log('创建会话响应:', res);
+    
+    if (res && res.code === 1) {
+      console.log('聊天会话创建成功:', res);
+      
+      // 如果服务器返回了sessionId，记录下来供后续使用
+      const sessionId = res.data;
+      
+      // WebSocket通知
+      if (wsClient.value && wsClient.value.isConnected && sessionId) {
+        try {
+          wsClient.value.send(JSON.stringify({
+            type: 'chat_created',
+            toUserId: toUserId,
+            fromUserId: currentUserId.value,
+            courseId: skillInfo.value.id,
+            sessionId: sessionId,
+            courseName: skillInfo.value.title,
+            message: sessionData.message
+          }));
+          console.log('已发送会话创建WebSocket通知');
+        } catch (err) {
+          console.error('发送WebSocket通知失败:', err);
+        }
+      }
+      
+      // 触发全局事件，通知其他页面刷新聊天列表
+      try {
+        console.log('触发全局聊天列表刷新事件');
+        uni.$emit('refreshChatList', {
+          sessionId: sessionId,
+          fromUserId: currentUserId.value,
+          toUserId: toUserId
+        });
+      } catch (err) {
+        console.error('触发全局事件失败:', err);
+      }
+      
+      // 直接通知消息页面刷新列表
+      notifyMessagePage();
+      
+      return true;
+    } else {
+      console.error('创建聊天会话失败:', res);
+      return false;
+    }
+  } catch (err) {
+    console.error('创建会话异常:', err);
+    return false;
+  }
+}
+
+// 创建订单
+async function createBookingOrder(autoConfirm = false) {
+  loading.value = true;
   
-  // 模拟支付过程
-  setTimeout(() => {
-    uni.hideLoading();
-    currentStep.value = 3;
-  }, 1500);
+  try {
+    // 构建订单数据
+    const orderData = {
+      courseId: skillInfo.value.id,
+      transactionMethod: paymentMethod.value || 'coins' // 默认使用技能币支付
+    };
+    
+    console.log('创建订单请求数据:', orderData);
+    
+    // 创建订单（后端会自动处理支付）
+    const res = await createOrder(orderData);
+    console.log('创建订单响应:', res);
+    
+    if (res && res.code === 1 && res.data) {
+      console.log('订单创建成功:', res);
+      orderId.value = res.data.id; // 订单ID
+      
+      // 尝试保存买家和卖家ID，以便后续创建聊天会话使用
+      if (res.data.userSellId) {
+        uni.setStorageSync(`order_${res.data.id}_sellerid`, res.data.userSellId);
+      }
+      if (res.data.userBuyId) {
+        uni.setStorageSync(`order_${res.data.id}_buyerid`, res.data.userBuyId);
+      }
+      
+      // 尝试获取对方用户ID（如果skillInfo中没有）
+      if (!skillInfo.value.userId) {
+        if (skillInfo.value.type === 'teach' && res.data.userSellId) {
+          // 如果是教学类型，我们需要卖家ID（老师）
+          skillInfo.value.userId = res.data.userSellId;
+          console.log('从订单中更新老师ID:', skillInfo.value.userId);
+        } else if (skillInfo.value.type === 'learn' && res.data.userBuyId) {
+          // 如果是学习类型，我们需要买家ID（学生）
+          skillInfo.value.userId = res.data.userBuyId;
+          console.log('从订单中更新学生ID:', skillInfo.value.userId);
+        }
+      }
+      
+      // 创建聊天会话
+      const chatCreated = await createChatSession();
+      
+      // 无论聊天创建成功与否，都尝试通知一次消息页面
+      notifyMessagePage();
+      
+      if (chatCreated) {
+        uni.showToast({
+          title: skillInfo.value.type === 'teach' ? '预约成功' : '收益确认成功',
+          icon: 'success'
+        });
+        
+        // 进入最后一步
+        currentStep.value = skillInfo.value.type === 'teach' ? 3 : 2;
+      } else {
+        uni.showToast({
+          title: skillInfo.value.type === 'teach' ? 
+            '预约成功，但聊天创建失败' : 
+            '收益确认成功，但聊天创建失败',
+          icon: 'none'
+        });
+        // 仍然进入最后一步
+        currentStep.value = skillInfo.value.type === 'teach' ? 3 : 2;
+      }
+    } else {
+      uni.showToast({
+        title: res?.msg || '创建订单失败，请重试',
+        icon: 'none'
+      });
+      console.error('订单创建失败:', res);
+    }
+  } catch (err) {
+    console.error('创建订单异常:', err);
+    uni.showToast({
+      title: '创建订单失败，请重试',
+      icon: 'none'
+    });
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 处理订单状态更新
+function handleOrderStatusUpdate(status) {
+  // 状态码: 1-待支付 2-已支付 3-已完成 4-已取消
+  switch (status) {
+    case 2: // 已支付
+      if (currentStep.value < 3 && skillInfo.value.type === 'teach') {
+        // 支付成功，进入下一步
+        uni.showToast({
+          title: '支付成功',
+          icon: 'success'
+        });
+        currentStep.value = 3;
+      }
+      break;
+    case 3: // 已完成
+      uni.showToast({
+        title: '订单已完成',
+        icon: 'success'
+      });
+      break;
+    case 4: // 已取消
+      uni.showToast({
+        title: '订单已取消',
+        icon: 'none'
+      });
+      break;
+    default:
+      break;
+  }
+}
+
+// 确认支付 - 修改为直接创建订单
+function confirmPayment() {
+  createBookingOrder(true);
 }
 
 // 跳转到消息中心
@@ -475,6 +804,14 @@ function goToHome() {
     url: '/pages/home/home'
   });
 }
+
+// 页面卸载
+onUnload(() => {
+  // 清除WebSocket回调，避免内存泄漏
+  if (wsClient.value) {
+    wsClient.value.resetCallbacks();
+  }
+});
 </script>
 
 <style lang="scss">

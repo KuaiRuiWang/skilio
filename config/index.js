@@ -1,5 +1,5 @@
 // 环境配置
-const localHost='10.175.62.237:8080'
+const localHost='10.172.156.130:8080'
 const env = {
   dev: {
     baseUrl: 'http://'+localHost,

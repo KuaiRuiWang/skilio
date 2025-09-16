@@ -262,7 +262,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { getAllProvinces, getCitiesByProvinceId, getAreasByCityId, getStreetsByAreaId, getCascadeRegions } from '@/api/region'
-import { getUserInfo, updateAvatarUrl, updatePassword, updateUserInfo } from '@/api/user'
+import { getUserInfo, updateAvatarUrl, updatePassword, updateUserInfo, updateAvatar } from '@/api/user'
 import { sendVerificationCode } from '@/api/email'
 import config from '@/config/index.js'
 // 状态定义
@@ -502,62 +502,45 @@ const changeAvatar =  () => {
     sourceType: ['album'],
     success: function (res) {
       const tempFilePaths = res.tempFilePaths;
-      uni.uploadFile({
-        url: `${config.localHost}/common/upload/image`,
-        filePath: tempFilePaths[0],
-        name: 'file',
-        success: (uploadFileRes) => {
-          try {
-            // 解析返回的 JSON 字符串
-            const response = JSON.parse(uploadFileRes.data);
+      
+      // 使用新的 updateAvatar API 函数上传头像
+      // 直接传入文件路径而不是文件对象
+      updateAvatar(tempFilePaths[0])
+        .then(response => {
+          if (response && response.code === 1) {
+            // 提取图片 URL（根据接口结构，URL 在 data 字段中）
+            const imageUrl = response.data;
+            console.log('头像上传成功:', imageUrl);
             
-            if (response.code === 1) {
-              // 提取图片 URL（根据接口结构，URL 在 data 字段中）
-              const imageUrl = response.data;
-              console.log(imageUrl)
-              // 更新头像的显示
-              formData.avatarUrl = imageUrl;
-              updateAvatarUrl(imageUrl).then(() => {
-                // 强制刷新用户信息，确保获取最新数据
-                getUserInfo(true).then(userInfo => {
-                  // 更新本地存储的用户信息
-                  uni.setStorageSync('userInfo', userInfo);
-                  
-                  // 触发全局事件，通知其他页面更新用户信息
-                  uni.$emit('userInfoUpdated', userInfo);
-                  
-                  // 提示用户上传成功
-                  uni.showToast({
-                    title: '头像更新成功',
-                    icon: 'success'
-                  });
-                });
-              });
-            } else {
-              // 处理接口返回的错误
-              uni.showToast({
-                title: response.msg || '上传失败',
-                icon: 'none'
-              });
-            }
-          } catch (error) {
-            // 处理 JSON 解析错误或其他异常
-            console.error('解析响应数据失败:', error);
-            uni.showToast({
-              title: '数据解析失败',
-              icon: 'none'
-            });
+            // 更新头像的显示
+            formData.avatarUrl = imageUrl;
+            
+            // 强制刷新用户信息，确保获取最新数据
+            return getUserInfo(true);
+          } else {
+            throw new Error(response?.msg || '上传失败');
           }
-        },
-        fail: (error) => {
-          // 处理上传失败（如网络错误）
-          console.error('上传失败:', error);
+        })
+        .then(userInfo => {
+          // 更新本地存储的用户信息
+          uni.setStorageSync('userInfo', userInfo);
+          
+          // 触发全局事件，通知其他页面更新用户信息
+          uni.$emit('userInfoUpdated', userInfo);
+          
+          // 提示用户上传成功
           uni.showToast({
-            title: '上传失败，请重试',
+            title: '头像更新成功',
+            icon: 'success'
+          });
+        })
+        .catch(error => {
+          console.error('头像上传失败:', error);
+          uni.showToast({
+            title: error.message || '上传失败，请重试',
             icon: 'none'
           });
-        }
-      });
+        });
     },
     fail: (error) => {
       // 处理选择图片失败

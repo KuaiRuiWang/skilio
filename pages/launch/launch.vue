@@ -3,7 +3,7 @@
     <!-- 顶部Logo和标题 -->
     <view class="header">
       <image class="logo" src="/static/logo.png"></image>
-      <text class="app-name">Skilio</text>
+      <text class="app-name">学链引擎</text>
       <text class="slogan">技能交换 成就彼此</text>
     </view>
 

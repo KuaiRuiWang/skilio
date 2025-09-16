@@ -69,7 +69,48 @@
           v-for="item in teachList"
           :key="item.id"
           @tap="navigateToDetail(item)"
-          :style="{ animationDelay: $index * 0.1 + 's' }"
+        >
+          <view class="match-banner high"></view>
+          <view class="match-header">
+            <view class="match-score score-high">
+              <text class="icon">⚡</text>
+              {{item.matchRate}}% 匹配
+            </view>
+            <text class="match-skill">{{item.skill}}</text>
+            <view class="match-skill-tags">
+              <text 
+                class="match-tag"
+                v-for="(tag, index) in item.tags"
+                :key="index"
+              >{{tag}}</text>
+            </view>
+          </view>
+          
+          <view class="match-user">
+            <image class="user-avatar" :src="item.avatar" mode="aspectFill"></image>
+            <view class="user-info">
+              <text class="user-name">{{item.name}}</text>
+              <text class="user-bio">{{item.bio}}</text>
+            </view>
+          </view>
+          
+          <view class="match-footer">
+            <text class="match-type type-teach">我能教</text>
+            <view class="match-actions">
+              <text class="btn btn-outline" @tap.stop="viewDetail(item)">查看详情</text>
+              <text class="btn btn-primary" @tap.stop="contactUser(item)">立即联系</text>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 想学习列表 -->
+      <block v-if="activeTab === 'all' || activeTab === 'learn'">
+        <view 
+          class="match-item"
+          v-for="item in learnList"
+          :key="item.id"
+          @tap="navigateToDetail(item)"
         >
           <view class="match-banner high"></view>
           <view class="match-header">
@@ -105,19 +146,6 @@
         </view>
       </block>
 
-      <!-- 想学习列表 -->
-      <block v-if="activeTab === 'all' || activeTab === 'learn'">
-        <view 
-          class="match-item"
-          v-for="item in learnList"
-          :key="item.id"
-          @tap="navigateToDetail(item)"
-          :style="{ animationDelay: $index * 0.1 + 's' }"
-        >
-          <!-- 结构同上，根据你的数据调整 -->
-        </view>
-      </block>
-
       <!-- 空状态 -->
       <view class="empty-state" v-if="showEmpty">
         <view class="empty-icon">🔍</view>
@@ -129,133 +157,242 @@
   </view>
 </template>
 
-<script>
-export default {
-  data() {
+<script setup>
+import { ref, computed, watch } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
+import { getRecommendedCourses } from '@/api/course.js';
+
+// 响应式状态
+const activeTab = ref('all');
+const filterIndex = ref(0);
+const source = ref('');
+const teachList = ref([]);
+const learnList = ref([]);
+const showEmpty = ref(false);
+const pageTitle = ref('');
+const pageDescription = ref('');
+const searchKeyword = ref('');
+const categoryId = ref(null);
+
+// 生成随机匹配率
+const generateMatchRate = () => {
+  return Math.floor(Math.random() * 30) + 70; // 70-99之间的随机数
+};
+
+// 将课程标签字符串分割为数组
+const splitTags = (categoryName) => {
+  if (!categoryName) return ['技能'];
+  // 假设从后端获取的分类名可能包含多个标签，用逗号分隔
+  return [categoryName];
+};
+
+// 处理课程数据，转换为UI需要的格式
+const processCoursesData = (courses, type) => {
+  if (!courses || !courses.length) return [];
+  
+  return courses.map(course => {
+    // 生成随机匹配率，实际项目中应该由算法计算
+    const matchRate = generateMatchRate();
+    const tags = splitTags(course.categoryName);
+    
+    // 返回UI需要的数据格式
     return {
-      activeTab: 'all',
-      filterIndex: 0,
-      source: '',
-      teachList: [
-        // 示例数据
-        {
-          id: 1,
-          skill: "Vue.js前端开发",
-          matchRate: 98,
-          tags: ["前端开发", "Vue.js"],
-          avatar: "https://randomuser.me/api/portraits/men/32.jpg",
-          name: "陈小明",
-          bio: "计算机专业学生，希望系统学习Vue.js框架"
-        }
-      ],
-      learnList: [],
-      showEmpty: false,
-      pageTitle: '',
-      pageDescription: ''
+      id: course.id,
+      skill: course.courseName,
+      matchRate,
+      tags,
+      avatar: course.userAvatar || 'https://randomuser.me/api/portraits/men/32.jpg',
+      name: course.userName || '未知用户',
+      bio: course.description || '暂无介绍',
+      type: type === 1 ? 'teach' : 'learn',
+      imageUrl: course.imageUrl,
+      price: course.skillcoinPrice || 10,
+      categoryId: course.categoryId,
+      categoryName: course.categoryName
     };
-  },
-  onLoad(options) {
-    // 处理从其他页面传递的参数
-    if (options.tab) {
-      this.activeTab = options.tab;
+  });
+};
+
+// 加载推荐数据
+const loadRecommendedData = async () => {
+  try {
+    // 根据当前活跃标签决定加载什么类型的数据
+    if (activeTab.value === 'all' || activeTab.value === 'teach') {
+      const teachRes = await getRecommendedCourses(1, categoryId.value, searchKeyword.value);
+      if (teachRes && teachRes.code === 1 && teachRes.data) {
+        teachList.value = processCoursesData(teachRes.data, 1);
+      } else {
+        console.error('获取"我能教"课程列表失败', teachRes);
+        teachList.value = [];
+      }
     }
     
-    if (options.source) {
-      this.source = options.source;
-      // 设置页面标题和描述
-      this.setPageHeaderBySource(options.source);
-      // 根据来源显示不同的数据
-      this.loadDataBySource(options.source);
-    } else {
-      // 设置默认页面标题和描述
-      this.setDefaultPageHeader();
-      // 加载默认数据
-      this.loadDefaultData();
-    }
-  },
-  methods: {
-    // 根据来源设置页面标题和描述
-    setPageHeaderBySource(source) {
-      if (source === 'recommended') {
-        this.pageTitle = '推荐技能匹配';
-        this.pageDescription = '为你精选的推荐技能和优质导师';
-      } else if (source === 'popular') {
-        this.pageTitle = '热门想学技能';
-        this.pageDescription = '当前最受欢迎的学习需求';
+    if (activeTab.value === 'all' || activeTab.value === 'learn') {
+      const learnRes = await getRecommendedCourses(0, categoryId.value, searchKeyword.value);
+      if (learnRes && learnRes.code === 1 && learnRes.data) {
+        learnList.value = processCoursesData(learnRes.data, 0);
       } else {
-        this.setDefaultPageHeader();
+        console.error('获取"想学习"课程列表失败', learnRes);
+        learnList.value = [];
       }
-    },
-    // 设置默认页面标题和描述
-    setDefaultPageHeader() {
-      this.pageTitle = '为你找到的技能匹配';
-      this.pageDescription = '根据你的技能需求和偏好推荐以下匹配';
-    },
-    // 根据来源加载相应的数据
-    loadDataBySource(source) {
-      // 这里可以根据source的值来决定加载什么数据
-      if (source === 'recommended') {
-        // 加载推荐数据
-        this.loadRecommendedData();
-      } else if (source === 'popular') {
-        // 加载热门数据
-        this.loadPopularData();
-      } else {
-        // 默认加载所有数据
-        this.loadDefaultData();
-      }
-    },
-    // 加载推荐数据
-    loadRecommendedData() {
-      // 模拟API请求，实际项目中应该是调用后端接口
-      // 这里只是简单示例
-      console.log('Loading recommended data...');
-      // TODO: 实际项目中替换为真实的API调用
-    },
-    // 加载热门数据
-    loadPopularData() {
-      // 模拟API请求
-      console.log('Loading popular data...');
-      // TODO: 实际项目中替换为真实的API调用
-    },
-    // 加载默认数据
-    loadDefaultData() {
-      // 模拟API请求
-      console.log('Loading default data...');
-      // TODO: 实际项目中替换为真实的API调用
-    },
-    switchTab(tab) {
-      this.activeTab = tab;
-      this.checkEmptyState();
-    },
-    selectFilter(index) {
-      this.filterIndex = index;
-      this.checkEmptyState();
-    },
-    checkEmptyState() {
-      // 根据实际数据判断是否显示空状态
-      this.showEmpty = false;
-    },
-    navigateToDetail(item) {
-      uni.navigateTo({
-        url: `/pages/skill/detail?id=${item.id}&type=${item.type}`
-      });
-    },
-    viewDetail(item) {
-      // 查看详情逻辑
-    },
-    contactUser(item) {
-      uni.navigateTo({
-        url: `/pages/chat/contact?id=${item.id}`
-      });
-    },
-    publishSkill() {
-      uni.navigateTo({
-        url: '/pages/skill/publish'
-      });
     }
+    
+    // 检查是否有数据
+    checkEmptyState();
+  } catch (error) {
+    console.error('加载推荐数据失败', error);
+    showEmpty.value = true;
   }
 };
+
+// 加载热门数据 - 实际上也是调用推荐接口，但可能有不同的排序或过滤
+const loadPopularData = async () => {
+  try {
+    // 这里我们先只加载"想学习"的数据
+    const learnRes = await getRecommendedCourses(0, categoryId.value, searchKeyword.value);
+    if (learnRes && learnRes.code === 1 && learnRes.data) {
+      learnList.value = processCoursesData(learnRes.data, 0);
+      // 如果是全部标签，也要清空教授列表
+      if (activeTab.value === 'all') {
+        teachList.value = [];
+      }
+    } else {
+      console.error('获取热门想学课程列表失败', learnRes);
+      learnList.value = [];
+    }
+    
+    // 检查是否有数据
+    checkEmptyState();
+  } catch (error) {
+    console.error('加载热门数据失败', error);
+    showEmpty.value = true;
+  }
+};
+
+// 加载默认数据
+const loadDefaultData = async () => {
+  // 默认情况下，我们加载所有类型的数据
+  await loadRecommendedData();
+};
+
+// 根据来源设置页面标题和描述
+const setPageHeaderBySource = (sourceValue) => {
+  if (sourceValue === 'recommended') {
+    pageTitle.value = '推荐技能匹配';
+    pageDescription.value = '为你精选的推荐技能和优质导师';
+  } else if (sourceValue === 'popular') {
+    pageTitle.value = '热门想学技能';
+    pageDescription.value = '当前最受欢迎的学习需求';
+  } else {
+    setDefaultPageHeader();
+  }
+};
+
+// 设置默认页面标题和描述
+const setDefaultPageHeader = () => {
+  pageTitle.value = '为你找到的技能匹配';
+  pageDescription.value = '根据你的技能需求和偏好推荐以下匹配';
+};
+
+// 根据来源加载相应的数据
+const loadDataBySource = (sourceValue) => {
+  if (sourceValue === 'recommended') {
+    loadRecommendedData();
+  } else if (sourceValue === 'popular') {
+    loadPopularData();
+  } else {
+    loadDefaultData();
+  }
+};
+
+// 切换标签
+const switchTab = (tab) => {
+  activeTab.value = tab;
+  // 重新加载数据
+  loadDataBySource(source.value);
+};
+
+// 选择筛选条件
+const selectFilter = async (index) => {
+  filterIndex.value = index;
+  // 根据筛选条件重新加载数据，实际项目中可能需要调整API参数
+  await loadDataBySource(source.value);
+};
+
+// 检查是否显示空状态
+const checkEmptyState = () => {
+  if (activeTab.value === 'all') {
+    showEmpty.value = teachList.value.length === 0 && learnList.value.length === 0;
+  } else if (activeTab.value === 'teach') {
+    showEmpty.value = teachList.value.length === 0;
+  } else {
+    showEmpty.value = learnList.value.length === 0;
+  }
+};
+
+// 导航到详情页
+const navigateToDetail = (item) => {
+  uni.navigateTo({
+    url: `/pages/item/item?id=${item.id}&title=${encodeURIComponent(item.skill)}&type=${item.type}&imageUrl=${encodeURIComponent(item.imageUrl || '')}&userImage=${encodeURIComponent(item.avatar)}&userName=${encodeURIComponent(item.name)}&price=${item.price}&description=${encodeURIComponent(item.bio)}${item.categoryId ? `&categoryId=${item.categoryId}` : ''}${item.categoryName ? `&categoryName=${encodeURIComponent(item.categoryName)}` : ''}`
+  });
+};
+
+// 查看详情
+const viewDetail = (item) => {
+  navigateToDetail(item);
+};
+
+// 联系用户
+const contactUser = (item) => {
+  uni.navigateTo({
+    url: `/pages/chat/contact?id=${item.id}&name=${encodeURIComponent(item.name)}&avatar=${encodeURIComponent(item.avatar)}`
+  });
+};
+
+// 发布新技能
+const publishSkill = () => {
+  uni.navigateTo({
+    url: '/pages/release/release'
+  });
+};
+
+// 监听标签和筛选条件变化，自动重新检查空状态
+watch([activeTab, teachList, learnList], () => {
+  checkEmptyState();
+});
+
+// 页面加载处理
+onLoad((options) => {
+  console.log('Matching page options:', options);
+  
+  // 处理从其他页面传递的参数
+  if (options.tab) {
+    activeTab.value = options.tab;
+  }
+  
+  // 处理分类ID参数
+  if (options.categoryId) {
+    categoryId.value = parseInt(options.categoryId);
+  }
+  
+  // 处理搜索关键词参数
+  if (options.keyword) {
+    searchKeyword.value = options.keyword;
+  }
+  
+  if (options.source) {
+    source.value = options.source;
+    // 设置页面标题和描述
+    setPageHeaderBySource(options.source);
+    // 根据来源显示不同的数据
+    loadDataBySource(options.source);
+  } else {
+    // 设置默认页面标题和描述
+    setDefaultPageHeader();
+    // 加载默认数据
+    loadDefaultData();
+  }
+});
 </script>
 
 <style lang="scss">
@@ -468,7 +605,7 @@ export default {
         font-size: 24rpx;
         font-weight: 600;
         
-        &.type-learn {
+        &.type-teach {
           background: #f0f9eb;
           color: #52c41a;
         }

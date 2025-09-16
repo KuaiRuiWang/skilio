@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "file-tools": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "mcp-local-file-reader"
+      ],
+      "env": {
+        "FILE_TOOLS_API_KEY": ""
+      }
+    }
+  }
+}

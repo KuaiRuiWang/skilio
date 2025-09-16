@@ -154,7 +154,9 @@ const handleSearch = async () => {
         typeText: course.type === 1 ? '我能教' : '想学习',
         userImage: course.avatarUrl,
         userName: course.userName,
-        price: course.skillcoinPrice
+        price: course.skillcoinPrice,
+        categoryId: course.categoryId,
+        categoryName: course.categoryName
       }));
     } else {
       console.error('搜索失败', res);
@@ -257,8 +259,27 @@ const goBack = () => {
 
 // 跳转到技能详情
 const goToSkillDetail = (skill) => {
+  const params = {
+    id: skill.id || '1', // Provide a default or handle missing ID
+    image: skill.imageUrl, // Use imageUrl from CourseVO
+    title: skill.courseName, // Use courseName from CourseVO
+    description: skill.description,
+    type: skill.type === 1 ? 'teach' : 'learn', // Convert type
+    userImage: skill.avatarUrl, // Use avatarUrl from CourseVO
+    userName: skill.userName,
+    price: skill.skillcoinPrice, // Use skillcoinPrice from CourseVO
+    categoryId: skill.categoryId, // Add categoryId
+    categoryName: skill.categoryName // Add categoryName
+  };
+  
+  // Build query string, ensuring proper encoding and handling undefined values
+  const queryString = Object.entries(params)
+    .filter(([_, value]) => value !== undefined && value !== null && value !== '')
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&');
+
   uni.navigateTo({
-    url: `/pages/item/item?id=${encodeURIComponent(skill.id || '1')}&image=${encodeURIComponent(skill.image)}&title=${encodeURIComponent(skill.title)}&description=${encodeURIComponent(skill.description)}&type=${skill.type}&userImage=${encodeURIComponent(skill.userImage)}&userName=${encodeURIComponent(skill.userName)}&price=${skill.price}`
+    url: `/pages/item/item?${queryString}`
   });
 };
 </script>

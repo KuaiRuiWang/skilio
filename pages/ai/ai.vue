@@ -3,7 +3,7 @@
     <!-- 顶部导航栏 -->
     <view class="header">
       <text class="title">
-        <text class="skil">Skil</text><text class="io">io</text><text class="assistant"> AI 助手</text>
+        <text class="skil">学链</text><text class="io">引擎</text><text class="assistant"> AI 助手</text>
       </text>
     </view>
     

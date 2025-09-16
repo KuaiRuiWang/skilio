@@ -1,4 +1,6 @@
 import request, { get, post, put, del } from '@/utils/request.js';
+import config from '@/config/index.js';
+
 const baseURL= '/user'
 /**
  * 获取用户信息
@@ -40,7 +42,12 @@ export const getUserInfo = (forceRefresh = false) => {
  * @returns {Promise} 更新结果Promise
  */
 export const updateUserInfo = (data) => {
-  return put(baseURL + '/update', data);
+  return put(baseURL + '/update', data)
+    .then(response => {
+      // 更新成功后刷新用户信息缓存
+      getUserInfo(true);
+      return response;
+    });
 };
 
 /**
@@ -57,7 +64,12 @@ export const getUserProfile = () => {
  * @returns {Promise} 登录结果Promise
  */
 export const login = (data) => {
-  return post(baseURL + '/login', data);
+  return post(baseURL + '/login', data)
+    .then(response => {
+      // 登录成功后刷新用户信息
+      getUserInfo(true);
+      return response;
+    });
 };
 
 /**
@@ -74,5 +86,48 @@ export const updatePassword = (data) =>{
 
 export const updateAvatarUrl = (avatarUrl) =>{
   console.log('updateAvatarUrl方法修改用户头像',avatarUrl)
-  return put(baseURL+'/updateAvatar',avatarUrl);
+  return put(baseURL+'/updateAvatar',avatarUrl)
+    .then(response => {
+      // 更新头像成功后刷新用户信息缓存
+      getUserInfo(true);
+      return response;
+    });
 }
+
+/**
+ * 更新用户头像
+ * @param {File} file 头像图片文件
+ * @returns {Promise} 包含新头像URL的Promise
+ */
+export const updateAvatar = (file) => {
+  // 使用uni.uploadFile实现文件上传
+  return new Promise((resolve, reject) => {
+    uni.uploadFile({
+      url: config.baseUrl + '/wxUser/user/updateAvatar', // 完整后端接口路径
+      filePath: file.path || file, // 支持传入文件对象或直接传入路径
+      name: 'file', // 文件对应的 key，对应后端接收的参数名
+      header: {
+        'Content-Type': 'multipart/form-data',
+        'wx_token': uni.getStorageSync('token')
+      },
+      success: (uploadRes) => {
+        try {
+          // 尝试解析返回的JSON
+          const result = typeof uploadRes.data === 'string' 
+            ? JSON.parse(uploadRes.data) 
+            : uploadRes.data;
+          
+          // 上传成功后刷新用户信息缓存
+          getUserInfo(true);
+          
+          resolve(result);
+        } catch (error) {
+          reject(new Error('解析响应数据失败: ' + error.message));
+        }
+      },
+      fail: (error) => {
+        reject(error);
+      }
+    });
+  });
+};

@@ -147,23 +147,34 @@ body {
   display: flex;
   align-items: center;
   margin-bottom: 6px;
+  padding: 2px 0;
 }
 .course-icon {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   margin-right: 4px;
-  opacity: 0.8;
+  opacity: 0.9;
 }
 .course-name {
   font-size: 12px;
   color: #4a6bff;
   background-color: rgba(74, 107, 255, 0.1);
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 10px;
-  max-width: 80%;
+  max-width: 85%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(74, 107, 255, 0.1);
+}
+.course-icon-text {
+  color: #2e54ff;
+  font-weight: 600;
+  font-size: 11px;
+  margin-right: 4px;
+  padding-right: 4px;
+  border-right: 1px solid rgba(74, 107, 255, 0.3);
 }
 .message-preview {
   width: 100%;

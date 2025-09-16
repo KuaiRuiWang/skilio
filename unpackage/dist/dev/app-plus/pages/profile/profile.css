@@ -312,11 +312,22 @@
   flex-direction: column;
   gap: 0.625rem;
 }
+.skill-wrapper {
+  position: relative;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.625rem;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
 .skill-item {
   border: 0.0625rem solid #eee;
   border-radius: 0.5rem;
   padding: 0.625rem;
-  transition: all 0.3s;
+  transition: transform 0.2s ease;
+  background-color: #fff;
+  z-index: 2;
+  position: relative;
 }
 .skill-header {
   display: flex;
@@ -390,6 +401,20 @@
 }
 .skill-matches {
   color: #4a6bff;
+}
+.delete-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 5rem;
+  height: 100%;
+  background-color: #ff4a4a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 0.875rem;
+  z-index: 1;
 }
 
 /* 图标字体 */

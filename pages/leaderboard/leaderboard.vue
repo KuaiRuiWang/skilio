@@ -182,6 +182,7 @@ const loadTeachingLeaderboard = async () => {
   try {
     const res = await getTeachLeaderboard(20);
     if (res && res.code === 1 && res.data) {
+      console.log(res.data)
       // 转换为界面所需格式
       teachingLeaderboard.value = res.data.map(item => ({
         avatar: item.avatar || 'https://randomuser.me/api/portraits/men/32.jpg',

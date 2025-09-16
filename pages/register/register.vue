@@ -8,7 +8,7 @@
     <!-- 顶部区域 -->
     <view class="header">
       <text class="title">创建账号</text>
-      <text class="subtitle">加入Skilio，开启技能交换之旅</text>
+      <text class="subtitle">加入学链引擎，开启技能交换之旅</text>
     </view>
     
     <!-- 注册方式选择 -->

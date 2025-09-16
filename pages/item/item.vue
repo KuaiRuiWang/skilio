@@ -20,21 +20,9 @@
         <view class="skill-info">
           <text class="skill-title">{{ skillDetail.title }}</text>
           <view class="skill-meta">
-            <view class="skill-meta-item">
-              <text class="uni-icon">📅</text>
-              <text>可约时间：工作日晚上，周末全天</text>
-            </view>
-            <view class="skill-meta-item">
-              <text class="uni-icon">👥</text>
-              <text>{{ Math.floor(Math.random() * 10 + 1) }}人{{ skillDetail.type === 'teach' ? '想学' : '能教' }}</text>
-            </view>
-            <view class="skill-meta-item">
-              <text class="uni-icon">⭐</text>
-              <text>评分：{{ (4.5 + Math.random() * 0.5).toFixed(1) }} ({{ Math.floor(Math.random() * 20 + 5) }}条评价)</text>
-            </view>
           </view>
           <view class="skill-price">
-            {{ skillDetail.price }} <text class="price-unit">技能币/小时</text>
+            {{ skillDetail.price }} <text class="price-unit">技能币</text>
           </view>
         </view>
         
@@ -73,18 +61,6 @@
             </text>
           </view>
           
-          <view class="section-title" v-if="skillDetail.type === 'teach'">
-            <text class="uni-icon">🏆</text>
-            <text>我的经验与资质</text>
-          </view>
-          <view class="description-text" v-if="skillDetail.type === 'teach'">
-            <text>
-              我是一名拥有{{ Math.floor(Math.random() * 5 + 2) }}年{{ getFieldByTitle(skillDetail.title) }}经验的专业人士，目前在一家知名机构担任相关工作。我专注于{{ skillDetail.title.substring(0, 4) }}领域，有丰富的实践经验。
-              
-              我有近{{ Math.floor(Math.random() * 3 + 1) }}年的教学经验，曾指导多名学员成功掌握相关技能。我擅长将复杂的概念简化，通过实际案例帮助学员快速理解和应用。
-            </text>
-          </view>
-          
           <view class="section-title" v-if="skillDetail.categoryName && skillDetail.categoryName !== 'undefined'">
             <text class="uni-icon">🔖</text>
             <text>技能分类</text>
@@ -96,13 +72,37 @@
           </view>
         </view>
         
+        <!-- 课程智能评估 -->
+        <view class="assessment-section" v-if="skillDetail.type === 'teach'">
+          <view class="section-title">
+            <text class="uni-icon">🤖</text>
+            <text>课程智能评估</text>
+          </view>
+          <button 
+            class="assessment-button" 
+            @click="handleAssessCourse" 
+            :disabled="isAssessing"
+            :loading="isAssessing"
+          >
+            {{ isAssessing ? '正在评估中...' : '获取评估报告' }}
+          </button>
+          <view v-if="assessmentError" class="assessment-error">
+            评估失败: {{ assessmentError }}
+          </view>
+          <view v-if="assessmentResult" class="assessment-result">
+            <text class="result-title">评估结果：</text>
+            <text>{{ assessmentResult }}</text>
+          </view>
+        </view>
+        
         <!-- 教师信息或学习者信息 -->
         <view class="user-info-section">
           <view class="user-avatar">
-            <image :src="skillDetail.userImage || '/static/profile/user.png'" mode="aspectFill"></image>
+            <image v-if="skillDetail.userImage && skillDetail.userImage !== 'undefined'" :src="skillDetail.userImage" mode="aspectFill"></image>
+            <image v-else src="/static/profile/user.png" mode="aspectFill"></image>
           </view>
           <view class="user-details">
-            <text class="user-name">{{ skillDetail.userName }}</text>
+            <text class="user-name">{{ skillDetail.userName || '用户' }}</text>
             <text class="user-bio">
               {{ skillDetail.type === 'teach' ? getFieldByTitle(skillDetail.title) + ' 专家' : '学习爱好者' }}
               <text v-if="courseUser.userId">| ID: {{ courseUser.userId }}</text>
@@ -171,7 +171,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import { getUserByCourseId } from '@/api/course.js';
+import { getUserByCourseId, getCoursesByCategoryId } from '@/api/course.js';
+import { assessCourse } from '@/api/ai.js';
 
 // 获取路由参数
 const skillDetail = ref({
@@ -204,15 +205,27 @@ const loadUserInfo = async (courseId) => {
   }
   
   try {
-    const res = await getUserByCourseId(Number(courseId));
+    const res = await getUserByCourseId(courseId);
     console.log('获取用户信息成功:', res);
     
     if (res && res.code === 1 && res.data) {
       courseUser.value = res.data;
       
-      // 更新技能详情中的用户信息
-      skillDetail.value.userImage = courseUser.value.avatarUrl || skillDetail.value.userImage;
-      skillDetail.value.userName = courseUser.value.userName || skillDetail.value.userName;
+      // 更新技能详情中的用户信息，只有当返回值有效时才更新
+      if (courseUser.value.avatarUrl && courseUser.value.avatarUrl !== 'undefined') {
+        skillDetail.value.userImage = courseUser.value.avatarUrl;
+      }
+      
+      if (courseUser.value.userName && courseUser.value.userName !== 'undefined') {
+        skillDetail.value.userName = courseUser.value.userName;
+      }
+      
+      console.log('更新后的用户信息:', {
+        image: skillDetail.value.userImage,
+        name: skillDetail.value.userName
+      });
+    } else {
+      console.error('获取用户信息API返回错误', res);
     }
   } catch (error) {
     console.error('获取用户信息失败:', error);
@@ -331,50 +344,89 @@ function getDefaultImage() {
 }
 
 // 模拟相关技能数据
-const relatedSkills = ref([
-  {
-    id: '10',
-    image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: 'JavaScript全栈开发实战',
-    type: 'teach',
-    typeText: '我能教',
-    userImage: 'https://randomuser.me/api/portraits/men/45.jpg',
-    userName: '李全栈',
-    price: 25
-  },
-  {
-    id: '11',
-    image: 'https://images.unsplash.com/photo-1581276879432-15e50529f34b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: 'React前端开发进阶',
-    type: 'teach',
-    typeText: '我能教',
-    userImage: 'https://randomuser.me/api/portraits/women/45.jpg',
-    userName: '张React',
-    price: 22
-  },
-  {
-    id: '12',
-    image: 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
-    title: '现代Web UI/UX设计基础',
-    type: 'teach',
-    typeText: '我能教',
-    userImage: 'https://randomuser.me/api/portraits/women/30.jpg',
-    userName: '刘设计',
-    price: 18
+const relatedSkills = ref([]);
+
+// 加载相关技能
+const loadRelatedSkills = async (categoryId, currentSkillId) => {
+  if (!categoryId) {
+    console.log('分类ID无效，无法加载相关技能');
+    return;
   }
-]);
+  try {
+    const res = await getCoursesByCategoryId(categoryId);
+    console.log('获取相关技能成功:', res);
+    if (res && res.code === 1 && res.data) {
+      relatedSkills.value = res.data
+        .filter(skill => skill.id !== currentSkillId) // 过滤掉当前技能
+        .map(skill => ({
+          id: skill.id,
+          image: skill.imageUrl || getDefaultImage(), // 使用默认图片
+          title: skill.courseName,
+          type: skill.type === 1 ? 'teach' : 'learn',
+          typeText: skill.type === 1 ? '我能教' : '想学习',
+          userImage: skill.avatarUrl || '/static/profile/user.png', // 使用默认头像
+          userName: skill.userName || '用户',
+          price: skill.skillcoinPrice,
+          categoryName: skill.categoryName,
+          categoryId: skill.categoryId, // 添加 categoryId
+          // 可以在这里添加其他需要的字段，例如 description
+        }));
+    } else {
+      console.error('获取相关技能API返回错误或无数据', res);
+      relatedSkills.value = []; // 清空或设置为默认推荐
+    }
+  } catch (error) {
+    console.error('获取相关技能失败:', error);
+    relatedSkills.value = []; // 出错时清空
+  }
+};
+
+// 课程评估相关状态
+const assessmentResult = ref(null);
+const isAssessing = ref(false);
+const assessmentError = ref(null);
+
+// 处理课程评估
+const handleAssessCourse = async () => {
+  if (!skillDetail.value || !skillDetail.value.id) {
+    assessmentError.value = '无法获取课程ID';
+    return;
+  }
+
+  isAssessing.value = true;
+  assessmentResult.value = null;
+  assessmentError.value = null;
+
+  try {
+    const res = await assessCourse(skillDetail.value.id);
+    console.log('课程评估结果:', res);
+    if (res && res.code === 1 && res.data) {
+      assessmentResult.value = res.data; // Assuming res.data is the string result
+    } else {
+      assessmentError.value = res.msg || '获取评估结果失败';
+    }
+  } catch (error) {
+    console.error('课程评估请求失败:', error);
+    assessmentError.value = error.message || '请求评估时发生错误';
+  } finally {
+    isAssessing.value = false;
+  }
+};
 
 // 页面加载时获取参数
 onLoad((options) => {
+  console.log('Item页面接收到的参数:', options);
+  
   if (options) {
-    // 处理URL参数
-    const imageUrl = options.imageUrl || '';
+    // 处理URL参数 - 统一处理image和imageUrl参数
+    const imageUrl = options.imageUrl || options.image || '';
     const defaultImage = options.type === 'teach' 
       ? 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60'
       : 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60';
     
-    const userImage = options.userImage || 'https://randomuser.me/api/portraits/men/45.jpg';
-    const userName = options.userName || (options.type === 'teach' ? '专业讲师' : '学习爱好者');
+    // 统一处理userImage和avatar参数
+    const userImage = options.userImage || options.avatar || 'https://randomuser.me/api/portraits/men/45.jpg';
+    const userName = options.userName || options.name || (options.type === 'teach' ? '专业讲师' : '学习爱好者');
     
     skillDetail.value = {
       id: options.id || '1',
@@ -389,6 +441,19 @@ onLoad((options) => {
       categoryId: options.categoryId,
       categoryName: decodeURIComponent(options.categoryName || '')
     };
+    
+    // 确保解码后的值不是字符串"undefined"
+    if (skillDetail.value.image === 'undefined') {
+      skillDetail.value.image = defaultImage;
+    }
+    
+    if (skillDetail.value.userImage === 'undefined') {
+      skillDetail.value.userImage = 'https://randomuser.me/api/portraits/men/45.jpg';
+    }
+    
+    if (skillDetail.value.userName === 'undefined') {
+      skillDetail.value.userName = options.type === 'teach' ? '专业讲师' : '学习爱好者';
+    }
     
     // 补充描述信息（如果为空）
     if (!skillDetail.value.description || skillDetail.value.description === 'undefined') {
@@ -414,8 +479,19 @@ onLoad((options) => {
     }
     
     // 尝试加载用户信息
-    if (options.id && !isNaN(Number(options.id))) {
-      loadUserInfo(options.id);
+    if (skillDetail.value.id && !isNaN(Number(skillDetail.value.id))) {
+      console.log('尝试加载课程ID对应的用户信息:', skillDetail.value.id);
+      loadUserInfo(skillDetail.value.id);
+    } else {
+      console.log('无法加载用户信息: 课程ID无效', skillDetail.value.id);
+    }
+
+    // 尝试加载相关技能
+    if (skillDetail.value.categoryId && skillDetail.value.id) {
+       console.log('尝试加载相关技能，分类ID:', skillDetail.value.categoryId);
+       loadRelatedSkills(skillDetail.value.categoryId, skillDetail.value.id);
+    } else {
+       console.log('无法加载相关技能: 分类ID或课程ID无效', skillDetail.value.categoryId, skillDetail.value.id);
     }
   }
 });
@@ -485,7 +561,8 @@ function goToSkillDetail(skill) {
     userName: encodeURIComponent(skill.userName || ''),
     price: skill.price || 20,
     description: encodeURIComponent(skill.description || ''),
-    categoryName: encodeURIComponent(skill.categoryName || '')
+    categoryName: encodeURIComponent(skill.categoryName || ''),
+    categoryId: skill.categoryId // 添加 categoryId
   };
   
   // 构建查询字符串
@@ -511,7 +588,7 @@ function goToSkillDetail(skill) {
 /* 主要内容区 */
 .main-content {
   margin-top: 15px;
-  padding-bottom: 70px;
+  padding-bottom: 80px;
 }
 
 /* 技能详情卡片 */
@@ -779,6 +856,16 @@ function goToSkillDetail(skill) {
   margin-bottom: 8px;
 }
 
+.type-teach {
+  background-color: #e6f7ff; /* Light blue background */
+  color: #1890ff; /* Blue text */
+}
+
+.type-learn {
+  background-color: #f6ffed; /* Light green background */
+  color: #52c41a; /* Green text */
+}
+
 .related-card-title {
   font-size: 14px;
   font-weight: 600;
@@ -844,5 +931,47 @@ function goToSkillDetail(skill) {
 .uni-icon {
   font-size: 18px;
   margin-right: 8px;
+}
+
+/* 课程智能评估 */
+.assessment-section {
+  padding: 15px;
+  border-top: 1px solid #f0f0f0; /* Add separator */
+}
+
+.assessment-button {
+  margin-top: 10px;
+  margin-bottom: 15px;
+  background-color: #6f42c1; /* Purple-ish color */
+  color: white;
+  font-size: 14px;
+}
+
+.assessment-button[disabled] {
+  background-color: #c8b6e2; /* Lighter purple when disabled */
+  color: #666;
+}
+
+.assessment-result {
+  margin-top: 15px;
+  padding: 15px;
+  background-color: #f8f9fc;
+  border: 1px solid #e0e6f0;
+  border-radius: 8px;
+  color: #333;
+  line-height: 1.6;
+  font-size: 14px;
+}
+
+.result-title {
+  font-weight: 600;
+  display: block;
+  margin-bottom: 5px;
+}
+
+.assessment-error {
+  margin-top: 10px;
+  color: #dc3545; /* Red color for errors */
+  font-size: 14px;
 }
 </style>

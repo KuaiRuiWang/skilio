@@ -12,8 +12,9 @@
       <view class="balance-section">
         <text class="balance-label">当前余额</text>
         <view class="balance-amount">
-          <text class="coin-icon">&#xe631;</text>
-          <text class="amount-text">120</text>
+          <!-- <text class="coin-icon">&#xe631;</text> --> <!-- Replaced with uni-icons -->
+          <uni-icons type="money-filled" size="60" color="#ff6b4a" style="margin-right: 20rpx;"></uni-icons> 
+          <text class="amount-text">{{ balance }}</text>
         </view>
         <view class="balance-actions">
           <button class="btn btn-primary" @click="showRechargeModal">充值技能币</button>
@@ -73,7 +74,8 @@
               :class="['payment-method', selectedPaymentMethod === method.name ? 'selected' : '']"
               @click="selectPaymentMethod(method.name)"
             >
-              <text :class="['payment-icon', method.icon]"></text>
+              <!-- <text :class="['payment-icon', method.icon]"></text> --> <!-- Replaced with uni-icons -->
+              <uni-icons :type="method.icon" size="40" color="#4a6bff" style="margin-bottom: 10rpx; display: block;"></uni-icons>
               <text class="payment-method-name">{{ method.name }}</text>
             </view>
           </view>
@@ -112,7 +114,8 @@
               :class="['payment-method', selectedWithdrawMethod === method.name ? 'selected' : '']"
               @click="selectWithdrawMethod(method.name)"
             >
-              <text :class="['payment-icon', method.icon]"></text>
+              <!-- <text :class="['payment-icon', method.icon]"></text> --> <!-- Replaced with uni-icons -->
+              <uni-icons :type="method.icon" size="40" color="#4a6bff" style="margin-bottom: 10rpx; display: block;"></uni-icons>
               <text class="payment-method-name">{{ method.name }}</text>
             </view>
           </view>
@@ -135,43 +138,103 @@
 <script setup>
 import { ref, reactive } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+// import request from '@/utils/request'; // No longer needed here
+import { getWalletBalance, getWalletTransactions } from '@/api/wallet'; // Import API functions
 
 // 钱包余额
-const balance = ref(120);
+const balance = ref(0); // Initialize balance to 0 or a loading state
 
 // 交易列表数据
-const transactions = reactive([
-  {
-    type: 'expense',
-    title: '预约 Vue.js前端开发入门到精通',
-    time: '2023-10-25 15:30',
-    amount: 22
-  },
-  {
-    type: 'income',
-    title: '技能币充值',
-    time: '2023-10-20 10:15',
-    amount: 50
-  },
-  {
-    type: 'income',
-    title: '教学收入 - 民谣吉他弹唱教学',
-    time: '2023-10-18 16:45',
-    amount: 30
-  },
-  {
-    type: 'expense',
-    title: '预约 数字插画设计入门',
-    time: '2023-10-15 14:20',
-    amount: 15
-  },
-  {
-    type: 'income',
-    title: '注册奖励',
-    time: '2023-10-10 09:00',
-    amount: 20
+const transactions = reactive([]); // Initialize as empty array
+
+// Fetch transaction records from the API
+async function fetchTransactions() {
+  try {
+    // const res = await request.get('/skillcoin/records'); // Use the new API function
+    const res = await getWalletTransactions();
+    console.log('API Response:', res); // Log the raw response for debugging
+
+    // Check if the request was successful (code 1 or 200) and data exists
+    if (res && (res.code === 1 || res.code === 200) && Array.isArray(res.data)) {
+      // Map API data to the format expected by the template
+      const formattedTransactions = res.data.map(record => {
+        let formattedTime = '未知时间';
+        if (record.transactionTime) {
+          try {
+            const date = new Date(record.transactionTime);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            formattedTime = `${year}-${month}-${day} ${hours}:${minutes}`;
+          } catch (e) {
+            console.error('Error formatting date:', record.transactionTime, e);
+            // Keep '未知时间' if parsing fails
+          }
+        }
+        
+        return {
+          // Determine type based on transactionType or amount sign (adjust logic as needed)
+          type: record.transactionAmount > 0 ? 'income' : 'expense', 
+          title: record.transactionDescription || '未知交易', // Use description as title
+          time: formattedTime,
+          amount: Math.abs(record.transactionAmount) // Use absolute amount
+        };
+      });
+      transactions.splice(0, transactions.length, ...formattedTransactions); // Replace the array content reactively
+    } else {
+      console.error('Failed to fetch transactions or invalid data format:', res);
+      uni.showToast({
+        title: '加载交易记录失败',
+        icon: 'none'
+      });
+      // Keep existing static data or show an error message in the UI
+      // For now, we'll clear it if the fetch fails but data is invalid
+      if (res && res.code !== 1 && res.code !== 200) {
+         transactions.splice(0, transactions.length);
+      } else if (!Array.isArray(res.data)){
+          transactions.splice(0, transactions.length); // Clear if data is not an array
+      }
+    }
+  } catch (error) {
+    console.error('Error fetching transactions:', error);
+    uni.showToast({
+      title: '网络错误，请稍后再试',
+      icon: 'none'
+    });
+     // Keep existing static data or show an error message in the UI
+     // For now, we clear transactions on network error
+     transactions.splice(0, transactions.length);
   }
-]);
+}
+
+// Fetch balance from the API
+async function fetchBalance() {
+  try {
+    // const res = await request.get('/skillcoin/balance'); // Use the new API function
+    const res = await getWalletBalance();
+    console.log('Balance API Response:', res);
+
+    // Check if the request was successful (code 1 or 200) and data exists
+    if (res && (res.code === 1 || res.code === 200) && typeof res.data === 'number') {
+      balance.value = res.data;
+    } else {
+      console.error('Failed to fetch balance or invalid data format:', res);
+      // Optionally show a toast message
+      uni.showToast({
+        title: '加载余额失败',
+        icon: 'none'
+      });
+    }
+  } catch (error) {
+    console.error('Error fetching balance:', error);
+    uni.showToast({
+      title: '网络错误，请稍后再试',
+      icon: 'none'
+    });
+  }
+}
 
 // 充值金额选项
 const rechargeAmounts = [20, 50, 100, 200, 500];
@@ -180,9 +243,9 @@ const customRechargeAmount = ref('');
 
 // 支付方式
 const paymentMethods = [
-  { name: '支付宝', icon: 'icon-alipay' },
-  { name: '微信支付', icon: 'icon-wechat' },
-  { name: '银行卡', icon: 'icon-card' }
+  { name: '支付宝', icon: 'wallet-filled' },
+  { name: '微信支付', icon: 'weixin' },
+  { name: '银行卡', icon: 'vip-filled' }
 ];
 const selectedPaymentMethod = ref('支付宝');
 const selectedWithdrawMethod = ref('支付宝');
@@ -347,6 +410,8 @@ function getCurrentTime() {
 onLoad(() => {
   // 页面加载时的初始化操作
   console.log('钱包页面加载');
+  fetchTransactions(); // Fetch transactions when the page loads
+  fetchBalance(); // Fetch balance when the page loads
 });
 </script>
 
@@ -405,13 +470,6 @@ onLoad(() => {
   align-items: center;
   justify-content: center;
   margin-bottom: 40rpx;
-}
-
-.coin-icon {
-  font-family: "iconfont";
-  font-size: 60rpx;
-  color: #ff6b4a;
-  margin-right: 20rpx;
 }
 
 .amount-text {
@@ -618,14 +676,6 @@ onLoad(() => {
 .payment-method.selected {
   border-color: #4a6bff;
   background-color: #f0f3ff;
-}
-
-.payment-icon {
-  font-family: "iconfont";
-  font-size: 40rpx;
-  color: #4a6bff;
-  margin-bottom: 10rpx;
-  display: block;
 }
 
 .payment-method-name {

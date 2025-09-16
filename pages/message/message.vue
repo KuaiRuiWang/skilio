@@ -33,6 +33,7 @@
 			refresher-enabled
 			:refresher-triggered="refreshing"
 			@refresherrefresh="onRefresh"
+			refresher-background="#f8f9fc"
 		>
 			<view 
 				class="message-item"
@@ -63,7 +64,10 @@
 					<!-- 课程标签 -->
 					<view class="course-label" v-if="item.courseName">
 						<image class="course-icon" src="/static/icons/课程.png"></image>
-						<text class="course-name">{{ item.courseName }}</text>
+						<text class="course-name">
+							<text class="course-icon-text">课程</text>
+							{{ item.courseName }}
+						</text>
 					</view>
 					
 					<!-- 最后一条消息 -->
@@ -92,10 +96,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { getChatSessionsList, createSessions } from '@/api/chat.js'
 import WebSocketClient from '@/utils/websocket.js'
 import config from '@/config/index.js'
+import { onLoad, onUnload, onShow } from '@dcloudio/uni-app'
 
 // 聊天列表数据
 const chatList = ref([])
@@ -168,6 +173,24 @@ const saveChatMessageToCache = (chatId, message) => {
     const isSelf = fromUserId && String(fromUserId) === String(currentUserId);
     console.log(`消息方向判断 - 发送者ID: ${fromUserId}, 当前用户ID: ${currentUserId}, 是否自己发送: ${isSelf}`);
     
+    // 检查是否为重复消息
+    const recentMessagesForCheck = messages.slice(-10); // 检查最近10条消息
+    const isDuplicate = recentMessagesForCheck.some(msg => {
+      // 检查消息内容和发送者是否相同
+      const contentMatches = msg.content === messageContent;
+      const senderMatches = (isSelf && msg.isSelf) || 
+                           (!isSelf && !msg.isSelf && msg.fromUserId === fromUserId);
+      // 检查时间是否接近（10秒内）
+      const timeClose = Date.now() - msg.time < 10000;
+      
+      return contentMatches && senderMatches && timeClose;
+    });
+    
+    if (isDuplicate) {
+      console.log('检测到重复消息，不添加到缓存');
+      return;
+    }
+    
     // 添加新消息
     messages.push({
       id: `msg-${Date.now()}`,
@@ -178,10 +201,10 @@ const saveChatMessageToCache = (chatId, message) => {
     });
     
     // 只保留最近100条消息
-    const recentMessages = messages.slice(-100);
+    const limitedMessages = messages.slice(-100);
     
     // 保存到缓存
-    uni.setStorageSync(`chat_messages_${chatId}`, JSON.stringify(recentMessages));
+    uni.setStorageSync(`chat_messages_${chatId}`, JSON.stringify(limitedMessages));
     console.log(`聊天 ${chatId} 的消息已保存到本地缓存`);
   } catch (e) {
     console.error(`保存聊天 ${chatId} 的消息失败:`, e);
@@ -228,11 +251,6 @@ const initWebSocket = () => {
   // 设置WebSocket连接成功回调
   wsClient.value.onOpen(() => {
     console.log('message.vue: WebSocket连接成功');
-    uni.showToast({
-      title: 'WebSocket连接成功',
-      icon: 'success',
-      duration: 2000
-    });
   });
   
   // 设置消息处理回调
@@ -281,14 +299,30 @@ const initWebSocket = () => {
         return;
       }
       
-      // 检查消息格式
-      if (!message || !message.chatId) {
-        console.warn('消息格式不正确，缺少chatId:', message);
+      // 检查是否是会话创建通知
+      if (message.type === 'chat_created' || message.type === 'new_session') {
+        console.log('收到会话创建通知，刷新聊天列表');
+        // 刷新聊天列表
+        fetchChatList();
         return;
       }
       
+      // 检查消息格式
+      if (!message || (!message.chatId && !message.sessionId)) {
+        console.warn('消息格式不正确，缺少chatId或sessionId:', message);
+        return;
+      }
+      
+      console.log('开始处理消息:', message);
+      
       // 更新聊天列表
       updateChatList(message);
+      
+      // 增加一个强制刷新UI的方法
+      setTimeout(() => {
+        uni.$emit('forceUIUpdate', { timestamp: Date.now() });
+      }, 100);
+      
     } catch (err) {
       console.error('处理WebSocket消息失败:', err);
       console.log('消息数据:', data);
@@ -303,12 +337,6 @@ const initWebSocket = () => {
   // 设置错误处理回调
   wsClient.value.onError((err) => {
     console.error('WebSocket错误:', err);
-    // 显示错误提示
-    uni.showToast({
-      title: 'WebSocket连接失败',
-      icon: 'none',
-      duration: 2000
-    });
   });
   
   // 连接WebSocket，因为是单例，如果已连接则不会重复连接
@@ -323,8 +351,8 @@ const updateChatList = (message) => {
   // 处理不同格式的消息
   let chatId, lastMessage, fromUserId;
   
-  if (message.chatId) {
-    chatId = message.chatId;
+  if (message.chatId || message.sessionId) {
+    chatId = message.chatId || message.sessionId;
     // 处理不同的消息字段名称
     lastMessage = message.chatMessage || message.lastMessage || message.message || '';
     fromUserId = message.fromUserId || message.userId || null;
@@ -344,18 +372,49 @@ const updateChatList = (message) => {
     return;
   }
   
+  console.log(`找到聊天项，索引: ${chatIndex}, 当前最后消息: ${chatList.value[chatIndex].lastMessage}`);
+  
+  // 检查是否为重复消息（防止同一消息被处理多次）
+  if (lastMessage === chatList.value[chatIndex].lastMessage) {
+    // 加载更多内容检查，比如检查最后处理时间是否接近
+    const lastProcessTime = chatList.value[chatIndex]._lastProcessTime || 0;
+    const now = Date.now();
+    if (now - lastProcessTime < 5000) { // 5秒内的相同消息视为重复
+      console.log('检测到重复消息处理，忽略');
+      return;
+    }
+  }
+  
+  // 记录消息处理时间
+  chatList.value[chatIndex]._lastProcessTime = Date.now();
+  
   // 更新最后一条消息
   chatList.value[chatIndex].lastMessage = lastMessage;
   chatList.value[chatIndex].time = formatTime(new Date());
   
-  // 消息来自他人时，增加未读消息计数
-  // 注意：我们不检查fromUserId，因为后端可能不提供这个字段
-  // 默认将收到的WebSocket消息视为未读消息
-  chatList.value[chatIndex].unread = (chatList.value[chatIndex].unread || 0) + 1;
-  console.log(`聊天 ${chatId} 未读消息数: ${chatList.value[chatIndex].unread}`);
+  // 确保课程名称存在 - 如果后端未提供，保留现有的
+  if (message.courseId && !chatList.value[chatIndex].courseName) {
+    // 如果消息包含课程ID但当前聊天项无课程名，尝试查找对应课程
+    chatList.value[chatIndex].courseId = message.courseId;
+    chatList.value[chatIndex].courseName = chatList.value[chatIndex].courseName || '未知课程';
+    console.log(`更新聊天 ${chatId} 的课程名称为: ${chatList.value[chatIndex].courseName}`);
+  }
   
-  // 强制更新视图
-  chatList.value = [...chatList.value];
+  // 检查消息发送者是否为当前用户
+  const isFromCurrentUser = fromUserId && String(fromUserId) === String(currentUserId.value);
+  console.log(`消息发送者检查 - 发送者: ${fromUserId}, 当前用户: ${currentUserId.value}, 是当前用户: ${isFromCurrentUser}`);
+  
+  // 只有当消息不是当前用户发送的时候，才增加未读计数
+  if (!isFromCurrentUser) {
+    chatList.value[chatIndex].unread = (chatList.value[chatIndex].unread || 0) + 1;
+    console.log(`聊天 ${chatId} 未读消息数增加到: ${chatList.value[chatIndex].unread}`);
+  } else {
+    console.log(`消息由当前用户发送，不增加未读计数`);
+  }
+  
+  // 强制刷新UI
+  chatList.value = JSON.parse(JSON.stringify(chatList.value));
+  console.log('聊天列表已更新，强制刷新UI');
   
   // 将消息保存到本地缓存
   saveChatMessageToCache(chatId, {
@@ -366,6 +425,17 @@ const updateChatList = (message) => {
   
   // 保存更新后的聊天列表到缓存
   saveChatListToCache();
+  
+  // 使用正确的方式强制更新UI
+  setTimeout(() => {
+    // 触发自定义事件来刷新UI
+    uni.$emit('forceUIUpdate', { timestamp: Date.now() });
+  }, 100);
+  
+  // 确保列表已更新
+  nextTick(() => {
+    console.log('nextTick: 确保UI已刷新');
+  });
 };
 
 // 获取聊天列表数据
@@ -394,17 +464,24 @@ const fetchChatList = async () => {
     // 然后从服务器获取最新数据
     const res = await getChatSessionsList()
     if (res && res.code === 1 && res.data) {
-      chatList.value = res.data.map(chat => ({
-        id: chat.id,
-        name: chat.toUserName,
-        avatar: chat.toUserAvatarUrl || 'https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/unicloudlogo.png',
-        lastMessage: chat.lastMessage,
-        time: formatTime(chat.updateTime),
-        unread: chat.unReadCount,
-        courseId: chat.courseId,
-        courseName: chat.courseName,
-        toUserId: chat.toUserId
-      }))
+      console.log('服务器返回的聊天会话数据:', res.data);
+      chatList.value = res.data.map(chat => {
+        // 确保课程名称不为空
+        const courseName = chat.courseName || '未知课程';
+        console.log(`聊天ID: ${chat.id}, 课程名称: ${courseName}`);
+        
+        return {
+          id: chat.id,
+          name: chat.toUserName,
+          avatar: chat.toUserAvatarUrl || 'https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/unicloudlogo.png',
+          lastMessage: chat.lastMessage,
+          time: formatTime(chat.updateTime),
+          unread: chat.unReadCount,
+          courseId: chat.courseId,
+          courseName: courseName,
+          toUserId: chat.toUserId
+        };
+      })
       
       // 保存到本地缓存
       saveChatListToCache();
@@ -421,16 +498,24 @@ const fetchChatList = async () => {
   } catch (err) {
     error.value = '获取聊天列表失败'
     console.error('获取聊天列表异常', err)
+    throw err // 重新抛出错误，让上层catch处理
   } finally {
     loading.value = false
-    refreshing.value = false
+    refreshing.value = false // 确保无论成功或失败都重置刷新状态
   }
 }
 
 // 下拉刷新处理
 const onRefresh = () => {
   refreshing.value = true
-  fetchChatList()
+  fetchChatList().then(() => {
+    refreshing.value = false
+    uni.stopPullDownRefresh()
+  }).catch(err => {
+    console.error('刷新失败:', err)
+    refreshing.value = false
+    uni.stopPullDownRefresh()
+  })
 }
 
 // 加载更多数据
@@ -609,6 +694,9 @@ const goToHome = () => {
 const handleRefresh = () => {
   fetchChatList().then(() => {
     uni.stopPullDownRefresh()
+  }).catch(err => {
+    console.error('刷新失败:', err)
+    uni.stopPullDownRefresh()
   })
 }
 
@@ -632,6 +720,56 @@ const checkLoginStatus = () => {
   return true
 }
 
+// 页面显示时检查是否需要刷新
+onShow(() => {
+  console.log('message页面显示，检查是否需要刷新聊天列表');
+  
+  // 检查本地存储标记
+  try {
+    const needRefresh = uni.getStorageSync('needRefreshChatList');
+    if (needRefresh) {
+      console.log('检测到刷新标记，刷新聊天列表');
+      fetchChatList();
+      // 重置标记
+      uni.setStorageSync('needRefreshChatList', false);
+    }
+  } catch (e) {
+    console.error('检查刷新标记失败:', e);
+  }
+  
+  // 检查全局变量标记
+  const app = getApp();
+  if (app && app.globalData && app.globalData.needRefreshChatList) {
+    console.log('检测到全局刷新标记，刷新聊天列表');
+    fetchChatList();
+    app.globalData.needRefreshChatList = false;
+  }
+  
+  // 确保WebSocket连接正常
+  if (currentUserId.value) {
+    // 检查WebSocket连接状态
+    if (wsClient.value) {
+      const status = wsClient.value.connectionStatus();
+      console.log('WebSocket连接状态检查:', status);
+      
+      if (status !== 'OPEN') {
+        console.log('WebSocket连接已断开，重新初始化');
+        initWebSocket();
+      } else {
+        console.log('WebSocket连接正常，无需重连');
+      }
+    } else {
+      console.log('WebSocket客户端未初始化，初始化中...');
+      initWebSocket();
+    }
+    
+    // 无论如何，强制刷新一次UI
+    setTimeout(() => {
+      chatList.value = JSON.parse(JSON.stringify(chatList.value));
+      console.log('页面切换时强制刷新UI');
+    }, 300);
+  }
+});
 
 onMounted(() => {
   // 获取用户ID并检查登录状态
@@ -645,15 +783,69 @@ onMounted(() => {
     getUserIdFromCache()
     fetchChatList()
   })
+  
+  // 监听聊天列表刷新事件
+  uni.$on('refreshChatList', (data) => {
+    console.log('收到聊天列表刷新事件:', data);
+    // 如果是接收方，就刷新列表
+    if (data && data.toUserId && String(data.toUserId) === String(currentUserId.value)) {
+      console.log('当前用户是接收方，刷新聊天列表');
+      fetchChatList();
+    } else {
+      console.log('当前用户不是接收方，无需刷新');
+    }
+  })
+  
+  // 监听全局刷新事件（App.vue转发的）
+  uni.$on('global:refreshChatList', (data) => {
+    console.log('收到全局聊天列表刷新事件:', data);
+    // 如果是接收方，就刷新列表
+    if (data && data.toUserId && String(data.toUserId) === String(currentUserId.value)) {
+      console.log('当前用户是接收方，刷新聊天列表');
+      fetchChatList();
+    } else {
+      console.log('当前用户不是接收方，无需刷新');
+    }
+  })
+  
+  // 监听强制UI更新事件
+  uni.$on('forceUIUpdate', (data) => {
+    console.log('收到强制UI更新事件:', data);
+    // 强制重新渲染列表
+    chatList.value = JSON.parse(JSON.stringify(chatList.value));
+    
+    // 确保UI已更新
+    nextTick(() => {
+      console.log('强制UI更新完成');
+    });
+  })
 })
 
 onUnmounted(() => {
   // 移除事件监听
   uni.$off('userInfoUpdated')
+  uni.$off('refreshChatList')
+  uni.$off('global:refreshChatList')
+  uni.$off('forceUIUpdate')
+  
+  // 确保重置刷新状态
+  refreshing.value = false
   
   // 不再关闭WebSocket连接，而是清除回调
   if (wsClient.value) {
     wsClient.value.resetCallbacks();
+  }
+})
+
+// 页面卸载时清理
+onUnload(() => {
+  console.log('message页面卸载，清理WebSocket状态')
+  // 重置刷新状态
+  refreshing.value = false
+  
+  // 清除WebSocket回调，避免内存泄漏
+  if (wsClient.value) {
+    wsClient.value.resetCallbacks()
   }
 })
 
@@ -802,25 +994,37 @@ page {
   display: flex;
   align-items: center;
   margin-bottom: 6px;
+  padding: 2px 0;
 }
 
 .course-icon {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   margin-right: 4px;
-  opacity: 0.8;
+  opacity: 0.9;
 }
 
 .course-name {
   font-size: 12px;
   color: #4a6bff;
   background-color: rgba(74,107,255,0.1);
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 10px;
-  max-width: 80%;
+  max-width: 85%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(74,107,255,0.1);
+}
+
+.course-icon-text {
+  color: #2e54ff;
+  font-weight: 600;
+  font-size: 11px;
+  margin-right: 4px;
+  padding-right: 4px;
+  border-right: 1px solid rgba(74,107,255,0.3);
 }
 
 .message-preview {
