@@ -211,3 +211,8 @@ skilio:
     key: ${skilio.tong-yi.key}
   # 视频端密匙生成的生成密匙
   video-key: ${skilio.video-key}
+  scheduled:
+    enable-ai-health-check: ${skilio.scheduled.enable-ai-health-check}  # 设为 false 则定时任务不生效
+  service:
+    ai:
+      url: ${skilio.service.ai.url}
