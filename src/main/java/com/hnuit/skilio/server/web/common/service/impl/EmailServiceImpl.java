@@ -56,7 +56,36 @@ public class EmailServiceImpl implements EmailService {
         
         return verificationId;
     }
-    
+
+    @Override
+    public boolean sendExceptionEmail(String email, String message) {
+        if (email != null && !email.trim().isEmpty()) {
+            // 设置邮件内容
+            Map<String, Object> contentMap = new HashMap<>();
+            contentMap.put("message", message != null ? message : "未知异常");
+            contentMap.put("timestamp", LocalDateTime.now().toString().replace("T", " "));
+            
+            // 构建邮件DTO
+            EmailDTO emailDTO = EmailDTO.builder()
+                    .template("exception.html")
+                    .email(email)
+                    .subject("Skilio - 异常报告")
+                    .commentMap(contentMap)
+                    .build();
+
+            // 发送邮件
+            try {
+                emailUtil.sendHtmlMail(emailDTO);
+                log.info("异常报告邮件发送成功，邮箱: {}, 异常信息: {}", email, message);
+                return true;
+            } catch (Exception e) {
+                log.error("异常报告邮件发送失败，邮箱: {}, 错误: {}", email, e.getMessage());
+                return false;
+            }
+        }
+        return false;
+    }
+
     /**
      * 验证邮箱格式是否正确
      */
@@ -120,4 +149,7 @@ public class EmailServiceImpl implements EmailService {
             throw new EmailException(MessageConstant.EMAIL_SEND_FAILED + ": " + e.getMessage());
         }
     }
+
+
+
 }

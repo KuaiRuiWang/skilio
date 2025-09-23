@@ -1,5 +1,6 @@
 package com.hnuit.skilio.server.web.common.service.impl;
 
+import com.hnuit.skilio.common.utils.HttpClientUtil;
 import com.hnuit.skilio.common.utils.TongYiAIChatUtil;
 import com.hnuit.skilio.server.infra.basic.service.ISkillCategoriesService;
 import com.hnuit.skilio.server.infra.basic.service.ISkillCoursesService;

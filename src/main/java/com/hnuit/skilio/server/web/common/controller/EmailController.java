@@ -1,5 +1,6 @@
 package com.hnuit.skilio.server.web.common.controller;
 
+import com.hnuit.skilio.common.exception.base.BaseException;
 import com.hnuit.skilio.common.result.Result;
 import com.hnuit.skilio.server.web.common.service.EmailService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -41,10 +42,19 @@ public class EmailController {
             return Result.error("验证码发送失败，请稍后再试");
         }
     }
-    
-    @ExceptionHandler(Exception.class)
-    public Result<String> handleException(Exception e) {
-        log.error("邮件服务异常: {}", e.getMessage());
-        return Result.error("服务异常，请稍后再试");
+
+    @Operation(summary = "测试异常通知", description = "测试异常通知")
+    @GetMapping("/testException")
+    public void testException(){
+        throw new RuntimeException("测试异常通知");
     }
+
+
+//    @ExceptionHandler(Exception.class)
+//    public Result<String> handleException(Exception e) {
+//        log.error("邮件服务异常: {}", e.getMessage());
+//        return Result.error("服务异常，请稍后再试");
+//    }
+
+
 }

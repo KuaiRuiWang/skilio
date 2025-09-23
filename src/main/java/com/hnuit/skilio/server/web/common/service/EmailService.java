@@ -7,4 +7,12 @@ public interface EmailService {
      * @return 验证码记录ID
      */
     Long sendVerificationCode(String email);
+
+    /**
+     * 系统异常推送邮箱
+     * @param email 收件人邮箱
+     * @param message 异常信息
+     * @return
+     */
+    boolean sendExceptionEmail(String email, String message);
 }

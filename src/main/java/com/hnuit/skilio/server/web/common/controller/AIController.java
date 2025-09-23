@@ -36,6 +36,9 @@ public class AIController {
         return Result.success(aiService.getMessage(aiRequestDTO));
     }
 
+
+
+
     /**
      * 润色课程描述
      * @return

@@ -185,6 +185,7 @@ skilio:
     secret: ${skilio.wechat.secret}
   passwordEncryption:
     encryptionKey: ${skilio.passwordEncryption.encryptionKey}
+  exceptionEmail: ${skilio.exceptionEmail}
   # MinIO 配置
   minio:
     # MinIO服务地址
