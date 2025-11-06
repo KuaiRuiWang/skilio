@@ -4,10 +4,10 @@ spring:
   ai:
     dash-scope:
       # api-key: ${AI_DASHSCOPE_API_KEY}
-      api-key: sk-39382ac076124083b74fab65d4b076d6
+      api-key: YOUR_DASHSCOPE_API_KEY
       chat:
         options:
-          model: qwen-turbo-2025-04-28
+          model: qwen-turbo-2025-07-15
     mcp:
       client:
         sse:
@@ -34,3 +34,27 @@ mysql:
   database: YOUR_JWT_SECRET
   username: YOUR_JWT_SECRET
   password: YOUR_MYSQL_PASSWORD
+
+# JWT配置
+YOUR_JWT_SECRET:
+  jwt:
+    # 设置管理员端jwt签名加密时使用的秘钥
+    admin-secret-key: YOUR_JWT_SECRET
+    # 设置管理员端jwt过期时间
+    admin-ttl: 7200000000
+    # 设置管理员端传递过来的令牌名称
+    admin-token-name: token
+
+    # 设置微信端jwt签名加密时使用的秘钥
+    wx-secret-key: YOUR_JWT_SECRET
+    # 设置微信端jwt过期时间
+    wx-ttl: 7200000000
+    # 设置微信端传递过来的令牌名称
+    wx-token-name: wx_token
+
+    # 设置用户端jwt签名加密时使用的秘钥
+    user-secret-key: YOUR_JWT_SECRET
+    # 设置用户端jwt过期时间
+    user-ttl: 7200000000
+    # 设置用户端传递过来的令牌名称
+    user-token-name: authentication

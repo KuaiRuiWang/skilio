@@ -1,7 +1,11 @@
 package com.hnuit.YOUR_JWT_SECRETaiagent.app;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.hnuit.YOUR_JWT_SECRETaiagent.advisor.MyLoggerAdvisor;
 import com.hnuit.YOUR_JWT_SECRETaiagent.chatmemory.DatabaseChatMemory;
+import com.hnuit.YOUR_JWT_SECRETaiagent.context.BaseContext;
+import com.hnuit.YOUR_JWT_SECRETaiagent.entity.pojo.ChatHistory;
+import com.hnuit.YOUR_JWT_SECRETaiagent.repository.ChatHistoryRepository;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -79,7 +83,22 @@ public class SkilioApp {
     @Resource
     private ToolCallback[] allTools;
 
+    @Resource
+    private  ChatHistoryRepository chatHistoryRepository;
+
     public Flux<String> doChatWithToolsByFlux(String message, String chatId) {
+        ChatHistory history = chatHistoryRepository.getOne(
+                new LambdaQueryWrapper<ChatHistory>()
+                        .eq(ChatHistory::getConversationId, chatId)
+                        .eq(ChatHistory::getUserId, BaseContext.getCurrentId()));
+        if(history == null) throw new RuntimeException("会话不存在");
+//        chatHistoryRepository.save(
+//                ChatHistory.builder()
+//                        .conversationId(chatId)
+//                        .lastContent(message)
+//                        .userId(BaseContext.getCurrentId())
+//                        .build()
+//        );
         return chatClient
                 .prompt()
                 .user(message)

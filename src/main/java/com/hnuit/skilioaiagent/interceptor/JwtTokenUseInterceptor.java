@@ -35,6 +35,7 @@ public class JwtTokenUseInterceptor implements HandlerInterceptor {
      * @return
      * @throws Exception
      */
+    @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
 
@@ -48,7 +49,7 @@ public class JwtTokenUseInterceptor implements HandlerInterceptor {
         }
 
         // 1、从请求头中获取令牌（尝试多种可能的请求头名称）
-        String userTokenName = jwtProperties.getUserTokenName();
+        String userTokenName = jwtProperties.getWxTokenName();
         log.info("配置的用户token名称: {}", userTokenName);
 
         String token = request.getHeader(userTokenName);
@@ -56,7 +57,7 @@ public class JwtTokenUseInterceptor implements HandlerInterceptor {
 
         // 如果没有找到，尝试其他可能的请求头名称
         if (token == null || token.isEmpty()) {
-            token = request.getHeader("Authorication");
+            token = request.getHeader("Authorization");
             log.info("从Authorization头中获取token: {}", token);
             // 可能带有Bearer前缀，去掉
             if (token != null && token.startsWith("Bearer ")) {
