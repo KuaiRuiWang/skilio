@@ -1,0 +1,104 @@
+skilio:
+  datasource:
+    #数据库地址
+    host: localhost
+    #数据库端口
+    port: 3306
+    #数据库名
+    database: skilio
+    # 数据库用户名
+    username: skilio
+    # 数据库密码
+    password: xxxxxxxxxx
+    # 数据库驱动类名
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  wechat:
+    # 微信小程序appid
+    appid: xxxxxxxxx
+    # 微信小程序密匙
+    secret: xxxxxxxxx
+  jwt:
+    # 设置管理员端jwt签名加密时使用的秘钥
+    admin-secret-key: skilio
+    # 设置管理员端jwt过期时间
+    admin-ttl: 7200000000
+    # 设置管理员端传递过来的令牌名称
+    admin-token-name: token
+
+    # 设置微信端jwt签名加密时使用的秘钥
+    wx-secret-key: skilio
+    # 设置微信端jwt过期时间
+    wx-ttl: 7200000000
+    # 设置微信端传递过来的令牌名称
+    wx-token-name: wx_token
+
+    # 设置用户端jwt签名加密时使用的秘钥
+    user-secret-key: skilio
+    # 设置用户端jwt过期时间
+    user-ttl: 7200000000
+    # 设置用户端传递过来的令牌名称
+    user-token-name: authentication
+  passwordEncryption:
+    # 密码加密密匙
+    encryptionKey: xxxxxxxxxxxxxxx
+  minio:
+    # MinIO服务地址
+    endpoint: http://localhost:9001
+    # 文件地址host
+    fileHost: http://localhost:9001
+    # 存储桶bucket名称
+    bucketName: skilio
+    # 用户名
+    accessKey: xxxxxxxxxx
+    # 密码
+    secretKey: xxxxxxxxxx
+    # 图片大小限制，单位：m
+    imgSize: 1024
+    # 文件大小限制，单位：m
+    fileSize: 1024
+  baidu:
+    map:
+      ak: xxxxxxxxxxxxxxxxx
+      url: http://api.map.baidu.com/geocoding/v3/?output=json&location=showLocation
+      rurl: http://api.map.baidu.com/reverse_geocoding/v3/?output=json&coordtype=BD09&pois=1
+  tong-yi:
+    key: xxxxxxxxxxxxxxxxxxx
+  redis:
+    # 地址
+    host: localhost
+    # 端口，默认为6379
+    port: 6379
+    # 数据库索引
+    database: 10
+    # 密码
+    password: xxxxxxxxx
+  mail:
+    host: smtp.qq.com
+    username: xxxxxxxxxxx@qq.com
+    password: xxxxxxxxxxxxx
+    port: 465
+    protocol: smtp
+  exceptionEmail: xxxxxxxxxxxxxxx@qq.com
+  es:
+    host: localhost
+    port: 9200
+    username: elastic
+    password: xxxxxxxxxx
+  rabbitmq:
+    # 配置rabbitMq服务器地址
+    host: localhost
+    # 配置rabbitMq服务器端口
+    port: 5672
+    # 配置rabbitMq服务器用户名
+    username: xxxxxxxxxxx
+    # 配置rabbitMq服务器密码
+    password: xxxxxxxxxx
+    # 配置rabbitMq虚拟主机
+    virtual-host: /skilio
+  # 视频端密匙生成的生成密匙
+  video-key : xxxxxxxxxxxxxxxxxxxxxxxxx
+  scheduled:
+    enable-ai-health-check: true  # 设为 false 则定时任务不生效 true 生效
+  service:
+    ai:
+      url: localhost:8123
